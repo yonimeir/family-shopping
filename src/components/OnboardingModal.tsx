@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
-import { createNewHome, joinHome } from '../lib/util';
+import { createNewHome, joinHome, parseFamilyInviteInput } from '../lib/util';
+import { importAiKeyFromHash } from '../lib/voiceAi';
 
 interface OnboardingModalProps {
   pendingInviteId: string | null;
@@ -14,18 +15,21 @@ export function OnboardingModal({
   onDismissPendingInvite,
 }: OnboardingModalProps) {
   const [tab, setTab] = useState<'create' | 'join'>(pendingInviteId ? 'join' : 'create');
-  
+
   // Form fields
   const [homeName, setHomeName] = useState('הבית שלנו');
   const [myName, setMyName] = useState('');
   const [joinCode, setJoinCode] = useState(pendingInviteId || '');
   const [error, setError] = useState('');
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    const trimmedHome = homeName.trim() || 'הבית שלנו';
-    const trimmedName = myName.trim();
+    const fd = new FormData(e.currentTarget);
+    const domHome = String(fd.get('homeName') ?? '');
+    const domName = String(fd.get('myName') ?? '');
+    const trimmedHome = (domHome || homeName).trim() || 'הבית שלנו';
+    const trimmedName = (domName || myName).trim();
     if (!trimmedName) {
       setError('נא להזין את שמך או כינוי כדי שבני הבית יראו מי הוסיף כל מוצר');
       return;
@@ -34,27 +38,32 @@ export function OnboardingModal({
     onComplete(id);
   };
 
-  const handleJoin = (e: React.FormEvent) => {
+  const handleJoin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    const raw = joinCode.trim();
+    const fd = new FormData(e.currentTarget);
+    const domCode = String(fd.get('joinCode') ?? '');
+    const domName = String(fd.get('myName') ?? '');
+    const raw = (pendingInviteId || domCode || joinCode).trim();
     if (!raw) {
       setError('נא להזין קוד בית או להדביק קישור הזמנה');
       return;
     }
-    const trimmedName = myName.trim();
+    const trimmedName = (domName || myName).trim();
     if (!trimmedName) {
       setError('נא להזין את שמך או כינוי כדי שבני הבית יראו מי הוסיף כל מוצר');
       return;
     }
-    const match = raw.match(/(?:[?&]f=)?([a-z0-9_-]{3,40})\s*$/i);
-    if (!match) {
+    const parsed = parseFamilyInviteInput(raw);
+    if (!parsed) {
       setError('קוד הבית לא תקין. דוגמה לקוד תקין: home-abc123');
       return;
     }
-    const targetId = match[1].toLowerCase();
-    joinHome(targetId, trimmedName);
-    onComplete(targetId);
+    if (parsed.aiHash.startsWith('#ai=')) {
+      importAiKeyFromHash(parsed.aiHash);
+    }
+    joinHome(parsed.familyId, trimmedName);
+    onComplete(parsed.familyId);
   };
 
   return (
@@ -70,14 +79,15 @@ export function OnboardingModal({
           <div className="onboarding-invite-banner">
             <div className="invite-pill">הזמנה להצטרפות</div>
             <div className="invite-desc">הוזמנת להצטרף לבית עם הקוד: <strong>{pendingInviteId}</strong></div>
-            <form onSubmit={handleJoin} className="onboarding-form">
+            <form onSubmit={handleJoin} className="onboarding-form" noValidate>
               <label className="onboarding-field">
                 <span>השם או הכינוי שלך *</span>
                 <input
                   type="text"
+                  name="myName"
                   placeholder="למשל: דנה או אמא"
                   value={myName}
-                  onChange={(e) => setMyName(e.target.value)}
+                  onChange={(e) => { setMyName(e.target.value); if (error) setError(''); }}
                   required
                   autoFocus
                 />
@@ -125,11 +135,12 @@ export function OnboardingModal({
             </div>
 
             {tab === 'create' ? (
-              <form onSubmit={handleCreate} className="onboarding-form">
+              <form onSubmit={handleCreate} className="onboarding-form" noValidate>
                 <label className="onboarding-field">
                   <span>שם הבית / המשפחה</span>
                   <input
                     type="text"
+                    name="homeName"
                     placeholder="למשל: משפחת ישראלי או הבית שלנו"
                     value={homeName}
                     onChange={(e) => setHomeName(e.target.value)}
@@ -141,9 +152,10 @@ export function OnboardingModal({
                   <span>השם או הכינוי שלך *</span>
                   <input
                     type="text"
+                    name="myName"
                     placeholder="למשל: יוני או אבא"
                     value={myName}
-                    onChange={(e) => setMyName(e.target.value)}
+                    onChange={(e) => { setMyName(e.target.value); if (error) setError(''); }}
                     required
                   />
                   <span className="field-hint">יופיע בתג שם קטן ליד כל מוצר שתוסיף/י לרשימה</span>
@@ -159,14 +171,16 @@ export function OnboardingModal({
                 </div>
               </form>
             ) : (
-              <form onSubmit={handleJoin} className="onboarding-form">
+              <form onSubmit={handleJoin} className="onboarding-form" noValidate>
                 <label className="onboarding-field">
                   <span>קוד בית או קישור הזמנה *</span>
                   <input
                     type="text"
+                    name="joinCode"
+                    dir="auto"
                     placeholder="למשל: home-a1b2c3 או הדבק קישור"
                     value={joinCode}
-                    onChange={(e) => setJoinCode(e.target.value)}
+                    onChange={(e) => { setJoinCode(e.target.value); if (error) setError(''); }}
                     required
                     autoFocus
                   />
@@ -176,9 +190,10 @@ export function OnboardingModal({
                   <span>השם או הכינוי שלך *</span>
                   <input
                     type="text"
+                    name="myName"
                     placeholder="למשל: תמר או אמא"
                     value={myName}
-                    onChange={(e) => setMyName(e.target.value)}
+                    onChange={(e) => { setMyName(e.target.value); if (error) setError(''); }}
                     required
                   />
                   <span className="field-hint">יופיע בתג שם קטן ליד מוצרים שתוסיף/י</span>

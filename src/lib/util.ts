@@ -165,21 +165,28 @@ export function familyInviteWhatsAppText(
   return `היי! בוא/י ננהל יחד את רשימת הקניות של ${name} באפליקציית "אין כלום בבית" 🛒\nלהצטרפות מיידית לרשימה:\n${link}`;
 }
 
-export function switchFamily(idOrLink: string): boolean {
-  const trimmed = idOrLink.trim();
+export function parseFamilyInviteInput(raw: string): { familyId: string; aiHash: string } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
   const hashIdx = trimmed.indexOf('#');
-  const base = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
-  const fragment = hashIdx >= 0 ? trimmed.slice(hashIdx) : '';
+  const base = (hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed).trim();
+  const aiHash = hashIdx >= 0 ? trimmed.slice(hashIdx).trim() : '';
 
   const match =
     base.match(/[?&]f=([a-z0-9_-]{3,40})(?:[&#/]|$)/i) ||
-    base.trim().match(/^([a-z0-9_-]{3,40})$/i);
-  if (!match) return false;
+    base.match(/^([a-z0-9_-]{3,40})$/i);
+  if (!match) return null;
+  return { familyId: match[1].toLowerCase(), aiHash };
+}
 
-  if (fragment.startsWith('#ai=')) {
-    importAiKeyFromHash(fragment);
+export function switchFamily(idOrLink: string): boolean {
+  const parsed = parseFamilyInviteInput(idOrLink);
+  if (!parsed) return false;
+
+  if (parsed.aiHash.startsWith('#ai=')) {
+    importAiKeyFromHash(parsed.aiHash);
   }
-  localStorage.setItem(FAMILY_KEY, match[1].toLowerCase());
+  localStorage.setItem(FAMILY_KEY, parsed.familyId);
   location.reload();
   return true;
 }

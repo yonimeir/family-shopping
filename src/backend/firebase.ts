@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { getAuth, signInAnonymously, type Auth, type User } from 'firebase/auth';
 import {
   arrayUnion,
   collection,
@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { SEED_CATEGORIES, SEED_ITEMS } from '../data/seed';
 import { appendAndCapChat, MAX_CHAT_MESSAGES, MAX_CHAT_PHOTOS } from '../lib/chatHelpers';
+import { logVoice } from '../lib/voiceLog';
 import type {
   AppState,
   Backend,
@@ -27,6 +28,31 @@ import type {
   ShopperPresence,
 } from '../types';
 import { firebaseConfig } from './config';
+
+const RECOVERY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
+
+function isPermissionDenied(err: unknown): boolean {
+  return Boolean(
+    err &&
+      typeof err === 'object' &&
+      'code' in err &&
+      (err as { code?: unknown }).code === 'permission-denied'
+  );
+}
+
+async function waitForAuthUser(auth: Auth): Promise<User> {
+  const readyFn = (auth as { authStateReady?: () => Promise<void> }).authStateReady;
+  if (typeof readyFn === 'function') {
+    await readyFn.call(auth);
+  }
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
+
+function timeoutMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
 
 export async function createFirebaseBackend(familyId: string): Promise<Backend> {
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -42,14 +68,75 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     db = getFirestore(app);
   }
 
-  // Ensure anonymous authentication asynchronously in the background so initial load is instant
-  if (!auth.currentUser) {
-    signInAnonymously(auth).catch((err) => console.warn('Anonymous auth note:', err));
-  }
-
   const familyRef = doc(db, 'families', familyId);
   const catalogCol = collection(familyRef, 'catalog');
   const listCol = collection(familyRef, 'list');
+
+  const joinedKey = (uid: string) => `fs:joined:${familyId}:${uid}`;
+  const clearJoinedFlag = (uid?: string | null) => {
+    try {
+      if (uid) localStorage.removeItem(joinedKey(uid));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  let memberInFlight: Promise<User> | null = null;
+  const ensureMembership = (forceWrite = false): Promise<User> => {
+    if (!forceWrite && memberInFlight) return memberInFlight;
+    const p = (async () => {
+      const user = await waitForAuthUser(auth);
+      let alreadyJoined = false;
+      try {
+        alreadyJoined = localStorage.getItem(joinedKey(user.uid)) === '1';
+      } catch {
+        alreadyJoined = false;
+      }
+      if (forceWrite || !alreadyJoined) {
+        await setDoc(doc(familyRef, 'members', user.uid), { joinedAt: Date.now() }, { merge: true });
+        try {
+          localStorage.setItem(joinedKey(user.uid), '1');
+        } catch {
+          /* ignore */
+        }
+      }
+      return user;
+    })();
+    memberInFlight = p.finally(() => {
+      if (memberInFlight === p) memberInFlight = null;
+    });
+    return memberInFlight;
+  };
+
+  // Start anonymous auth + member registration right away.
+  const initialMemberPromise = ensureMembership(false).catch((err) => {
+    console.warn('Initial member registration deferred:', err);
+    logVoice('sync:auth', 'רישום חברות ראשוני נדחה', err, 'warn');
+    return null;
+  });
+
+  async function withMemberRetry<T>(label: string, op: () => Promise<T>): Promise<T | undefined> {
+    try {
+      await Promise.race([initialMemberPromise, timeoutMs(3000)]);
+      return await op();
+    } catch (err) {
+      if (isPermissionDenied(err)) {
+        clearJoinedFlag(auth.currentUser?.uid);
+        logVoice('sync:retry', `ניסיון חוזר לאחר חסימת הרשאה (${label})`, err, 'warn');
+        try {
+          await ensureMembership(true);
+          return await op();
+        } catch (retryErr) {
+          console.error(`Failed ${label} after member retry:`, retryErr);
+          logVoice('sync:error', `כתיבה נכשלה (${label})`, retryErr, 'error');
+          return undefined;
+        }
+      }
+      console.error(`Failed ${label}:`, err);
+      logVoice('sync:error', `כתיבה נכשלה (${label})`, err, 'error');
+      return undefined;
+    }
+  }
 
   // Base catalog in-memory seed (always available immediately, zero latency)
   const baseCatalog: Record<string, CatalogItem> = Object.fromEntries(
@@ -74,7 +161,15 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let chat: ChatMessage[] = [];
       let shopper: ShopperPresence | null = null;
 
+      let disposed = false;
+      let attached = false;
+      let recovering = false;
+      let retryAttempt = 0;
+      let retryTimer: number | undefined;
+      let unsubs: (() => void)[] = [];
+
       const push = (pendingWrites = false) => {
+        if (disposed) return;
         latest = {
           ready: true,
           categories,
@@ -87,127 +182,184 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         onSync?.(!navigator.onLine ? 'offline' : pendingWrites ? 'pending' : 'synced');
       };
 
-      // Push initial state immediately so the UI is responsive from millisecond 0
-      push(false);
+      const detachListeners = () => {
+        attached = false;
+        for (const u of unsubs) u();
+        unsubs = [];
+      };
 
-      const onNet = () => push(false);
-      window.addEventListener('online', onNet);
-      window.addEventListener('offline', onNet);
+      const scheduleRecovery = (reason: string, err?: unknown) => {
+        if (disposed || recovering) return;
+        recovering = true;
+        detachListeners();
+        onSync?.('offline');
+        if (err) {
+          logVoice('sync:error', `שגיאת סנכרון (${reason}) — מתחבר מחדש`, err, 'error');
+        }
+        clearJoinedFlag(auth.currentUser?.uid);
 
-      // Listen to family config (custom category orders, ephemeral chat, active shopper)
-      const u1 = onSnapshot(
-        familyRef,
-        { includeMetadataChanges: true },
-        (snap) => {
-          const data = snap.exists() ? snap.data() : undefined;
-          if (data) {
-            if (data.categories) {
-              categories = data.categories as Category[];
-            }
-            if (Array.isArray(data.chat)) {
-              chat = [...(data.chat as ChatMessage[])].sort((a, b) => a.createdAt - b.createdAt);
-            } else if ('chat' in data) {
-              chat = [];
-            }
-            shopper = (data.shopper as ShopperPresence | null) ?? null;
+        if (retryAttempt >= RECOVERY_DELAYS_MS.length) {
+          recovering = false;
+          return;
+        }
+        const delay = RECOVERY_DELAYS_MS[retryAttempt++];
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(async () => {
+          if (disposed) return;
+          try {
+            await ensureMembership(true);
+            recovering = false;
+            attachListeners();
+          } catch (recoverErr) {
+            recovering = false;
+            scheduleRecovery('retry', recoverErr);
           }
-          push(snap.metadata.hasPendingWrites);
-        },
-        (err) => console.error('Firestore family snapshot error:', err)
-      );
+        }, delay);
+      };
 
-      // Listen to custom catalog items added by the family
-      const u2 = onSnapshot(
-        catalogCol,
-        { includeMetadataChanges: true },
-        (snap) => {
-          const items: Record<string, CatalogItem> = {};
-          snap.forEach((d) => {
-            items[d.id] = d.data() as CatalogItem;
-          });
-          customCatalog = items;
-          push(snap.metadata.hasPendingWrites);
-        },
-        (err) => console.error('Firestore catalog snapshot error:', err)
-      );
+      const handleSnapshotError = (channel: string) => (err: unknown) => {
+        console.error(`Firestore ${channel} snapshot error:`, err);
+        if (isPermissionDenied(err)) {
+          scheduleRecovery(channel, err);
+        } else {
+          logVoice('sync:error', `שגיאת האזנה (${channel})`, err, 'warn');
+        }
+      };
 
-      // Listen to the active shopping list in real-time
-      const u3 = onSnapshot(
-        listCol,
-        { includeMetadataChanges: true },
-        (snap) => {
-          const list: Record<string, ListEntry> = {};
-          snap.forEach((d) => {
-            list[d.id] = d.data() as ListEntry;
-          });
-          currentList = list;
-          push(snap.metadata.hasPendingWrites);
-        },
-        (err) => console.error('Firestore list snapshot error:', err)
-      );
+      const attachListeners = () => {
+        if (disposed || attached) return;
+        attached = true;
+
+        const u1 = onSnapshot(
+          familyRef,
+          { includeMetadataChanges: true },
+          (snap) => {
+            retryAttempt = 0;
+            const data = snap.exists() ? snap.data() : undefined;
+            if (data) {
+              if (data.categories) {
+                categories = data.categories as Category[];
+              }
+              if (Array.isArray(data.chat)) {
+                chat = [...(data.chat as ChatMessage[])].sort((a, b) => a.createdAt - b.createdAt);
+              } else if ('chat' in data) {
+                chat = [];
+              }
+              shopper = (data.shopper as ShopperPresence | null) ?? null;
+            }
+            push(snap.metadata.hasPendingWrites);
+          },
+          handleSnapshotError('family')
+        );
+
+        const u2 = onSnapshot(
+          catalogCol,
+          { includeMetadataChanges: true },
+          (snap) => {
+            retryAttempt = 0;
+            const items: Record<string, CatalogItem> = {};
+            snap.forEach((d) => {
+              items[d.id] = d.data() as CatalogItem;
+            });
+            customCatalog = items;
+            push(snap.metadata.hasPendingWrites);
+          },
+          handleSnapshotError('catalog')
+        );
+
+        const u3 = onSnapshot(
+          listCol,
+          { includeMetadataChanges: true },
+          (snap) => {
+            retryAttempt = 0;
+            const list: Record<string, ListEntry> = {};
+            snap.forEach((d) => {
+              list[d.id] = d.data() as ListEntry;
+            });
+            currentList = list;
+            push(snap.metadata.hasPendingWrites);
+          },
+          handleSnapshotError('list')
+        );
+
+        unsubs = [u1, u2, u3];
+      };
+
+      // Preserve cached store state initially while reporting pending/offline sync status.
+      onSync?.(!navigator.onLine ? 'offline' : 'pending');
+
+      void Promise.race([initialMemberPromise, timeoutMs(4000)]).then(() => {
+        if (!disposed && !attached) {
+          attachListeners();
+        }
+      });
+
+      const onOnlineOrVisible = () => {
+        if (disposed) return;
+        if (document.visibilityState === 'hidden') return;
+        if (!attached) {
+          retryAttempt = 0;
+          recovering = false;
+          window.clearTimeout(retryTimer);
+          void ensureMembership(true)
+            .then(() => attachListeners())
+            .catch((err) => scheduleRecovery('resume', err));
+        } else {
+          onSync?.(!navigator.onLine ? 'offline' : 'synced');
+        }
+      };
+
+      const onOffline = () => {
+        if (!disposed) onSync?.('offline');
+      };
+
+      window.addEventListener('online', onOnlineOrVisible);
+      window.addEventListener('offline', onOffline);
+      document.addEventListener('visibilitychange', onOnlineOrVisible);
 
       return () => {
-        u1();
-        u2();
-        u3();
-        window.removeEventListener('online', onNet);
-        window.removeEventListener('offline', onNet);
+        disposed = true;
+        window.clearTimeout(retryTimer);
+        detachListeners();
+        window.removeEventListener('online', onOnlineOrVisible);
+        window.removeEventListener('offline', onOffline);
+        document.removeEventListener('visibilitychange', onOnlineOrVisible);
       };
     },
 
     setEntry: async (entry) => {
-      try {
-        await setDoc(doc(listCol, entry.itemId), entry);
-      } catch (err) {
-        console.error('Failed to set list entry:', err);
-      }
+      await withMemberRetry('setEntry', () => setDoc(doc(listCol, entry.itemId), entry));
     },
 
     patchEntry: async (itemId, patch) => {
-      try {
-        await updateDoc(doc(listCol, itemId), patch);
-      } catch (err) {
-        console.error('Failed to patch list entry:', err);
-      }
+      await withMemberRetry('patchEntry', () => updateDoc(doc(listCol, itemId), patch));
     },
 
     removeEntry: async (itemId) => {
-      try {
-        await deleteDoc(doc(listCol, itemId));
-      } catch (err) {
-        console.error('Failed to remove list entry:', err);
-      }
+      await withMemberRetry('removeEntry', () => deleteDoc(doc(listCol, itemId)));
     },
 
     upsertCatalogItem: async (item) => {
-      try {
-        await setDoc(doc(catalogCol, item.id), item);
-      } catch (err) {
-        console.error('Failed to upsert catalog item:', err);
-      }
+      await withMemberRetry('upsertCatalogItem', () => setDoc(doc(catalogCol, item.id), item));
     },
 
     deleteCatalogItem: async (id) => {
-      try {
+      await withMemberRetry('deleteCatalogItem', () => {
         const b = writeBatch(db);
         b.delete(doc(catalogCol, id));
         b.delete(doc(listCol, id));
-        await b.commit();
-      } catch (err) {
-        console.error('Failed to delete catalog item:', err);
-      }
+        return b.commit();
+      });
     },
 
     saveCategories: async (cats) => {
-      try {
-        await setDoc(familyRef, { categories: cats }, { merge: true });
-      } catch (err) {
-        console.error('Failed to save categories:', err);
-      }
+      await withMemberRetry('saveCategories', () =>
+        setDoc(familyRef, { categories: cats }, { merge: true })
+      );
     },
 
     checkout: async (mode) => {
-      try {
+      await withMemberRetry('checkout', () => {
         const b = writeBatch(db);
         for (const e of Object.values(latest.list)) {
           if (mode === 'resetAll' || e.isPurchased) {
@@ -215,40 +367,27 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           }
         }
         b.set(familyRef, { chat: [], shopper: null }, { merge: true });
-        await b.commit();
-      } catch (err) {
-        console.error('Failed to checkout:', err);
-      }
+        return b.commit();
+      });
     },
 
     sendChatMessage: async (msg) => {
-      try {
+      await withMemberRetry('sendChatMessage', () => {
         const existingPhotos = latest.chat.filter((m) => Boolean(m.photoDataUrl)).length;
         const totalPhotos = existingPhotos + (msg.photoDataUrl ? 1 : 0);
         if (latest.chat.length + 1 <= MAX_CHAT_MESSAGES && totalPhotos <= MAX_CHAT_PHOTOS) {
-          await setDoc(familyRef, { chat: arrayUnion(msg) }, { merge: true });
-        } else {
-          await setDoc(familyRef, { chat: appendAndCapChat(latest.chat, msg) }, { merge: true });
+          return setDoc(familyRef, { chat: arrayUnion(msg) }, { merge: true });
         }
-      } catch (err) {
-        console.error('Failed to send chat message:', err);
-      }
+        return setDoc(familyRef, { chat: appendAndCapChat(latest.chat, msg) }, { merge: true });
+      });
     },
 
     clearChat: async () => {
-      try {
-        await setDoc(familyRef, { chat: [] }, { merge: true });
-      } catch (err) {
-        console.error('Failed to clear chat:', err);
-      }
+      await withMemberRetry('clearChat', () => setDoc(familyRef, { chat: [] }, { merge: true }));
     },
 
     setShopper: async (next) => {
-      try {
-        await setDoc(familyRef, { shopper: next }, { merge: true });
-      } catch (err) {
-        console.error('Failed to set shopper:', err);
-      }
+      await withMemberRetry('setShopper', () => setDoc(familyRef, { shopper: next }, { merge: true }));
     },
   };
 }
