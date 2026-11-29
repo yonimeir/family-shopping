@@ -34,7 +34,17 @@ export function RollingNumber({ value, className }: { value: number | string; cl
 }
 
 /** Vaul-style swipeable bottom sheet rendered in a portal over document.body. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  className,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -79,8 +89,26 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       if (e.key === 'Escape') triggerClose();
     };
     window.addEventListener('keydown', onKey);
+
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      const el = backdropRef.current;
+      if (!el || !vv) return;
+      el.style.setProperty('--sheet-vv-height', `${Math.round(vv.height)}px`);
+      el.style.setProperty('--sheet-vv-offset-top', `${Math.round(vv.offsetTop)}px`);
+    };
+    if (vv) {
+      syncViewport();
+      vv.addEventListener('resize', syncViewport);
+      vv.addEventListener('scroll', syncViewport);
+    }
+
     return () => {
       window.removeEventListener('keydown', onKey);
+      if (vv) {
+        vv.removeEventListener('resize', syncViewport);
+        vv.removeEventListener('scroll', syncViewport);
+      }
       window.clearTimeout(closeTimer.current);
       document.body.classList.remove('no-scroll', 'sheet-open');
     };
@@ -203,7 +231,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     >
       <div
         ref={sheetRef}
-        className={`sheet ${closing ? 'sheet-closing' : ''}`}
+        className={`sheet ${className ?? ''} ${closing ? 'sheet-closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

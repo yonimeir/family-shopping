@@ -2,13 +2,25 @@ package com.yonimeir.familyshopping;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.media.ToneGenerator;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
@@ -17,14 +29,40 @@ public class MainActivity extends BridgeActivity {
     private volatile String pendingQuickAction = null;
 
     @Override
+    protected void load() {
+        readPendingActionFromIntent(getIntent());
+        WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
+        if (webView != null) {
+            webView.addJavascriptInterface(new WidgetJsBridge(), "EinKlumWidget");
+        }
+        super.load();
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         applyWarmPaperSystemBars();
-        readPendingActionFromIntent(getIntent());
 
-        if (getBridge() != null && getBridge().getWebView() != null) {
-            WebView webView = getBridge().getWebView();
-            webView.addJavascriptInterface(new WidgetJsBridge(), "EinKlumWidget");
+        WebView mainWebView = getBridge() != null ? getBridge().getWebView() : null;
+        if (mainWebView != null) {
+            mainWebView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                ViewCompat.setOnApplyWindowInsetsListener(mainWebView, (v, windowInsets) -> {
+                    Insets sysBars = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                    );
+                    Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                    mlp.leftMargin = sysBars.left;
+                    mlp.rightMargin = sysBars.right;
+                    mlp.topMargin = sysBars.top;
+                    mlp.bottomMargin = Math.max(sysBars.bottom, ime.bottom);
+                    v.setLayoutParams(mlp);
+                    return WindowInsetsCompat.CONSUMED;
+                });
+                ViewCompat.requestApplyInsets(mainWebView);
+            }
         }
 
         OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
@@ -116,6 +154,35 @@ public class MainActivity extends BridgeActivity {
             String action = pendingQuickAction;
             pendingQuickAction = null;
             return action != null ? action : "";
+        }
+
+        @JavascriptInterface
+        public void playAlertSound() {
+            runOnUiThread(() -> {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+                        return;
+                    }
+                    Uri notification = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                    if (notification != null) {
+                        Ringtone r = RingtoneManager.getRingtone(getApplicationContext(), notification);
+                        if (r != null) {
+                            r.play();
+                            return;
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // Fallback to ToneGenerator below
+                }
+                try {
+                    ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85);
+                    tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220);
+                    new Handler(Looper.getMainLooper()).postDelayed(tone::release, 350);
+                } catch (Exception ignored) {
+                    // Audio unavailable
+                }
+            });
         }
     }
 }

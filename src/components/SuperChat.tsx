@@ -19,7 +19,7 @@ import {
   setChatLastRead,
 } from '../lib/chatHelpers';
 import { compressShelfPhoto } from '../lib/chatMedia';
-import { syncWidgetUnreadCount } from '../lib/nativeBridge';
+import { syncWidgetShopperState, syncWidgetUnreadCount } from '../lib/nativeBridge';
 import { RollingNumber, Sheet } from './ui';
 import { IconBellOff, IconCamera, IconClose, IconMessage, IconSend, IconTrash } from './Icons';
 
@@ -60,6 +60,7 @@ export function SuperChat({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const seenIdsRef = useRef<Set<string> | null>(null);
   const previewTimerRef = useRef<number>();
+  const focusScrollTimerRef = useRef<number>();
   const lastHandledAutoTriggerRef = useRef(0);
   const lastHandledAskIdRef = useRef(0);
 
@@ -84,6 +85,7 @@ export function SuperChat({
   useEffect(() => {
     return () => {
       window.clearTimeout(previewTimerRef.current);
+      window.clearTimeout(focusScrollTimerRef.current);
     };
   }, []);
 
@@ -127,10 +129,13 @@ export function SuperChat({
       setPreviewMsg(newest);
       window.clearTimeout(previewTimerRef.current);
       previewTimerRef.current = window.setTimeout(() => setPreviewMsg(null), 4500);
-      if (!isChatMuted() && Date.now() - newest.createdAt < 60_000) {
+      if (!isChatMuted() && Date.now() - newest.createdAt < 5 * 60_000) {
         playAlertChime();
         haptic(14);
       }
+    } else if (!isChatMuted()) {
+      playAlertChime();
+      haptic(10);
     }
   }, [state.ready, state.chat, me, open]);
 
@@ -164,6 +169,22 @@ export function SuperChat({
     window.dispatchEvent(new CustomEvent(CHAT_UNREAD_EVENT, { detail: { unreadCount } }));
     syncWidgetUnreadCount(unreadCount);
   }, [unreadCount]);
+
+  useEffect(() => {
+    const syncWidget = () => {
+      syncWidgetUnreadCount(unreadCount);
+      syncWidgetShopperState(shopperActive);
+    };
+    const onVisibility = () => syncWidget();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', syncWidget);
+    window.addEventListener('pageshow', syncWidget);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', syncWidget);
+      window.removeEventListener('pageshow', syncWidget);
+    };
+  }, [unreadCount, shopperActive]);
 
   // Capturing-phase Escape closes the lightbox before Vaul Sheet captures Escape.
   useEffect(() => {
@@ -307,7 +328,7 @@ export function SuperChat({
       )}
 
       {open && (
-        <Sheet title="צ'אט קניות" onClose={closeSheet}>
+        <Sheet title="צ'אט קניות" onClose={closeSheet} className="sheet-chat">
           <div className="chat-sheet-wrap">
             {(shopperActive || iAmShopper || muted || state.chat.length > 0) && (
               <div className="chat-sheet-top">
@@ -488,6 +509,13 @@ export function SuperChat({
                 className="chat-composer-input"
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
+                onFocus={() => {
+                  window.clearTimeout(focusScrollTimerRef.current);
+                  focusScrollTimerRef.current = window.setTimeout(() => {
+                    const el = feedRef.current;
+                    if (el) el.scrollTop = el.scrollHeight;
+                  }, 150);
+                }}
                 placeholder={activeAskItem ? `שאלה על ${activeAskItem.name}...` : 'כתבו הודעה קצרה...'}
                 disabled={sendingPhoto}
               />

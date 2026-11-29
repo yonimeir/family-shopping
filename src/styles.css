@@ -1639,7 +1639,9 @@ html.is-mode-transitioning .topbar {
 /* ---------- Sheet (Vaul-Style Swipeable Drawer) ---------- */
 .sheet-backdrop {
   position: fixed;
-  inset: 0;
+  inset-inline: 0;
+  inset-block-start: var(--sheet-vv-offset-top, 0px);
+  height: var(--sheet-vv-height, 100%);
   z-index: 50;
   background: rgba(15, 23, 42, calc(0.45 * var(--sheet-alpha, 1)));
   backdrop-filter: blur(8px);
@@ -1657,7 +1659,7 @@ html.is-mode-transitioning .topbar {
 .sheet {
   width: 100%;
   max-width: 600px;
-  max-height: 90dvh;
+  max-height: min(90dvh, calc(var(--sheet-vv-height, 100dvh) - 12px));
   background: var(--surface-card);
   border-radius: 26px 26px 0 0;
   display: flex;
@@ -3379,12 +3381,23 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   color: var(--text-main);
 }
 
+.sheet-chat .sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block-end: 12px;
+}
+
 .chat-sheet-wrap {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: min(60dvh, 460px);
-  max-height: calc(82dvh - 82px);
+  flex: 1;
+  min-height: 0;
+  height: min(62dvh, 480px);
+  max-height: 100%;
 }
 .chat-sheet-top {
   display: flex;
@@ -3567,7 +3580,7 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 
 .chat-messages-list {
   flex: 1;
-  min-height: 180px;
+  min-height: 72px;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -3876,6 +3889,19 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 .settings-switch-icon {
   display: inline-flex;
   align-items: center;
+}
+.settings-sound-test-row {
+  margin-block-start: 10px;
+  display: flex;
+  justify-content: flex-start;
+}
+.settings-sound-test-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding-inline: 12px;
+  font-size: 12.5px;
 }
 
 /* ---------- Unified Reduced-Motion Support ---------- */

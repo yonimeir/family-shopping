@@ -4,6 +4,7 @@ interface EinKlumWidgetBridge {
   setUnreadCount?: (count: number) => void;
   setShopperActive?: (active: boolean) => void;
   consumePendingAction?: () => string | null;
+  playAlertSound?: () => void;
 }
 
 declare global {
@@ -37,6 +38,17 @@ export function consumeNativePendingAction(): NativeQuickAction | null {
     return null;
   } catch {
     return null;
+  }
+}
+
+export function playNativeAlertSound(): boolean {
+  try {
+    const fn = window.EinKlumWidget?.playAlertSound;
+    if (typeof fn !== 'function') return false;
+    fn.call(window.EinKlumWidget);
+    return true;
+  } catch {
+    return false;
   }
 }
 

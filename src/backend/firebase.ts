@@ -5,6 +5,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocFromServer,
   getFirestore,
   initializeFirestore,
   onSnapshot,
@@ -62,6 +63,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
   try {
     db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      experimentalAutoDetectLongPolling: true,
       ignoreUndefinedProperties: true,
     });
   } catch {
@@ -294,9 +296,40 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         }
       });
 
+      let hiddenAt = 0;
+
+      const refreshFamilyOnWake = () => {
+        if (disposed || !attached || !navigator.onLine) return;
+        void getDocFromServer(familyRef)
+          .then((snap) => {
+            if (disposed) return;
+            const data = snap.exists() ? snap.data() : undefined;
+            if (data) {
+              if (data.categories) {
+                categories = data.categories as Category[];
+              }
+              if (Array.isArray(data.chat)) {
+                chat = [...(data.chat as ChatMessage[])].sort((a, b) => a.createdAt - b.createdAt);
+              } else if ('chat' in data) {
+                chat = [];
+              }
+              shopper = (data.shopper as ShopperPresence | null) ?? null;
+            }
+            push(false);
+          })
+          .catch(() => {
+            /* Listener recovery handles disconnects if offline */
+          });
+      };
+
       const onOnlineOrVisible = () => {
         if (disposed) return;
-        if (document.visibilityState === 'hidden') return;
+        if (document.visibilityState === 'hidden') {
+          hiddenAt = Date.now();
+          return;
+        }
+        const wasHiddenLong = hiddenAt > 0 && Date.now() - hiddenAt >= 2500;
+        hiddenAt = 0;
         if (!attached) {
           retryAttempt = 0;
           recovering = false;
@@ -306,6 +339,9 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
             .catch((err) => scheduleRecovery('resume', err));
         } else {
           onSync?.(!navigator.onLine ? 'offline' : 'synced');
+          if (wasHiddenLong) {
+            refreshFamilyOnWake();
+          }
         }
       };
 

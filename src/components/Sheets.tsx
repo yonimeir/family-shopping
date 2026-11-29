@@ -10,6 +10,7 @@ import {
   familyLinkWithAi,
   getHomeName,
   getMyName,
+  playAlertChime,
   setHomeName,
   setMyName,
   sortedCategories,
@@ -484,6 +485,19 @@ export function SettingsSheet({
               {chatMuted ? <IconBellOff className="w-3.5 h-3.5" /> : <IconBell className="w-3.5 h-3.5" />}
             </span>
             <span className="settings-switch-label">{chatMuted ? 'מושתק' : 'פעיל'}</span>
+          </button>
+        </div>
+        <div className="settings-sound-test-row">
+          <button
+            type="button"
+            className="btn-secondary settings-sound-test-btn"
+            onClick={() => {
+              playAlertChime();
+              onToast('צליל ההתראה נוגן');
+            }}
+          >
+            <IconBell className="w-4 h-4 shrink-0" />
+            <span>בדיקת צליל התראה</span>
           </button>
         </div>
       </section>
