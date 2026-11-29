@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">אין כלום בבית</string>
     <string name="title_activity_main">אין כלום בבית</string>
@@ -7,4 +7,8 @@
     <string name="widget_label">אין כלום בבית — הקלטה וצ\'אט</string>
     <string name="widget_btn_voice">הקלטה</string>
     <string name="widget_btn_chat">צ\'אט</string>
+    <string name="widget_status_super">בסופר</string>
+    <string name="widget_status_unread_one">הודעה 1</string>
+    <string name="widget_status_unread_many">%1$d הודעות</string>
+    <string name="widget_status_unread_plus">9+ הודעות</string>
 </resources>

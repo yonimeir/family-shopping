@@ -1,9 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#FAF8F4" />
-    <corners android:radius="24dp" />
-    <stroke
-        android:width="1dp"
-        android:color="#E5E1D8" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="156dp"
+    android:height="82dp"
+    android:viewportWidth="312"
+    android:viewportHeight="164">
+
+    <!-- Subtle 2dp Warm Sand bottom ledge for tactile paper depth -->
+    <path
+        android:fillColor="#D8D2C5"
+        android:pathData="M45,3 L267,3 A44,44 0 0,1 311,47 L311,119 A44,44 0 0,1 267,163 L45,163 A44,44 0 0,1 1,119 L1,47 A44,44 0 0,1 45,3 Z" />
+
+    <!-- Warm Paper body -->
+    <path
+        android:fillColor="#FAF8F4"
+        android:pathData="M45,1 L267,1 A44,44 0 0,1 311,45 L311,115 A44,44 0 0,1 267,159 L45,159 A44,44 0 0,1 1,115 L1,45 A44,44 0 0,1 45,1 Z" />
+
+    <!-- Clipped subtle Warm Sand graph-paper gridlines -->
+    <group>
+        <clip-path android:pathData="M45,1 L267,1 A44,44 0 0,1 311,45 L311,115 A44,44 0 0,1 267,159 L45,159 A44,44 0 0,1 1,115 L1,45 A44,44 0 0,1 45,1 Z" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M24,0 V164 M48,0 V164 M72,0 V164 M96,0 V164 M120,0 V164 M144,0 V164 M168,0 V164 M192,0 V164 M216,0 V164 M240,0 V164 M264,0 V164 M288,0 V164 M0,24 H312 M0,48 H312 M0,72 H312 M0,96 H312 M0,120 H312 M0,144 H312"
+            android:strokeColor="#EBE7DD"
+            android:strokeWidth="1.4" />
+    </group>
+
+    <!-- Outer hairline stroke -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M45,1 L267,1 A44,44 0 0,1 311,45 L311,115 A44,44 0 0,1 267,159 L45,159 A44,44 0 0,1 1,115 L1,45 A44,44 0 0,1 45,1 Z"
+        android:strokeColor="#DED9CE"
+        android:strokeWidth="2" />
+</vector>
