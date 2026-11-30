@@ -8,15 +8,23 @@ import { VoiceAssistant } from './components/VoiceAssistant';
 import { RollingNumber, Toast, type ToastData } from './components/ui';
 import { isMyShopperActive, isShopperActive, SHOPPER_STALE_MS } from './lib/chatHelpers';
 import {
+  checkAndroidUpdate,
+  type AndroidUpdateCheckResult,
+} from './lib/appUpdate';
+import {
   consumeNativePendingAction,
+  getNativeAppVersion,
   registerNativeHandlers,
+  startNativeAppUpdate,
+  subscribeNativeUpdateState,
   syncWidgetShopperState,
+  type AppUpdateStatus,
 } from './lib/nativeBridge';
 import { getDeviceId, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
 import { consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
 import { useStore } from './lib/useStore';
 import type { CatalogItem, ListEntry } from './types';
-import { IconHome, IconCart, IconMessage, IconShare, IconSettings } from './components/Icons';
+import { IconClose, IconDownload, IconHome, IconCart, IconMessage, IconShare, IconSettings } from './components/Icons';
 import fridgeSolo from './assets/fridge-retro-solo.png';
 import fridgeBadge from './assets/fridge-retro-badge.png';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -69,6 +77,27 @@ export default function App() {
     query?: string;
   } | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [androidUpdate, setAndroidUpdate] = useState<AndroidUpdateCheckResult | null>(() => {
+    const installed = getNativeAppVersion();
+    return installed
+      ? {
+          installed,
+          latest: {
+            versionCode: installed.versionCode,
+            versionName: installed.versionName,
+            apkUrl: '',
+          },
+          hasUpdate: false,
+        }
+      : null;
+  });
+  const [updateState, setUpdateState] = useState<{ status: AppUpdateStatus; progress: number }>({
+    status: 'idle',
+    progress: 0,
+  });
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateCheckedAt, setUpdateCheckedAt] = useState<number | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -255,6 +284,56 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [showToast]);
 
+  const runCheckUpdate = useCallback(async (manual = false) => {
+    if (!getNativeAppVersion()) return null;
+    if (manual) setCheckingUpdate(true);
+    try {
+      const res = await checkAndroidUpdate();
+      if (res) {
+        setAndroidUpdate(res);
+        setUpdateCheckedAt(Date.now());
+        if (res.hasUpdate && manual) {
+          setUpdateDismissed(false);
+        }
+      }
+      return res;
+    } catch {
+      return null;
+    } finally {
+      if (manual) setCheckingUpdate(false);
+    }
+  }, []);
+
+  const handleStartUpdate = useCallback(() => {
+    const apkUrl = androidUpdate?.latest.apkUrl;
+    if (!apkUrl) return;
+    haptic(12);
+    startNativeAppUpdate(apkUrl);
+  }, [androidUpdate]);
+
+  useEffect(() => {
+    if (!getNativeAppVersion()) return;
+    const unsub = subscribeNativeUpdateState((status, progress) => {
+      setUpdateState({ status, progress });
+      if (status === 'error') {
+        showToast('שגיאה בהורדת העדכון — נסו שוב בעוד רגע');
+      }
+    });
+    void runCheckUpdate(false);
+    let lastCheck = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastCheck > 30 * 60_000) {
+        lastCheck = Date.now();
+        void runCheckUpdate(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      unsub();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [runCheckUpdate, showToast]);
+
   // Auto-sync shared family AI key from Firestore when a family member enables in-app sharing.
   useEffect(() => {
     if (!familyId || !state.ready) return;
@@ -439,6 +518,49 @@ export default function App() {
       </header>
 
       <div className="app-main-stage">
+        {androidUpdate?.hasUpdate && !updateDismissed && (
+          <div className="app-update-banner" role="region" aria-label="עדכון גרסה זמין">
+            <div className="app-update-banner-main">
+              <div className="app-update-banner-icon" aria-hidden="true">
+                <IconDownload className="w-4 h-4" />
+              </div>
+              <div className="app-update-banner-copy">
+                <div className="app-update-banner-title">
+                  <span>עדכון חדש זמין</span>
+                  <span className="app-update-version-pill tabular-nums">v{androidUpdate.latest.versionName}</span>
+                </div>
+                {updateState.status === 'permission_needed' && (
+                  <div className="app-update-banner-sub">אשרו &quot;התקנה ממקור זה&quot; בהגדרות וחזרו</div>
+                )}
+                {updateState.status === 'downloading' && (
+                  <div className="app-update-banner-sub tabular-nums">
+                    {updateState.progress >= 0 ? `מוריד עדכון... ${updateState.progress}%` : 'מוריד עדכון...'}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn-primary app-update-banner-btn tabular-nums"
+                disabled={updateState.status === 'downloading'}
+                onClick={handleStartUpdate}
+              >
+                {updateState.status === 'downloading'
+                  ? updateState.progress >= 0
+                    ? `${updateState.progress}%`
+                    : 'מוריד...'
+                  : 'עדכן'}
+              </button>
+              <button
+                type="button"
+                className="icon-btn app-update-dismiss-btn"
+                onClick={() => setUpdateDismissed(true)}
+                aria-label="סגירת הודעת עדכון"
+              >
+                <IconClose className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
         {!state.ready ? (
           <div className="app-splash-loading">
             <img src={fridgeBadge} alt="אין כלום בבית" className="splash-fridge-icon" />
@@ -555,6 +677,12 @@ export default function App() {
           onSaveCategories={actions.saveCategories}
           onShareAiFamily={actions.shareAiKeyWithFamily}
           onUnshareAiFamily={actions.unshareAiKeyFromFamily}
+          androidUpdate={androidUpdate}
+          updateState={updateState}
+          checkingUpdate={checkingUpdate}
+          updateCheckedAt={updateCheckedAt}
+          onCheckAndroidUpdate={() => runCheckUpdate(true)}
+          onStartAndroidUpdate={handleStartUpdate}
           onToast={showToast}
           onClose={() => setSheet(null)}
         />

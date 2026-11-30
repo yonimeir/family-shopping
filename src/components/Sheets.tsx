@@ -27,8 +27,10 @@ import {
   testAiConnection,
   type AiProvider,
 } from '../lib/voiceAi';
-import { IconBell, IconBellOff, IconCheck, IconCopy, IconEye, IconEyeOff, IconKey, IconMessage, IconShare, IconSparkles } from './Icons';
+import { IconBell, IconBellOff, IconCheck, IconCopy, IconDownload, IconEye, IconEyeOff, IconKey, IconMessage, IconShare, IconSparkles } from './Icons';
 import { CHAT_MUTE_EVENT, isChatMuted, setChatMuted } from '../lib/chatHelpers';
+import type { AndroidUpdateCheckResult } from '../lib/appUpdate';
+import type { AppUpdateStatus } from '../lib/nativeBridge';
 import {
   clearVoiceLogs,
   formatVoiceLogsText,
@@ -296,6 +298,12 @@ export function SettingsSheet({
   onSaveCategories,
   onShareAiFamily,
   onUnshareAiFamily,
+  androidUpdate,
+  updateState,
+  checkingUpdate,
+  updateCheckedAt,
+  onCheckAndroidUpdate,
+  onStartAndroidUpdate,
   onToast,
   onClose,
 }: {
@@ -306,6 +314,12 @@ export function SettingsSheet({
   onSaveCategories: (c: Category[]) => void;
   onShareAiFamily?: (provider: AiProvider, key: string) => Promise<void>;
   onUnshareAiFamily?: () => Promise<void>;
+  androidUpdate?: AndroidUpdateCheckResult | null;
+  updateState?: { status: AppUpdateStatus; progress: number };
+  checkingUpdate?: boolean;
+  updateCheckedAt?: number | null;
+  onCheckAndroidUpdate?: () => Promise<AndroidUpdateCheckResult | null>;
+  onStartAndroidUpdate?: () => void;
   onToast: (t: string) => void;
   onClose: () => void;
 }) {
@@ -857,6 +871,80 @@ export function SettingsSheet({
           ))}
         </ol>
       </section>
+
+      {androidUpdate && (
+        <section className="settings-block app-update-block">
+          <div className="app-update-head">
+            <div className="ai-settings-header">
+              <IconDownload className="w-4 h-4 text-emerald-600 shrink-0" />
+              <h3>אפליקציית אנדרואיד</h3>
+            </div>
+            <span className="app-update-version-pill tabular-nums">
+              גרסה {androidUpdate.installed.versionName}
+            </span>
+          </div>
+
+          {androidUpdate.hasUpdate ? (
+            <>
+              <p className="muted">
+                זמינה גרסה חדשה{' '}
+                <strong className="tabular-nums">v{androidUpdate.latest.versionName}</strong>
+                {androidUpdate.latest.notes ? ` · ${androidUpdate.latest.notes}` : ''}
+              </p>
+              {updateState?.status === 'permission_needed' && (
+                <p className="app-update-hint">
+                  אשרו בהגדרות המכשיר &quot;התקנה ממקור זה&quot; וחזרו לאפליקציה — ההתקנה תימשך אוטומטית.
+                </p>
+              )}
+              <div className="app-update-actions">
+                <button
+                  type="button"
+                  className="btn-primary app-update-action-btn tabular-nums"
+                  disabled={updateState?.status === 'downloading'}
+                  onClick={onStartAndroidUpdate}
+                >
+                  {updateState?.status === 'downloading'
+                    ? updateState.progress >= 0
+                      ? `מוריד עדכון... ${updateState.progress}%`
+                      : 'מוריד עדכון...'
+                    : `עדכן לגרסה ${androidUpdate.latest.versionName}`}
+                </button>
+                {updateState?.status === 'error' && (
+                  <a
+                    href={androidUpdate.latest.apkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary app-update-fallback-link"
+                  >
+                    הורדה דרך הדפדפן
+                  </a>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="app-update-up-to-date-row">
+              <p className="muted">
+                {updateCheckedAt ? 'האפליקציה מעודכנת לגרסה האחרונה.' : 'בודק עדכונים אוטומטית.'}
+              </p>
+              <button
+                type="button"
+                className="btn-secondary app-update-check-btn"
+                disabled={checkingUpdate}
+                onClick={() => {
+                  void onCheckAndroidUpdate?.().then((res) => {
+                    if (res && !res.hasUpdate) {
+                      onToast('יש לך את הגרסה האחרונה');
+                    }
+                  });
+                }}
+              >
+                {checkingUpdate ? 'בודק...' : 'בדוק עדכונים'}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
       <p className="muted center">
         {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? '☁️ מסונכרן' : '📱 מקומי'}
       </p>

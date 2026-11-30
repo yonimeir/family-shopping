@@ -56,6 +56,9 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin APIs (Firestore, Gemini, OpenAI, Anthropic, Fonts).
   if (url.origin !== self.location.origin) return;
 
+  // Always hit the network directly for Android app version metadata.
+  if (url.pathname.endsWith('/android-version.json')) return;
+
   // Navigation requests (HTML): Network-First so git push updates appear immediately,
   // falling back to cached shell when deep in a supermarket with no signal.
   if (request.mode === 'navigate') {

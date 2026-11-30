@@ -3946,6 +3946,127 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   font-size: 12.5px;
 }
 
+/* In-app Android APK updater */
+.app-update-banner {
+  padding-inline: 14px;
+  padding-block: 8px 2px;
+}
+.app-update-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 9px;
+  padding-inline: 12px 8px;
+  border-radius: 14px;
+  background: oklch(0.974 0.018 152);
+  border: 1px solid oklch(0.72 0.10 152 / 0.55);
+  box-shadow: 0 3px 10px oklch(0.25 0.04 152 / 0.08), inset 0 1px 0 oklch(0.99 0.004 80 / 0.7);
+}
+.app-update-banner-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--surface-card);
+  color: var(--brand-emerald-dark);
+  border: 1px solid oklch(0.76 0.08 152 / 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.app-update-banner-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-update-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.app-update-banner-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.app-update-version-pill {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand-emerald-dark);
+}
+.app-update-banner-btn {
+  height: 34px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  flex-shrink: 0;
+  transition: transform 140ms var(--ease-out-quint), background-color 140ms ease;
+}
+.app-update-banner-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.app-update-dismiss-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.app-update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-update-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: oklch(0.45 0.14 65);
+  font-weight: 600;
+}
+.app-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+.app-update-action-btn {
+  height: 40px;
+  padding-inline: 16px;
+  font-size: 13.5px;
+}
+.app-update-fallback-link {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding-inline: 14px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.app-update-up-to-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.app-update-check-btn {
+  flex-shrink: 0;
+  height: 36px;
+  padding-inline: 12px;
+  font-size: 12.5px;
+}
+
 /* ---------- Unified Reduced-Motion Support ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
