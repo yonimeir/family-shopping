@@ -58,6 +58,14 @@ export interface ShopperPresence {
   active: boolean;
 }
 
+export interface SharedAiConfig {
+  provider: 'gemini' | 'openai' | 'claude';
+  key: string;
+  sharedBy: string;
+  sharedByDevice: string;
+  updatedAt: number;
+}
+
 export interface AppState {
   ready: boolean;
   categories: Category[];
@@ -65,6 +73,7 @@ export interface AppState {
   list: Record<string, ListEntry>;
   chat: ChatMessage[];
   shopper: ShopperPresence | null;
+  sharedAi: SharedAiConfig | null;
 }
 
 export type CheckoutMode = 'keepRemaining' | 'resetAll';
@@ -82,6 +91,7 @@ export interface Backend {
   sendChatMessage(msg: ChatMessage): Promise<void>;
   clearChat(): Promise<void>;
   setShopper(shopper: ShopperPresence | null): Promise<void>;
+  setSharedAi(config: SharedAiConfig | null): Promise<void>;
 }
 
 export type SyncState = 'synced' | 'pending' | 'offline';

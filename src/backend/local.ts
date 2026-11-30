@@ -8,6 +8,7 @@ import type {
   ChatMessage,
   CheckoutMode,
   ListEntry,
+  SharedAiConfig,
   ShopperPresence,
   SyncState,
 } from '../types';
@@ -18,6 +19,7 @@ interface Persisted {
   list: Record<string, ListEntry>;
   chat: ChatMessage[];
   shopper: ShopperPresence | null;
+  sharedAi: SharedAiConfig | null;
 }
 
 /**
@@ -41,6 +43,7 @@ export function createLocalBackend(familyId: string): Backend {
           list: parsed.list ?? {},
           chat: Array.isArray(parsed.chat) ? parsed.chat : [],
           shopper: parsed.shopper ?? null,
+          sharedAi: parsed.sharedAi ?? null,
         };
       }
     } catch {
@@ -52,6 +55,7 @@ export function createLocalBackend(familyId: string): Backend {
       list: {},
       chat: [],
       shopper: null,
+      sharedAi: null,
     };
     localStorage.setItem(KEY, JSON.stringify(seeded));
     return seeded;
@@ -123,5 +127,6 @@ export function createLocalBackend(familyId: string): Backend {
     sendChatMessage: (msg) => commit((d) => ({ ...d, chat: appendAndCapChat(d.chat, msg) })),
     clearChat: () => commit((d) => ({ ...d, chat: [] })),
     setShopper: (shopper) => commit((d) => ({ ...d, shopper })),
+    setSharedAi: (sharedAi) => commit((d) => ({ ...d, sharedAi })),
   };
 }

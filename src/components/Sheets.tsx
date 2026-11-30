@@ -17,6 +17,7 @@ import {
   switchFamily,
 } from '../lib/util';
 import {
+  AI_KEY_UPDATED_EVENT,
   getAiKey,
   getAiProvider,
   hasActiveAiKey,
@@ -293,6 +294,8 @@ export function SettingsSheet({
   backendKind,
   focusSection,
   onSaveCategories,
+  onShareAiFamily,
+  onUnshareAiFamily,
   onToast,
   onClose,
 }: {
@@ -301,6 +304,8 @@ export function SettingsSheet({
   backendKind: 'firebase' | 'local' | null;
   focusSection?: 'ai';
   onSaveCategories: (c: Category[]) => void;
+  onShareAiFamily?: (provider: AiProvider, key: string) => Promise<void>;
+  onUnshareAiFamily?: () => Promise<void>;
   onToast: (t: string) => void;
   onClose: () => void;
 }) {
@@ -311,12 +316,23 @@ export function SettingsSheet({
   const [aiKey, setAiKeyState] = useState<string>(() => getAiKey(getAiProvider()));
   const [showKey, setShowKey] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
+  const [syncingShare, setSyncingShare] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [voiceLogs, setVoiceLogs] = useState<VoiceLogEntry[]>(() => getVoiceLogs());
   const [chatMuted, setChatMutedState] = useState<boolean>(isChatMuted);
   const aiBlockRef = useRef<HTMLElement>(null);
   const cats = sortedCategories(state.categories);
   const link = familyLink(familyId);
+
+  useEffect(() => {
+    const syncAi = () => {
+      const p = getAiProvider();
+      setAiProviderState(p);
+      setAiKeyState(getAiKey(p));
+    };
+    window.addEventListener(AI_KEY_UPDATED_EVENT, syncAi);
+    return () => window.removeEventListener(AI_KEY_UPDATED_EVENT, syncAi);
+  }, []);
 
   useEffect(() => {
     const syncMute = () => setChatMutedState(isChatMuted());
@@ -365,6 +381,38 @@ export function SettingsSheet({
   };
 
   const providerMeta = PROVIDER_META[aiProvider];
+  const isSyncedExact = Boolean(
+    state.sharedAi &&
+      state.sharedAi.provider === aiProvider &&
+      state.sharedAi.key === aiKey.trim()
+  );
+
+  const handleShareInApp = async () => {
+    const cleanKey = aiKey.trim();
+    if (!cleanKey || !onShareAiFamily || syncingShare) return;
+    setSyncingShare(true);
+    try {
+      await onShareAiFamily(aiProvider, cleanKey);
+      onToast('המפתח סונכרן אוטומטית לכל בני הבית');
+    } catch {
+      onToast('שגיאה בסנכרון המפתח לבית');
+    } finally {
+      setSyncingShare(false);
+    }
+  };
+
+  const handleUnshareInApp = async () => {
+    if (!onUnshareAiFamily || syncingShare) return;
+    setSyncingShare(true);
+    try {
+      await onUnshareAiFamily();
+      onToast('שיתוף המפתח עם הבית הופסק');
+    } catch {
+      onToast('שגיאה בהפסקת השיתוף');
+    } finally {
+      setSyncingShare(false);
+    }
+  };
 
   const shareAiFamilyWhatsApp = () => {
     if (!aiKey.trim()) return;
@@ -594,25 +642,81 @@ export function SettingsSheet({
           </div>
         )}
 
-        {aiKey.trim().length > 0 && (
+        {(aiKey.trim().length > 0 || Boolean(state.sharedAi)) && (
           <div className="ai-share-family-card">
             <div className="ai-share-family-head">
               <IconShare className="w-4 h-4 shrink-0" />
-              <span>שתפו עם כל המשפחה בקליק</span>
+              <span>סנכרון מפתח עם כל בני הבית</span>
             </div>
-            <p className="ai-share-family-desc">
-              שולח קישור הזמנה פרטי לבית שכולל את מפתח {providerMeta.shortLabel} ב־#hash (ללא שמירה בענן).
-            </p>
-            <div className="ai-share-family-actions">
-              <button type="button" className="btn-whatsapp ai-share-wa-btn" onClick={shareAiFamilyWhatsApp}>
-                <IconShare className="w-4 h-4 shrink-0" />
-                <span>שליחה בוואטסאפ לבית</span>
-              </button>
-              <button type="button" className="btn-secondary ai-share-copy-btn" onClick={copyAiFamilyLink}>
-                <IconCopy className="w-4 h-4 shrink-0" />
-                <span>העתקת קישור</span>
-              </button>
-            </div>
+
+            {isSyncedExact && state.sharedAi ? (
+              <>
+                <div className="ai-sync-status-pill" role="status">
+                  <IconCheck className="w-4 h-4 shrink-0" />
+                  <span>מסונכרן אוטומטית עם כל בני הבית</span>
+                </div>
+                <p className="ai-share-family-desc">
+                  שותף על ידי {state.sharedAi.sharedBy}. כל מכשיר בבית מקבל את מפתח {providerMeta.shortLabel} מיד, בלי צורך בשליחה בוואטסאפ.
+                </p>
+                {onUnshareAiFamily && (
+                  <button
+                    type="button"
+                    className="btn-ghost ai-sync-stop-btn"
+                    disabled={syncingShare}
+                    onClick={() => void handleUnshareInApp()}
+                  >
+                    {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף לבית'}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="ai-share-family-desc">
+                  כל מכשיר שמחובר לקוד הבית יקבל את מפתח {providerMeta.shortLabel} אוטומטית — בלי לשלוח קישורים בוואטסאפ.
+                </p>
+                {aiKey.trim().length > 0 && onShareAiFamily ? (
+                  <button
+                    type="button"
+                    className="btn-primary ai-sync-primary-btn"
+                    disabled={syncingShare}
+                    onClick={() => void handleShareInApp()}
+                  >
+                    {syncingShare
+                      ? 'מסנכרן לבית...'
+                      : state.sharedAi
+                        ? 'עדכן מפתח משותף לבית'
+                        : 'שתף מפתח עם כל בני הבית'}
+                  </button>
+                ) : state.sharedAi && onUnshareAiFamily ? (
+                  <button
+                    type="button"
+                    className="btn-ghost ai-sync-stop-btn"
+                    disabled={syncingShare}
+                    onClick={() => void handleUnshareInApp()}
+                  >
+                    {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף מפתח בבית'}
+                  </button>
+                ) : null}
+              </>
+            )}
+
+            {aiKey.trim().length > 0 && (
+              <details className="ai-share-fallback-details">
+                <summary className="ai-share-fallback-summary">
+                  שיתוף בקישור חד-פעמי (ללא שמירה בענן)
+                </summary>
+                <div className="ai-share-family-actions">
+                  <button type="button" className="btn-whatsapp ai-share-wa-btn" onClick={shareAiFamilyWhatsApp}>
+                    <IconShare className="w-4 h-4 shrink-0" />
+                    <span>שליחה בוואטסאפ לבית</span>
+                  </button>
+                  <button type="button" className="btn-secondary ai-share-copy-btn" onClick={copyAiFamilyLink}>
+                    <IconCopy className="w-4 h-4 shrink-0" />
+                    <span>העתקת קישור</span>
+                  </button>
+                </div>
+              </details>
+            )}
           </div>
         )}
 

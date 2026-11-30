@@ -26,6 +26,7 @@ import type {
   Category,
   ChatMessage,
   ListEntry,
+  SharedAiConfig,
   ShopperPresence,
 } from '../types';
 import { firebaseConfig } from './config';
@@ -53,6 +54,19 @@ async function waitForAuthUser(auth: Auth): Promise<User> {
 
 function timeoutMs(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function parseSharedAi(raw: unknown): SharedAiConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const provider = obj.provider;
+  if (provider !== 'gemini' && provider !== 'openai' && provider !== 'claude') return null;
+  const key = typeof obj.key === 'string' ? obj.key.trim() : '';
+  if (!key) return null;
+  const sharedBy = typeof obj.sharedBy === 'string' && obj.sharedBy.trim() ? obj.sharedBy.trim() : 'בן משפחה';
+  const sharedByDevice = typeof obj.sharedByDevice === 'string' ? obj.sharedByDevice : '';
+  const updatedAt = typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt) ? obj.updatedAt : 0;
+  return { provider, key, sharedBy, sharedByDevice, updatedAt };
 }
 
 export async function createFirebaseBackend(familyId: string): Promise<Backend> {
@@ -152,6 +166,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     list: {},
     chat: [],
     shopper: null,
+    sharedAi: null,
   };
 
   return {
@@ -162,6 +177,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let categories = SEED_CATEGORIES;
       let chat: ChatMessage[] = [];
       let shopper: ShopperPresence | null = null;
+      let sharedAi: SharedAiConfig | null = null;
 
       let disposed = false;
       let attached = false;
@@ -179,6 +195,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           list: currentList,
           chat,
           shopper,
+          sharedAi,
         };
         cb(latest);
         onSync?.(!navigator.onLine ? 'offline' : pendingWrites ? 'pending' : 'synced');
@@ -248,6 +265,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
                 chat = [];
               }
               shopper = (data.shopper as ShopperPresence | null) ?? null;
+              sharedAi = parseSharedAi(data.sharedAi);
             }
             push(snap.metadata.hasPendingWrites);
           },
@@ -314,6 +332,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
                 chat = [];
               }
               shopper = (data.shopper as ShopperPresence | null) ?? null;
+              sharedAi = parseSharedAi(data.sharedAi);
             }
             push(false);
           })
@@ -424,6 +443,12 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
 
     setShopper: async (next) => {
       await withMemberRetry('setShopper', () => setDoc(familyRef, { shopper: next }, { merge: true }));
+    },
+
+    setSharedAi: async (config) => {
+      await withMemberRetry('setSharedAi', () =>
+        setDoc(familyRef, { sharedAi: config }, { merge: true })
+      );
     },
   };
 }

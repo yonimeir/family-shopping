@@ -26,6 +26,9 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private static final String APP_LINK_HOST = "yonimeir.github.io";
+    private static final String APP_LINK_PATH_PREFIX = "/family-shopping";
+
     private volatile String pendingQuickAction = null;
 
     @Override
@@ -99,6 +102,21 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+
+        Uri deepLink = extractAllowedDeepLink(intent);
+        if (deepLink != null) {
+            intent.setData(null);
+            boolean hasParams = deepLink.getEncodedQuery() != null || deepLink.getEncodedFragment() != null;
+            if (hasParams) {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null) {
+                    final String targetUrl = deepLink.toString();
+                    runOnUiThread(() -> webView.loadUrl(targetUrl));
+                }
+            }
+            return;
+        }
+
         String action = readPendingActionFromIntent(intent);
         if (action == null) return;
 
@@ -111,6 +129,17 @@ public class MainActivity extends BridgeActivity {
                 pendingQuickAction = null;
             }
         }));
+    }
+
+    private Uri extractAllowedDeepLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        Uri uri = intent.getData();
+        if (uri == null) return null;
+        if (!"https".equalsIgnoreCase(uri.getScheme())) return null;
+        if (!APP_LINK_HOST.equalsIgnoreCase(uri.getHost())) return null;
+        String path = uri.getPath();
+        if (path == null || !path.startsWith(APP_LINK_PATH_PREFIX)) return null;
+        return uri;
     }
 
     private String readPendingActionFromIntent(Intent intent) {

@@ -10,6 +10,7 @@ import type {
   ChatMessageKind,
   CheckoutMode,
   ListEntry,
+  SharedAiConfig,
   SyncState,
 } from '../types';
 import { stripPhotosForLocalCache } from './chatHelpers';
@@ -27,6 +28,7 @@ function getInitialState(familyId: string | null): AppState {
       list: {},
       chat: [],
       shopper: null,
+      sharedAi: null,
     };
   }
   try {
@@ -40,6 +42,7 @@ function getInitialState(familyId: string | null): AppState {
         list: cached.list || {},
         chat: Array.isArray(cached.chat) ? cached.chat : [],
         shopper: cached.shopper ?? null,
+        sharedAi: null,
       };
     }
   } catch (e) {
@@ -52,6 +55,7 @@ function getInitialState(familyId: string | null): AppState {
     list: {},
     chat: [],
     shopper: null,
+    sharedAi: null,
   };
 }
 
@@ -251,6 +255,20 @@ export function useStore(familyId: string | null) {
           return b().setShopper(null);
         }
         return Promise.resolve();
+      },
+      shareAiKeyWithFamily(provider: SharedAiConfig['provider'], key: string) {
+        const clean = key.trim();
+        if (!clean) return Promise.resolve();
+        return b().setSharedAi({
+          provider,
+          key: clean,
+          sharedBy: getMyName().trim() || 'בן משפחה',
+          sharedByDevice: getDeviceId(),
+          updatedAt: Date.now(),
+        });
+      },
+      unshareAiKeyFromFamily() {
+        return b().setSharedAi(null);
       },
     }),
     [addToList]

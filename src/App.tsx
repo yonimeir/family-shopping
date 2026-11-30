@@ -13,7 +13,7 @@ import {
   syncWidgetShopperState,
 } from './lib/nativeBridge';
 import { getDeviceId, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
-import { consumeAiKeyFromUrlHash } from './lib/voiceAi';
+import { consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
 import { useStore } from './lib/useStore';
 import type { CatalogItem, ListEntry } from './types';
 import { IconHome, IconCart, IconMessage, IconShare, IconSettings } from './components/Icons';
@@ -254,6 +254,46 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [showToast]);
+
+  // Auto-sync shared family AI key from Firestore when a family member enables in-app sharing.
+  useEffect(() => {
+    if (!familyId || !state.ready) return;
+    const sigKey = `fs:ai_synced_sig_${familyId}`;
+    const payloadKey = `fs:ai_synced_payload_${familyId}`;
+    const shared = state.sharedAi;
+
+    if (shared) {
+      const sig = `${shared.provider}:${shared.key}:${shared.updatedAt}`;
+      try {
+        if (localStorage.getItem(sigKey) === sig) return;
+        localStorage.setItem(sigKey, sig);
+        if (shared.sharedByDevice !== me) {
+          setAiProvider(shared.provider);
+          setAiKey(shared.provider, shared.key);
+          localStorage.setItem(payloadKey, JSON.stringify({ provider: shared.provider, key: shared.key }));
+          showToast(`העוזר הקולי (${PROVIDER_META[shared.provider].shortLabel}) סונכרן אוטומטית מהבית`);
+        }
+      } catch {
+        /* ignore storage restrictions */
+      }
+      return;
+    }
+
+    try {
+      const rawPayload = localStorage.getItem(payloadKey);
+      if (rawPayload) {
+        const parsed = JSON.parse(rawPayload) as { provider?: 'gemini' | 'openai' | 'claude'; key?: string };
+        if (parsed.provider && parsed.key && getAiKey(parsed.provider) === parsed.key) {
+          setAiKey(parsed.provider, '');
+          showToast('שיתוף מפתח העוזר הקולי בבית הופסק');
+        }
+        localStorage.removeItem(payloadKey);
+      }
+      localStorage.removeItem(sigKey);
+    } catch {
+      /* ignore storage restrictions */
+    }
+  }, [familyId, state.ready, state.sharedAi, me, showToast]);
 
   const setMode = (m: Mode) => {
     if (m === mode) return;
@@ -513,6 +553,8 @@ export default function App() {
           backendKind={kind}
           focusSection={sheet.focusSection}
           onSaveCategories={actions.saveCategories}
+          onShareAiFamily={actions.shareAiKeyWithFamily}
+          onUnshareAiFamily={actions.unshareAiKeyFromFamily}
           onToast={showToast}
           onClose={() => setSheet(null)}
         />
