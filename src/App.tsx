@@ -6,7 +6,7 @@ import { SuperChat } from './components/SuperChat';
 import { SuperView } from './components/SuperView';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { RollingNumber, Toast, type ToastData } from './components/ui';
-import { isMyShopperActive, isShopperActive, SHOPPER_STALE_MS } from './lib/chatHelpers';
+import { isMyShopperActive, isShopperActive } from './lib/chatHelpers';
 import {
   checkAndroidUpdate,
   type AndroidUpdateCheckResult,
@@ -238,23 +238,6 @@ export default function App() {
     syncWidgetShopperState(partnerShopperActive);
   }, [partnerShopperActive]);
 
-  const latestShopperRef = useRef(state.shopper);
-  latestShopperRef.current = state.shopper;
-  useEffect(() => {
-    if (!familyId || !state.ready || mode !== 'super') return;
-    const t = window.setTimeout(() => {
-      const cur = latestShopperRef.current;
-      const needRefresh =
-        !cur ||
-        !cur.active ||
-        Date.now() - cur.enteredAt >= SHOPPER_STALE_MS;
-      if (needRefresh) {
-        void actions.setShopperActive(true);
-      }
-    }, 1200);
-    return () => window.clearTimeout(t);
-  }, [familyId, state.ready, mode, me, actions]);
-
   const onProgrammaticScroll = useCallback((collapse: boolean) => {
     ignoreScrollUntilRef.current = performance.now() + 450;
     setHeaderCollapsed(collapse);
@@ -389,7 +372,6 @@ export default function App() {
       const now = Date.now();
       localStorage.setItem('fs:superEnteredAt', String(now));
       setEnteredAt(now);
-      void actions.setShopperActive(true);
     }
     localStorage.setItem('fs:mode', m);
 
@@ -457,6 +439,23 @@ export default function App() {
   // No toast here (would cover the checkout button on every pick) – items stay in place
   // for ~650ms and the "collected" section allows un-picking.
   const onTogglePurchased = useCallback((id: string) => actions.togglePurchased(id), [actions]);
+
+  const handleToggleShopper = useCallback(
+    (active: boolean) => {
+      haptic(12);
+      if (active) {
+        const now = Date.now();
+        localStorage.setItem('fs:superEnteredAt', String(now));
+        setEnteredAt(now);
+        void actions.setShopperActive(true);
+        showToast('עודכן לבית: נכנסתי לסופר');
+      } else {
+        void actions.setShopperActive(false);
+        showToast('סטטוס "בסופר" הוסר');
+      }
+    },
+    [actions, showToast]
+  );
 
   if (!familyId) {
     return (
@@ -614,6 +613,7 @@ export default function App() {
             onCheckout={() => setSheet({ kind: 'checkout' })}
             onGoHome={() => setMode('home')}
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
+            onToggleShopper={handleToggleShopper}
           />
         )}
       </div>

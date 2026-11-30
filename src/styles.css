@@ -957,6 +957,75 @@ html.is-mode-transitioning .topbar {
   padding-block: 0 calc(110px + env(safe-area-inset-bottom));
   padding-inline: 14px;
 }
+.super-checkin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 10px;
+  padding-inline: 14px 10px;
+  margin-block: 10px 6px;
+  border-radius: var(--radius-app-card);
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 2px 8px oklch(0.20 0.02 240 / 0.04), var(--card-highlight);
+}
+.super-checkin-bar.is-active {
+  background: oklch(0.968 0.022 152);
+  border-color: oklch(0.68 0.11 152 / 0.55);
+}
+.super-checkin-bar.is-partner {
+  background: oklch(0.974 0.016 152);
+  border-color: oklch(0.75 0.09 152 / 0.45);
+}
+.super-checkin-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.super-checkin-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.super-checkin-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.super-checkin-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+.super-checkin-btn {
+  flex-shrink: 0;
+  height: 36px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform 130ms var(--ease-out-quint), background-color 140ms ease, color 140ms ease;
+}
+.super-checkin-btn:active {
+  transform: scale(0.97);
+}
+.super-checkin-btn.is-enter {
+  background: var(--brand-emerald);
+  color: var(--text-on-brand);
+}
+.super-checkin-btn.is-enter:hover {
+  background: var(--brand-emerald-dark);
+}
+.super-checkin-btn.is-exit {
+  background: var(--surface-card);
+  border: 1px solid oklch(0.70 0.11 25 / 0.45);
+  color: oklch(0.46 0.16 25);
+}
 .super-empty {
   display: flex;
   flex-direction: column;

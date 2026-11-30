@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom';
 import type { AppState, CatalogItem, ListEntry } from '../types';
 import { formatQty, getDeviceId, playAlertChime, sortedCategories } from '../lib/util';
+import { isMyShopperActive, isShopperActive } from '../lib/chatHelpers';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
 import { RollingNumber } from './ui';
 import {
@@ -26,6 +27,7 @@ interface Props {
   onCheckout: () => void;
   onGoHome: () => void;
   onAskItem?: (item: CatalogItem) => void;
+  onToggleShopper?: (active: boolean) => void;
 }
 
 interface PassedAlertItem {
@@ -70,7 +72,15 @@ function getPencilVariant(id: string): 0 | 1 | 2 {
   return (Math.abs(hash) % 3) as 0 | 1 | 2;
 }
 
-export function SuperView({ state, enteredAt, onTogglePurchased, onCheckout, onGoHome, onAskItem }: Props) {
+export function SuperView({
+  state,
+  enteredAt,
+  onTogglePurchased,
+  onCheckout,
+  onGoHome,
+  onAskItem,
+  onToggleShopper,
+}: Props) {
   const [heldPhases, setHeldPhases] = useState<Record<string, StrikePhase>>({});
   const [showDone, setShowDone] = useState(false);
   const [passedAlerts, setPassedAlerts] = useState<PassedAlertItem[]>([]);
@@ -325,10 +335,58 @@ export function SuperView({ state, enteredAt, onTogglePurchased, onCheckout, onG
   const collected = sections.flatMap((s) => s.got);
   const progressRatio = total ? done / total : 0;
   const isComplete = total > 0 && done === total;
+  const iAmShopper = isMyShopperActive(state.shopper, me);
+  const partnerShopper = isShopperActive(state.shopper, me);
+
+  const checkinBar = onToggleShopper ? (
+    <div
+      className={`super-checkin-bar ${iAmShopper ? 'is-active' : partnerShopper ? 'is-partner' : ''}`}
+      role="region"
+      aria-label="סטטוס בסופר"
+    >
+      <div className="super-checkin-info">
+        {iAmShopper ? (
+          <>
+            <span className="chat-live-dot" aria-hidden="true" />
+            <div className="super-checkin-copy">
+              <div className="super-checkin-title">מסומן בסופר</div>
+              <div className="super-checkin-sub">הבית רואה שאת/ה בקנייה</div>
+            </div>
+          </>
+        ) : partnerShopper && state.shopper ? (
+          <>
+            <span className="chat-live-dot" aria-hidden="true" />
+            <div className="super-checkin-copy">
+              <div className="super-checkin-title">{state.shopper.name} נמצא בסופר</div>
+              <div className="super-checkin-sub">אפשר גם לסמן כניסה משלך</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <IconMapPin className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <div className="super-checkin-copy">
+              <div className="super-checkin-title">מצב צפייה ברשימה</div>
+              <div className="super-checkin-sub">עדכן את הבית כשתתחיל קנייה</div>
+            </div>
+          </>
+        )}
+      </div>
+      {iAmShopper ? (
+        <button type="button" className="super-checkin-btn is-exit" onClick={() => onToggleShopper(false)}>
+          יצאתי
+        </button>
+      ) : (
+        <button type="button" className="super-checkin-btn is-enter" onClick={() => onToggleShopper(true)}>
+          {partnerShopper ? 'גם אני נכנסתי' : 'נכנסתי לסופר'}
+        </button>
+      )}
+    </div>
+  ) : null;
 
   if (total === 0) {
     return (
       <main className="super-view">
+        {iAmShopper && checkinBar}
         <div className="super-empty">
           <div className="super-empty-icon text-slate-400" aria-hidden>
             <IconCart className="w-12 h-12 mx-auto" />
@@ -346,6 +404,7 @@ export function SuperView({ state, enteredAt, onTogglePurchased, onCheckout, onG
 
   return (
     <main className="super-view" ref={containerRef}>
+      {checkinBar}
       <div
         className={`super-progress-card ${isComplete ? 'super-progress-complete' : ''}`}
         aria-label={`נאספו ${done} מתוך ${total}`}
