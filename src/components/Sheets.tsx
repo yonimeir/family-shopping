@@ -27,7 +27,23 @@ import {
   testAiConnection,
   type AiProvider,
 } from '../lib/voiceAi';
-import { IconBell, IconBellOff, IconCheck, IconCopy, IconDownload, IconEye, IconEyeOff, IconKey, IconMessage, IconShare, IconSparkles } from './Icons';
+import {
+  IconBell,
+  IconBellOff,
+  IconCheck,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronUp,
+  IconCopy,
+  IconDownload,
+  IconEye,
+  IconEyeOff,
+  IconHome,
+  IconKey,
+  IconNote,
+  IconShare,
+  IconSparkles,
+} from './Icons';
 import { CHAT_MUTE_EVENT, isChatMuted, setChatMuted } from '../lib/chatHelpers';
 import type { AndroidUpdateCheckResult } from '../lib/appUpdate';
 import type { AppUpdateStatus } from '../lib/nativeBridge';
@@ -290,6 +306,8 @@ export function CheckoutSheet({
 }
 
 // ---------------- Settings ----------------
+type SettingsView = 'root' | 'ai' | 'switch-home' | 'logs';
+
 export function SettingsSheet({
   state,
   familyId,
@@ -323,6 +341,7 @@ export function SettingsSheet({
   onToast: (t: string) => void;
   onClose: () => void;
 }) {
+  const [view, setView] = useState<SettingsView>(() => (focusSection === 'ai' ? 'ai' : 'root'));
   const [name, setName] = useState(getMyName());
   const [homeName, setHomeNameState] = useState(getHomeName() || (familyId === 'meir-family' ? 'משפחת מאיר' : 'הבית שלנו'));
   const [joinCode, setJoinCode] = useState('');
@@ -334,9 +353,8 @@ export function SettingsSheet({
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [voiceLogs, setVoiceLogs] = useState<VoiceLogEntry[]>(() => getVoiceLogs());
   const [chatMuted, setChatMutedState] = useState<boolean>(isChatMuted);
-  const aiBlockRef = useRef<HTMLElement>(null);
+  const viewTopRef = useRef<HTMLDivElement>(null);
   const cats = sortedCategories(state.categories);
-  const link = familyLink(familyId);
 
   useEffect(() => {
     const syncAi = () => {
@@ -362,12 +380,13 @@ export function SettingsSheet({
   }, []);
 
   useEffect(() => {
-    if (focusSection !== 'ai') return;
-    const t = window.setTimeout(() => {
-      aiBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 180);
-    return () => window.clearTimeout(t);
+    if (focusSection === 'ai') setView('ai');
   }, [focusSection]);
+
+  useEffect(() => {
+    const sheetBody = viewTopRef.current?.closest('.sheet-body');
+    if (sheetBody) sheetBody.scrollTop = 0;
+  }, [view]);
 
   const switchAiProvider = (next: AiProvider) => {
     setAiProvider(next);
@@ -400,6 +419,16 @@ export function SettingsSheet({
       state.sharedAi.provider === aiProvider &&
       state.sharedAi.key === aiKey.trim()
   );
+  const hasLocalAiKey = aiKey.trim().length > 0;
+  const hasLogError = voiceLogs.some((l) => l.level === 'error');
+
+  const aiStatusLabel = isSyncedExact
+    ? `מסונכרן · ${providerMeta.shortLabel}`
+    : hasLocalAiKey
+      ? `פעיל · ${providerMeta.shortLabel}`
+      : state.sharedAi
+        ? 'זמין מהבית'
+        : 'לא מוגדר';
 
   const handleShareInApp = async () => {
     const cleanKey = aiKey.trim();
@@ -445,6 +474,15 @@ export function SettingsSheet({
     }
   };
 
+  const copyFamilyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(familyId);
+      onToast('קוד הבית הועתק');
+    } catch {
+      onToast('לא ניתן להעתיק אוטומטית');
+    }
+  };
+
   const copyVoiceLogs = async () => {
     try {
       await navigator.clipboard.writeText(
@@ -469,300 +507,536 @@ export function SettingsSheet({
     onSaveCategories(next.map((c, i) => ({ ...c, order: i + 1 })));
   };
 
-  const shareWhatsApp = () => {
-    const text = familyInviteWhatsAppText(familyId, homeName);
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      onToast('קישור ההזמנה הועתק ללוח!');
-    } catch {
-      onToast('לא ניתן להעתיק אוטומטית');
-    }
-  };
-
-  const shareAppWhatsApp = () => {
-    const text = appShareWhatsAppText();
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const copyAppLink = async () => {
-    try {
-      await navigator.clipboard.writeText(cleanAppUrl());
-      onToast('הקישור הנקי לאפליקציה הועתק! 🔗');
-    } catch {
-      onToast('לא ניתן להעתיק אוטומטית');
-    }
-  };
+  const sheetTitle =
+    view === 'ai'
+      ? 'עוזר קולי חכם (AI)'
+      : view === 'switch-home'
+        ? 'מעבר לבית אחר'
+        : view === 'logs'
+          ? 'לוג אבחון ותקלות'
+          : 'הגדרות';
 
   return (
-    <Sheet title="הגדרות" onClose={onClose}>
-      <div className="settings-brand-banner">
-        <img src={fridgeBadge} alt="אין כלום בבית" className="settings-brand-fridge" />
-        <div className="settings-brand-info">
-          <div className="settings-brand-title">אין כלום בבית</div>
-          <div className="settings-brand-sub">רשימת קניות משפחתית חכמה</div>
-        </div>
-      </div>
+    <Sheet
+      title={sheetTitle}
+      onBack={view !== 'root' ? () => setView('root') : undefined}
+      onClose={onClose}
+      className="sheet-settings"
+    >
+      <div ref={viewTopRef} />
 
-      <section className="settings-block">
-        <h3>👤 השם או הכינוי שלי</h3>
-        <p className="muted">מופיע בתג שם קטן ליד מוצרים שאת/ה מוסיף/ה לרשימה</p>
-        <input
-          value={name}
-          placeholder="למשל: יוני או אבא"
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => setMyName(name)}
-        />
-      </section>
-
-      <section className="settings-block">
-        <div className="ai-settings-header">
-          <IconMessage className="w-4 h-4 text-emerald-600 shrink-0" />
-          <h3>התראות וצ&apos;אט סופר</h3>
-        </div>
-        <div className="settings-toggle-row">
-          <div className="settings-toggle-copy">
-            <div className="settings-toggle-title">צליל והתראות צ&apos;אט במכשיר הזה</div>
-            <p className="muted">כשמתקבלת הודעה, שאלה או תמונה מהמדף</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!chatMuted}
-            className={`settings-switch ${!chatMuted ? 'is-on' : ''}`}
-            onClick={() => {
-              const next = !chatMuted;
-              setChatMuted(next);
-              setChatMutedState(next);
-              onToast(next ? "צליל צ'אט הושתק במכשיר הזה" : "צליל צ'אט הופעל");
-            }}
-            aria-label="הפעלת צליל והתראות צ'אט"
-          >
-            <span className="settings-switch-icon" aria-hidden="true">
-              {chatMuted ? <IconBellOff className="w-3.5 h-3.5" /> : <IconBell className="w-3.5 h-3.5" />}
-            </span>
-            <span className="settings-switch-label">{chatMuted ? 'מושתק' : 'פעיל'}</span>
-          </button>
-        </div>
-        <div className="settings-sound-test-row">
-          <button
-            type="button"
-            className="btn-secondary settings-sound-test-btn"
-            onClick={() => {
-              playAlertChime();
-              onToast('צליל ההתראה נוגן');
-            }}
-          >
-            <IconBell className="w-4 h-4 shrink-0" />
-            <span>בדיקת צליל התראה</span>
-          </button>
-        </div>
-      </section>
-
-      <section
-        id="settings-ai-block"
-        ref={aiBlockRef}
-        className={`settings-block ai-settings-block ${focusSection === 'ai' ? 'is-highlighted' : ''}`}
-      >
-        <div className="ai-settings-header">
-          <IconSparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-          <h3>עוזר קולי חכם (AI)</h3>
-        </div>
-        <p className="muted">בחרו ספק AI והדביקו מפתח אישי (נשמר מקומית במכשיר בלבד)</p>
-
-        <div className="ai-provider-tabs" role="tablist" aria-label="בחירת ספק AI">
-          {(['gemini', 'openai', 'claude'] as const).map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="tab"
-              aria-selected={aiProvider === p}
-              className={`ai-provider-tab ${aiProvider === p ? 'is-active' : ''}`}
-              onClick={() => switchAiProvider(p)}
-            >
-              <span>{PROVIDER_META[p].shortLabel}</span>
-              {getAiKey(p).length > 0 && <span className="ai-tab-dot" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-
-        <p className="ai-provider-hint">{providerMeta.hint}</p>
-
-        <div className="ai-key-input-wrap">
-          <span className="ai-key-icon" aria-hidden="true">
-            <IconKey className="w-4 h-4" />
-          </span>
-          <input
-            type={showKey ? 'text' : 'password'}
-            dir="ltr"
-            autoComplete="off"
-            spellCheck={false}
-            value={aiKey}
-            placeholder={providerMeta.placeholder}
-            onChange={(e) => handleAiKeyChange(e.target.value)}
-            onBlur={() => setAiKey(aiProvider, aiKey)}
-            aria-label={`מפתח API עבור ${providerMeta.shortLabel}`}
-          />
-          <button
-            type="button"
-            className="ai-key-eye-btn"
-            onClick={() => setShowKey((v) => !v)}
-            aria-label={showKey ? 'הסתר מפתח' : 'הצג מפתח'}
-          >
-            {showKey ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
-          </button>
-        </div>
-
-        <div className="ai-key-actions">
-          <button
-            type="button"
-            className="btn-ghost ai-test-btn"
-            disabled={!aiKey.trim() || testingAi}
-            onClick={() => void runAiTest()}
-          >
-            {testingAi ? 'בודק חיבור...' : 'בדיקת חיבור'}
-          </button>
-          {aiKey.trim() && (
+      {view === 'root' && (
+        <div className="settings-view" key="root">
+          <div className="settings-identity-card">
+            <div className="settings-identity-start">
+              <img src={fridgeBadge} alt="אין כלום בבית" className="settings-identity-fridge" />
+              <div className="settings-identity-meta">
+                <div className="settings-identity-title">{homeName || 'הבית שלנו'}</div>
+                <div className="settings-identity-sync">
+                  <span
+                    className={`settings-sync-pill-dot ${backendKind === 'firebase' ? '' : 'is-local'}`}
+                    aria-hidden="true"
+                  />
+                  <span>{backendKind === 'firebase' ? 'מסונכרן בענן' : 'מצב מקומי'}</span>
+                </div>
+              </div>
+            </div>
             <button
               type="button"
-              className="btn-ghost ai-clear-btn"
-              onClick={() => {
-                handleAiKeyChange('');
-                onToast('המפתח נמחק מהמכשיר');
-              }}
+              className="settings-code-chip"
+              onClick={copyFamilyCode}
+              title="העתקת קוד הבית"
+              aria-label={`העתקת קוד הבית ${familyId}`}
             >
-              נקה מפתח
+              <span dir="ltr">{familyId}</span>
+              <IconCopy className="w-3.5 h-3.5 shrink-0" />
             </button>
-          )}
-          <a
-            href={providerMeta.docsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ai-docs-link"
-          >
-            {providerMeta.docsLabel}
-          </a>
-        </div>
-
-        {testResult && (
-          <div className={`ai-test-status ${testResult.ok ? 'is-ok' : 'is-err'}`} role="status">
-            {testResult.ok && <IconCheck className="w-4 h-4 shrink-0" />}
-            <span>{testResult.msg}</span>
           </div>
-        )}
 
-        {(aiKey.trim().length > 0 || Boolean(state.sharedAi)) && (
-          <div className="ai-share-family-card">
-            <div className="ai-share-family-head">
-              <IconShare className="w-4 h-4 shrink-0" />
-              <span>סנכרון מפתח עם כל בני הבית</span>
+          <section className="settings-group" aria-labelledby="sg-profile">
+            <div className="settings-group-head">
+              <h3 id="sg-profile" className="settings-group-label">הבית והפרופיל</h3>
+            </div>
+            <div className="settings-group-card">
+              <div className="settings-field-row">
+                <label htmlFor="settings-my-name">השם או הכינוי שלי</label>
+                <input
+                  id="settings-my-name"
+                  value={name}
+                  placeholder="למשל: יוני או אבא"
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={() => setMyName(name)}
+                />
+              </div>
+              <div className="settings-field-row">
+                <label htmlFor="settings-home-name">שם הבית</label>
+                <input
+                  id="settings-home-name"
+                  value={homeName}
+                  placeholder="למשל: משפחת כהן"
+                  onChange={(e) => setHomeNameState(e.target.value)}
+                  onBlur={() => setHomeName(homeName)}
+                />
+              </div>
+              <button
+                type="button"
+                className="settings-nav-row"
+                onClick={() => setView('switch-home')}
+              >
+                <span className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
+                    <IconHome className="w-4 h-4" />
+                  </span>
+                  <span className="settings-row-copy">
+                    <span className="settings-row-title">מעבר לבית אחר</span>
+                    <span className="settings-row-sub">חיבור לפי קוד בית או קישור הזמנה</span>
+                  </span>
+                </span>
+                <span className="settings-row-end" aria-hidden="true">
+                  <IconChevronLeft className="w-4 h-4" />
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <section className="settings-group" aria-labelledby="sg-smart">
+            <div className="settings-group-head">
+              <h3 id="sg-smart" className="settings-group-label">עוזר קולי והתראות</h3>
+            </div>
+            <div className="settings-group-card">
+              <button
+                type="button"
+                className="settings-nav-row"
+                onClick={() => setView('ai')}
+              >
+                <span className="settings-row-start">
+                  <span className="settings-row-icon" aria-hidden="true">
+                    <IconSparkles className="w-4 h-4" />
+                  </span>
+                  <span className="settings-row-copy">
+                    <span className="settings-row-title">עוזר קולי חכם (AI)</span>
+                    <span className="settings-row-sub">ספק AI, מפתח וסנכרון אוטומטי לבית</span>
+                  </span>
+                </span>
+                <span className="settings-row-end">
+                  <span className={`settings-status-pill ${isSyncedExact || hasLocalAiKey || state.sharedAi ? 'is-active' : 'is-muted'}`}>
+                    {aiStatusLabel}
+                  </span>
+                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </button>
+
+              <div className="settings-control-row">
+                <div className="settings-row-start">
+                  <span className={`settings-row-icon ${chatMuted ? 'is-neutral' : ''}`} aria-hidden="true">
+                    {chatMuted ? <IconBellOff className="w-4 h-4" /> : <IconBell className="w-4 h-4" />}
+                  </span>
+                  <div className="settings-row-copy">
+                    <div className="settings-row-title">צליל התראות צ&apos;אט</div>
+                    <div className="settings-row-sub">כשמתקבלת הודעה או תמונה</div>
+                  </div>
+                </div>
+                <div className="settings-inline-actions">
+                  <button
+                    type="button"
+                    className="settings-test-pill"
+                    onClick={() => {
+                      playAlertChime();
+                      onToast('צליל ההתראה נוגן');
+                    }}
+                  >
+                    בדיקה
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!chatMuted}
+                    className={`settings-switch ${!chatMuted ? 'is-on' : ''}`}
+                    onClick={() => {
+                      const next = !chatMuted;
+                      setChatMuted(next);
+                      setChatMutedState(next);
+                      onToast(next ? "צליל צ'אט הושתק במכשיר הזה" : "צליל צ'אט הופעל");
+                    }}
+                    aria-label="הפעלת צליל והתראות צ'אט"
+                  >
+                    <span className="settings-switch-label">{chatMuted ? 'מושתק' : 'פעיל'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="settings-group" aria-labelledby="sg-aisles">
+            <div className="settings-group-head">
+              <h3 id="sg-aisles" className="settings-group-label">סדר המחלקות בסופר</h3>
+              <span className="settings-group-hint">לפי מסלול ההליכה</span>
+            </div>
+            <div className="settings-group-card is-order-card">
+              <ol className="order-list">
+                {cats.map((c, i) => (
+                  <li key={c.id} className="order-item">
+                    <span className="order-num tabular-nums">{i + 1}</span>
+                    <span className="order-name">
+                      {c.icon} {c.name}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                      aria-label={`הזז ${c.name} למעלה`}
+                    >
+                      <IconChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      disabled={i === cats.length - 1}
+                      onClick={() => move(i, 1)}
+                      aria-label={`הזז ${c.name} למטה`}
+                    >
+                      <IconChevronDown className="w-4 h-4" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className="settings-group" aria-labelledby="sg-system">
+            <div className="settings-group-head">
+              <h3 id="sg-system" className="settings-group-label">אפליקציה ומערכת</h3>
+            </div>
+            <div className="settings-group-card">
+              {androidUpdate && (
+                <>
+                  <div className="settings-control-row">
+                    <div className="settings-row-start">
+                      <span className="settings-row-icon is-neutral" aria-hidden="true">
+                        <IconDownload className="w-4 h-4" />
+                      </span>
+                      <div className="settings-row-copy">
+                        <div className="settings-row-title">אפליקציית אנדרואיד</div>
+                        <div className="settings-row-sub tabular-nums">
+                          גרסה {androidUpdate.installed.versionName}
+                          {!androidUpdate.hasUpdate && updateCheckedAt ? ' · מעודכנת' : ''}
+                        </div>
+                      </div>
+                    </div>
+                    {!androidUpdate.hasUpdate ? (
+                      <button
+                        type="button"
+                        className="settings-test-pill"
+                        disabled={checkingUpdate}
+                        onClick={() => {
+                          void onCheckAndroidUpdate?.().then((res) => {
+                            if (res && !res.hasUpdate) {
+                              onToast('יש לך את הגרסה האחרונה');
+                            }
+                          });
+                        }}
+                      >
+                        {checkingUpdate ? 'בודק...' : 'בדוק עדכונים'}
+                      </button>
+                    ) : (
+                      <span className="settings-status-pill is-active tabular-nums">
+                        זמין v{androidUpdate.latest.versionName}
+                      </span>
+                    )}
+                  </div>
+
+                  {androidUpdate.hasUpdate && (
+                    <div className="settings-android-expand">
+                      <p className="muted">
+                        <strong className="tabular-nums">גרסה {androidUpdate.latest.versionName}</strong>
+                        {androidUpdate.latest.notes ? ` · ${androidUpdate.latest.notes}` : ''}
+                      </p>
+                      {updateState?.status === 'permission_needed' && (
+                        <p className="app-update-hint">
+                          אשרו בהגדרות המכשיר &quot;התקנה ממקור זה&quot; וחזרו לאפליקציה — ההתקנה תימשך אוטומטית.
+                        </p>
+                      )}
+                      <div className="app-update-actions">
+                        <button
+                          type="button"
+                          className="btn-primary app-update-action-btn tabular-nums"
+                          disabled={updateState?.status === 'downloading'}
+                          onClick={onStartAndroidUpdate}
+                        >
+                          {updateState?.status === 'downloading'
+                            ? updateState.progress >= 0
+                              ? `מוריד עדכון... ${updateState.progress}%`
+                              : 'מוריד עדכון...'
+                            : `עדכן לגרסה ${androidUpdate.latest.versionName}`}
+                        </button>
+                        {updateState?.status === 'error' && (
+                          <a
+                            href={androidUpdate.latest.apkUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-secondary app-update-fallback-link"
+                          >
+                            הורדה דרך הדפדפן
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <button
+                type="button"
+                className="settings-nav-row"
+                onClick={() => setView('logs')}
+              >
+                <span className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
+                    <IconNote className="w-4 h-4" />
+                  </span>
+                  <span className="settings-row-copy">
+                    <span className="settings-row-title">לוג אבחון ותקלות</span>
+                    <span className="settings-row-sub">רישומי קול וסנכרון בסשן הנוכחי</span>
+                  </span>
+                </span>
+                <span className="settings-row-end">
+                  {hasLogError && <span className="ai-logs-err-dot" aria-hidden="true" />}
+                  <span className="settings-status-pill is-muted tabular-nums">{voiceLogs.length}</span>
+                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <p className="settings-footer-meta tabular-nums">
+            {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? 'סנכרון ענן' : 'אחסון מקומי'}
+          </p>
+        </div>
+      )}
+
+      {view === 'ai' && (
+        <div className="settings-view" key="ai">
+          <div id="settings-ai-block" className="settings-subview-card ai-settings-block">
+            <p className="muted">בחרו ספק AI והדביקו מפתח אישי (נשמר במכשיר וניתן לשיתוף עם הבית).</p>
+
+            <div className="ai-provider-tabs" role="tablist" aria-label="בחירת ספק AI">
+              {(['gemini', 'openai', 'claude'] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="tab"
+                  aria-selected={aiProvider === p}
+                  className={`ai-provider-tab ${aiProvider === p ? 'is-active' : ''}`}
+                  onClick={() => switchAiProvider(p)}
+                >
+                  <span>{PROVIDER_META[p].shortLabel}</span>
+                  {getAiKey(p).length > 0 && <span className="ai-tab-dot" aria-hidden="true" />}
+                </button>
+              ))}
             </div>
 
-            {isSyncedExact && state.sharedAi ? (
-              <>
-                <div className="ai-sync-status-pill" role="status">
-                  <IconCheck className="w-4 h-4 shrink-0" />
-                  <span>מסונכרן אוטומטית עם כל בני הבית</span>
-                </div>
-                <p className="ai-share-family-desc">
-                  שותף על ידי {state.sharedAi.sharedBy}. כל מכשיר בבית מקבל את מפתח {providerMeta.shortLabel} מיד, בלי צורך בשליחה בוואטסאפ.
-                </p>
-                {onUnshareAiFamily && (
-                  <button
-                    type="button"
-                    className="btn-ghost ai-sync-stop-btn"
-                    disabled={syncingShare}
-                    onClick={() => void handleUnshareInApp()}
-                  >
-                    {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף לבית'}
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="ai-share-family-desc">
-                  {state.sharedAi && aiKey.trim().length === 0
-                    ? `קיים מפתח ${PROVIDER_META[state.sharedAi.provider].shortLabel} משותף בבית (שותף ע״י ${state.sharedAi.sharedBy}).`
-                    : `כל מכשיר שמחובר לקוד הבית יקבל את מפתח ${providerMeta.shortLabel} אוטומטית — בלי לשלוח קישורים בוואטסאפ.`}
-                </p>
-                {aiKey.trim().length > 0 && onShareAiFamily ? (
-                  <button
-                    type="button"
-                    className="btn-primary ai-sync-primary-btn"
-                    disabled={syncingShare}
-                    onClick={() => void handleShareInApp()}
-                  >
-                    {syncingShare
-                      ? 'מסנכרן לבית...'
-                      : state.sharedAi
-                        ? 'עדכן מפתח משותף לבית'
-                        : 'שתף מפתח עם כל בני הבית'}
-                  </button>
-                ) : state.sharedAi ? (
-                  <>
+            <p className="ai-provider-hint">{providerMeta.hint}</p>
+
+            <div className="ai-key-input-wrap">
+              <span className="ai-key-icon" aria-hidden="true">
+                <IconKey className="w-4 h-4" />
+              </span>
+              <input
+                type={showKey ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="off"
+                spellCheck={false}
+                value={aiKey}
+                placeholder={providerMeta.placeholder}
+                onChange={(e) => handleAiKeyChange(e.target.value)}
+                onBlur={() => setAiKey(aiProvider, aiKey)}
+                aria-label={`מפתח API עבור ${providerMeta.shortLabel}`}
+              />
+              <button
+                type="button"
+                className="ai-key-eye-btn"
+                onClick={() => setShowKey((v) => !v)}
+                aria-label={showKey ? 'הסתר מפתח' : 'הצג מפתח'}
+              >
+                {showKey ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <div className="ai-key-actions">
+              <button
+                type="button"
+                className="btn-ghost ai-test-btn"
+                disabled={!aiKey.trim() || testingAi}
+                onClick={() => void runAiTest()}
+              >
+                {testingAi ? 'בודק חיבור...' : 'בדיקת חיבור'}
+              </button>
+              {aiKey.trim() && (
+                <button
+                  type="button"
+                  className="btn-ghost ai-clear-btn"
+                  onClick={() => {
+                    handleAiKeyChange('');
+                    onToast('המפתח נמחק מהמכשיר');
+                  }}
+                >
+                  נקה מפתח
+                </button>
+              )}
+              <a
+                href={providerMeta.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ai-docs-link"
+              >
+                {providerMeta.docsLabel}
+              </a>
+            </div>
+
+            {testResult && (
+              <div className={`ai-test-status ${testResult.ok ? 'is-ok' : 'is-err'}`} role="status">
+                {testResult.ok && <IconCheck className="w-4 h-4 shrink-0" />}
+                <span>{testResult.msg}</span>
+              </div>
+            )}
+          </div>
+
+          {(aiKey.trim().length > 0 || Boolean(state.sharedAi)) && (
+            <div className="ai-share-family-card">
+              <div className="ai-share-family-head">
+                <IconShare className="w-4 h-4 shrink-0" />
+                <span>סנכרון מפתח עם כל בני הבית</span>
+              </div>
+
+              {isSyncedExact && state.sharedAi ? (
+                <>
+                  <div className="ai-sync-status-pill" role="status">
+                    <IconCheck className="w-4 h-4 shrink-0" />
+                    <span>מסונכרן אוטומטית עם כל בני הבית</span>
+                  </div>
+                  <p className="ai-share-family-desc">
+                    שותף על ידי {state.sharedAi.sharedBy}. כל מכשיר בבית מקבל את מפתח {providerMeta.shortLabel} מיד, בלי צורך בשליחה בוואטסאפ.
+                  </p>
+                  {onUnshareAiFamily && (
+                    <button
+                      type="button"
+                      className="btn-ghost ai-sync-stop-btn"
+                      disabled={syncingShare}
+                      onClick={() => void handleUnshareInApp()}
+                    >
+                      {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף לבית'}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="ai-share-family-desc">
+                    {state.sharedAi && aiKey.trim().length === 0
+                      ? `קיים מפתח ${PROVIDER_META[state.sharedAi.provider].shortLabel} משותף בבית (שותף ע״י ${state.sharedAi.sharedBy}).`
+                      : `כל מכשיר שמחובר לקוד הבית יקבל את מפתח ${providerMeta.shortLabel} אוטומטית — בלי לשלוח קישורים בוואטסאפ.`}
+                  </p>
+                  {aiKey.trim().length > 0 && onShareAiFamily ? (
                     <button
                       type="button"
                       className="btn-primary ai-sync-primary-btn"
-                      onClick={() => {
-                        if (!state.sharedAi) return;
-                        setAiProvider(state.sharedAi.provider);
-                        setAiKey(state.sharedAi.provider, state.sharedAi.key);
-                        onToast('המפתח נטען מהבית');
-                      }}
+                      disabled={syncingShare}
+                      onClick={() => void handleShareInApp()}
                     >
-                      טען מפתח מהבית
+                      {syncingShare
+                        ? 'מסנכרן לבית...'
+                        : state.sharedAi
+                          ? 'עדכן מפתח משותף לבית'
+                          : 'שתף מפתח עם כל בני הבית'}
                     </button>
-                    {onUnshareAiFamily && (
+                  ) : state.sharedAi ? (
+                    <>
                       <button
                         type="button"
-                        className="btn-ghost ai-sync-stop-btn"
-                        disabled={syncingShare}
-                        onClick={() => void handleUnshareInApp()}
+                        className="btn-primary ai-sync-primary-btn"
+                        onClick={() => {
+                          if (!state.sharedAi) return;
+                          setAiProvider(state.sharedAi.provider);
+                          setAiKey(state.sharedAi.provider, state.sharedAi.key);
+                          onToast('המפתח נטען מהבית');
+                        }}
                       >
-                        {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף מפתח בבית'}
+                        טען מפתח מהבית
                       </button>
-                    )}
-                  </>
-                ) : null}
-              </>
-            )}
-
-            {aiKey.trim().length > 0 && (
-              <details className="ai-share-fallback-details">
-                <summary className="ai-share-fallback-summary">
-                  שיתוף בקישור חד-פעמי (ללא שמירה בענן)
-                </summary>
-                <div className="ai-share-family-actions">
-                  <button type="button" className="btn-whatsapp ai-share-wa-btn" onClick={shareAiFamilyWhatsApp}>
-                    <IconShare className="w-4 h-4 shrink-0" />
-                    <span>שליחה בוואטסאפ לבית</span>
-                  </button>
-                  <button type="button" className="btn-secondary ai-share-copy-btn" onClick={copyAiFamilyLink}>
-                    <IconCopy className="w-4 h-4 shrink-0" />
-                    <span>העתקת קישור</span>
-                  </button>
-                </div>
-              </details>
-            )}
-          </div>
-        )}
-
-        <details className="ai-logs-details">
-          <summary className="ai-logs-summary">
-            <span>לוג אבחון ותקלות</span>
-            <span className="ai-logs-meta">
-              {voiceLogs.some((l) => l.level === 'error') && (
-                <span className="ai-logs-err-dot" aria-hidden="true" />
+                      {onUnshareAiFamily && (
+                        <button
+                          type="button"
+                          className="btn-ghost ai-sync-stop-btn"
+                          disabled={syncingShare}
+                          onClick={() => void handleUnshareInApp()}
+                        >
+                          {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף מפתח בבית'}
+                        </button>
+                      )}
+                    </>
+                  ) : null}
+                </>
               )}
-              <span className="ai-logs-count tabular-nums">{voiceLogs.length}</span>
-            </span>
-          </summary>
-          <div className="ai-logs-body">
+
+              {aiKey.trim().length > 0 && (
+                <details className="ai-share-fallback-details">
+                  <summary className="ai-share-fallback-summary">
+                    שיתוף בקישור חד-פעמי (ללא שמירה בענן)
+                  </summary>
+                  <div className="ai-share-family-actions">
+                    <button type="button" className="btn-whatsapp ai-share-wa-btn" onClick={shareAiFamilyWhatsApp}>
+                      <IconShare className="w-4 h-4 shrink-0" />
+                      <span>שליחה בוואטסאפ לבית</span>
+                    </button>
+                    <button type="button" className="btn-secondary ai-share-copy-btn" onClick={copyAiFamilyLink}>
+                      <IconCopy className="w-4 h-4 shrink-0" />
+                      <span>העתקת קישור</span>
+                    </button>
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'switch-home' && (
+        <div className="settings-view" key="switch-home">
+          <div className="settings-subview-card">
+            <div className="settings-row-copy">
+              <div className="settings-row-title">הבית הפעיל כרגע</div>
+              <div className="settings-row-sub">
+                {homeName || 'הבית שלנו'} · <span dir="ltr">{familyId}</span>
+              </div>
+            </div>
+            <p className="muted">
+              הדביקו קוד בית קיים או קישור הזמנה כדי לעבור לבית אחר. הרשימה הנוכחית נשארת שמורה תחת הקוד הנוכחי.
+            </p>
+            <div className="join-form">
+              <input
+                value={joinCode}
+                dir="ltr"
+                placeholder="הדבק קוד בית או קישור הזמנה"
+                onChange={(e) => setJoinCode(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!joinCode.trim()}
+                onClick={() => {
+                  if (!switchFamily(joinCode)) onToast('קוד בית לא תקין');
+                }}
+              >
+                מעבר לבית זה
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view === 'logs' && (
+        <div className="settings-view" key="logs">
+          <div className="settings-subview-card">
             <div className="ai-logs-toolbar">
               <button
                 type="button"
@@ -799,173 +1073,8 @@ export function SettingsSheet({
               </div>
             )}
           </div>
-        </details>
-      </section>
-
-      <section className="settings-block home-card-block">
-        <div className="home-card-header">
-          <div className="home-card-title-wrap">
-            <span className="home-card-badge">בית פעיל</span>
-            <input
-              className="home-card-name-input"
-              value={homeName}
-              placeholder="שם הבית (למשל: משפחת כהן)"
-              onChange={(e) => setHomeNameState(e.target.value)}
-              onBlur={() => setHomeName(homeName)}
-              title="לחצו לעריכת שם הבית"
-            />
-          </div>
-          <div className="home-card-id" title="קוד הבית לשיתוף">{familyId}</div>
         </div>
-
-        <p className="muted">הזמינו את בני הבית כדי לעדכן יחד את רשימת הקניות בזמן אמת.</p>
-
-        <div className="home-share-actions">
-          <button type="button" className="btn-whatsapp" onClick={shareWhatsApp}>
-            💬 הזמנה בוואטסאפ
-          </button>
-          <button type="button" className="btn-secondary" onClick={copyLink}>
-            📋 העתקת קישור
-          </button>
-        </div>
-
-        <details className="join">
-          <summary>מעבר לבית אחר / הקמת בית חדש</summary>
-          <div className="join-form">
-            <input
-              value={joinCode}
-              placeholder="הדבק קוד בית או קישור הזמנה"
-              onChange={(e) => setJoinCode(e.target.value)}
-            />
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => {
-                if (!switchFamily(joinCode)) onToast('קוד בית לא תקין');
-              }}
-            >
-              מעבר בית
-            </button>
-          </div>
-        </details>
-      </section>
-
-      <section className="settings-block app-share-block">
-        <div className="app-share-header">
-          <span className="app-share-icon">🌟</span>
-          <div className="app-share-info">
-            <h3>שיתוף האפליקציה עם חברים</h3>
-            <p className="muted">קישור נקי להקמת בית חדש משלהם (ללא גישה לרשימה שלכם)</p>
-          </div>
-        </div>
-
-        <div className="home-share-actions">
-          <button type="button" className="btn-share-app-wa" onClick={shareAppWhatsApp}>
-            💬 שיתוף בוואטסאפ
-          </button>
-          <button type="button" className="btn-secondary" onClick={copyAppLink}>
-            🔗 העתקת קישור
-          </button>
-        </div>
-      </section>
-
-      <section className="settings-block">
-        <h3>🗺️ סדר המחלקות בסופר</h3>
-        <p className="muted">לפי מסלול ההליכה שלכם. קובע את הסדר במצב "בסופר" ובשיתוף.</p>
-        <ol className="order-list">
-          {cats.map((c, i) => (
-            <li key={c.id} className="order-item">
-              <span className="order-num">{i + 1}</span>
-              <span className="order-name">
-                {c.icon} {c.name}
-              </span>
-              <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="למעלה">
-                ▲
-              </button>
-              <button type="button" className="icon-btn" disabled={i === cats.length - 1} onClick={() => move(i, 1)} aria-label="למטה">
-                ▼
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {androidUpdate && (
-        <section className="settings-block app-update-block">
-          <div className="app-update-head">
-            <div className="ai-settings-header">
-              <IconDownload className="w-4 h-4 text-emerald-600 shrink-0" />
-              <h3>אפליקציית אנדרואיד</h3>
-            </div>
-            <span className="app-update-version-pill tabular-nums">
-              גרסה {androidUpdate.installed.versionName}
-            </span>
-          </div>
-
-          {androidUpdate.hasUpdate ? (
-            <>
-              <p className="muted">
-                זמינה גרסה חדשה{' '}
-                <strong className="tabular-nums">v{androidUpdate.latest.versionName}</strong>
-                {androidUpdate.latest.notes ? ` · ${androidUpdate.latest.notes}` : ''}
-              </p>
-              {updateState?.status === 'permission_needed' && (
-                <p className="app-update-hint">
-                  אשרו בהגדרות המכשיר &quot;התקנה ממקור זה&quot; וחזרו לאפליקציה — ההתקנה תימשך אוטומטית.
-                </p>
-              )}
-              <div className="app-update-actions">
-                <button
-                  type="button"
-                  className="btn-primary app-update-action-btn tabular-nums"
-                  disabled={updateState?.status === 'downloading'}
-                  onClick={onStartAndroidUpdate}
-                >
-                  {updateState?.status === 'downloading'
-                    ? updateState.progress >= 0
-                      ? `מוריד עדכון... ${updateState.progress}%`
-                      : 'מוריד עדכון...'
-                    : `עדכן לגרסה ${androidUpdate.latest.versionName}`}
-                </button>
-                {updateState?.status === 'error' && (
-                  <a
-                    href={androidUpdate.latest.apkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary app-update-fallback-link"
-                  >
-                    הורדה דרך הדפדפן
-                  </a>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="app-update-up-to-date-row">
-              <p className="muted">
-                {updateCheckedAt ? 'האפליקציה מעודכנת לגרסה האחרונה.' : 'בודק עדכונים אוטומטית.'}
-              </p>
-              <button
-                type="button"
-                className="btn-secondary app-update-check-btn"
-                disabled={checkingUpdate}
-                onClick={() => {
-                  void onCheckAndroidUpdate?.().then((res) => {
-                    if (res && !res.hasUpdate) {
-                      onToast('יש לך את הגרסה האחרונה');
-                    }
-                  });
-                }}
-              >
-                {checkingUpdate ? 'בודק...' : 'בדוק עדכונים'}
-              </button>
-            </div>
-          )}
-        </section>
       )}
-
-      <p className="muted center">
-        {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? '☁️ מסונכרן' : '📱 מקומי'}
-      </p>
     </Sheet>
   );
 }

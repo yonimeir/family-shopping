@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { IconClose } from './Icons';
+import { IconChevronRight, IconClose } from './Icons';
 
 const SHEET_EXIT_MS = 200;
 
@@ -37,11 +37,13 @@ export function RollingNumber({ value, className }: { value: number | string; cl
 export function Sheet({
   title,
   onClose,
+  onBack,
   className,
   children,
 }: {
   title: string;
   onClose: () => void;
+  onBack?: () => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -49,6 +51,8 @@ export function Sheet({
   const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
   const mountedAtRef = useRef(performance.now());
   const backdropPointerDownRef = useRef(false);
 
@@ -86,7 +90,10 @@ export function Sheet({
     document.body.classList.add('no-scroll', 'sheet-open');
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') triggerClose();
+      if (e.key === 'Escape') {
+        if (onBackRef.current) onBackRef.current();
+        else triggerClose();
+      }
     };
     window.addEventListener('keydown', onKey);
 
@@ -245,7 +252,14 @@ export function Sheet({
           <span className="sheet-handle" />
         </div>
         <div className="sheet-head">
-          <h2>{title}</h2>
+          <div className="sheet-head-start">
+            {onBack && (
+              <button type="button" className="icon-btn sheet-back-btn" onClick={onBack} aria-label="חזרה">
+                <IconChevronRight className="w-5 h-5" />
+              </button>
+            )}
+            <h2>{title}</h2>
+          </div>
           <button type="button" className="icon-btn" onClick={triggerClose} aria-label="סגור">
             <IconClose className="w-5 h-5" />
           </button>
