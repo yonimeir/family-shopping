@@ -128,5 +128,8 @@ export function createLocalBackend(familyId: string): Backend {
     clearChat: () => commit((d) => ({ ...d, chat: [] })),
     setShopper: (shopper) => commit((d) => ({ ...d, shopper })),
     setSharedAi: (sharedAi) => commit((d) => ({ ...d, sharedAi })),
+    registerPushToken: () => Promise.resolve(),
+    removePushToken: () => Promise.resolve(),
+    getAuthIdToken: () => Promise.resolve(null),
   };
 }

@@ -22,6 +22,32 @@ service cloud.firestore {
       match /list/{itemId} {
         allow read, write: if isMember(fid);
       }
+
+      // Push tokens: owner-only per device. Never enumerable by clients;
+      // the server worker reads them via service account (bypasses rules).
+      match /pushTokens/{deviceId} {
+        function isValidPushToken(d) {
+          return d.keys().hasOnly(['token', 'platform', 'uid', 'deviceName', 'muted', 'updatedAt'])
+            && d.keys().hasAll(['token', 'platform', 'uid', 'muted', 'updatedAt'])
+            && d.token is string && d.token.size() >= 1 && d.token.size() <= 4096
+            && d.platform in ['android', 'web']
+            && d.uid is string && d.uid.size() <= 128
+            && (!('deviceName' in d) || (d.deviceName is string && d.deviceName.size() <= 100))
+            && d.muted is bool
+            && d.updatedAt is number;
+        }
+
+        allow list: if false;
+        allow get, delete: if isMember(fid)
+          && resource.data.uid == request.auth.uid;
+        allow create: if isMember(fid)
+          && request.resource.data.uid == request.auth.uid
+          && isValidPushToken(request.resource.data);
+        allow update: if isMember(fid)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && isValidPushToken(request.resource.data);
+      }
     }
   }
 }

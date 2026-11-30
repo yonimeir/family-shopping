@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "826189234717",
+    "project_id": "mishna-yomit-7cecd",
+    "storage_bucket": "mishna-yomit-7cecd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:826189234717:android:eb5bbd25ff1c54c2043cf4",
+        "android_client_info": {
+          "package_name": "com.yonimeir.familyshopping"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwEvIiAuJINuIkrtHejXNvxXkP6TNEg9s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

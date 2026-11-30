@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.5.0",
+  "versionCode": 6,
+  "versionName": "1.6.0",
   "apkUrl": "https://github.com/yonimeir/family-shopping/releases/latest/download/ein-klum-android.apk",
-  "notes": "עדכון גרסאות בלחיצת כפתור מתוך האפליקציה עם חתימה קבועה, סנכרון מפתח AI ופתיחת קישורים באפליקציה."
+  "notes": "התראות במסך הנעילה, עדכון ווידג'ט כשהאפליקציה סגורה ותפריט הגדרות מסודר."
 }

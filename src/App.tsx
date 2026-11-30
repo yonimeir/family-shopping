@@ -6,7 +6,12 @@ import { SuperChat } from './components/SuperChat';
 import { SuperView } from './components/SuperView';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { RollingNumber, Toast, type ToastData } from './components/ui';
-import { isMyShopperActive, isShopperActive } from './lib/chatHelpers';
+import {
+  CHAT_MUTE_EVENT,
+  isChatMuted,
+  isMyShopperActive,
+  isShopperActive,
+} from './lib/chatHelpers';
 import {
   checkAndroidUpdate,
   checkLiveWebBundleUpdate,
@@ -15,13 +20,18 @@ import {
 import {
   consumeNativePendingAction,
   getNativeAppVersion,
+  getNativePushPermissionStatus,
+  getNativePushToken,
+  isNativePushSupported,
   registerNativeHandlers,
   startNativeAppUpdate,
+  subscribeNativePushPermission,
+  subscribeNativePushToken,
   subscribeNativeUpdateState,
   syncWidgetShopperState,
   type AppUpdateStatus,
 } from './lib/nativeBridge';
-import { getDeviceId, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
+import { getDeviceId, getMyName, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
 import { consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
 import { useStore } from './lib/useStore';
 import type { CatalogItem, ListEntry } from './types';
@@ -238,6 +248,39 @@ export default function App() {
   useEffect(() => {
     syncWidgetShopperState(partnerShopperActive);
   }, [partnerShopperActive]);
+
+  // Sync Android FCM push token and mute flag whenever permission is already granted.
+  // Never auto-prompts for POST_NOTIFICATIONS; permission is only requested in Settings.
+  useEffect(() => {
+    if (!isNativePushSupported() || kind !== 'firebase' || !familyId || !state.ready) return;
+
+    const syncToken = (rawToken?: string) => {
+      if (getNativePushPermissionStatus() !== 'granted') return;
+      const token = (rawToken || getNativePushToken()).trim();
+      if (!token) return;
+      void actions.registerPushToken(me, {
+        token,
+        platform: 'android',
+        deviceName: getMyName().trim() || 'Android',
+        muted: isChatMuted(),
+        updatedAt: Date.now(),
+      });
+    };
+
+    syncToken();
+    const unsubToken = subscribeNativePushToken((token) => syncToken(token));
+    const unsubPerm = subscribeNativePushPermission((status) => {
+      if (status === 'granted') syncToken();
+    });
+    const onMuteChange = () => syncToken();
+    window.addEventListener(CHAT_MUTE_EVENT, onMuteChange);
+
+    return () => {
+      unsubToken();
+      unsubPerm();
+      window.removeEventListener(CHAT_MUTE_EVENT, onMuteChange);
+    };
+  }, [familyId, kind, state.ready, actions, me]);
 
   const onProgrammaticScroll = useCallback((collapse: boolean) => {
     ignoreScrollUntilRef.current = performance.now() + 450;

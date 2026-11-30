@@ -19,7 +19,11 @@ import {
   setChatLastRead,
 } from '../lib/chatHelpers';
 import { compressShelfPhoto } from '../lib/chatMedia';
-import { syncWidgetShopperState, syncWidgetUnreadCount } from '../lib/nativeBridge';
+import {
+  clearNativeUnreadBadge,
+  syncWidgetShopperState,
+  syncWidgetUnreadCount,
+} from '../lib/nativeBridge';
 import { RollingNumber, Sheet } from './ui';
 import { IconBellOff, IconCamera, IconClose, IconMessage, IconSend, IconTrash } from './Icons';
 
@@ -146,6 +150,7 @@ export function SuperChat({
     const latestTs = state.chat.reduce((acc, m) => Math.max(acc, m.createdAt), Date.now());
     setLastReadAt(latestTs);
     setChatLastRead(familyId, latestTs);
+    clearNativeUnreadBadge();
   }, [open, state.chat, familyId]);
 
   // Auto-scroll to bottom when opening or receiving new messages.

@@ -79,6 +79,14 @@ export interface AppState {
 
 export type CheckoutMode = 'keepRemaining' | 'resetAll';
 
+export interface PushTokenRecord {
+  token: string;
+  platform: 'android' | 'web';
+  deviceName: string;
+  muted: boolean;
+  updatedAt: number;
+}
+
 export interface Backend {
   readonly kind: 'firebase' | 'local';
   subscribe(cb: (s: AppState) => void, onSyncState?: (s: SyncState) => void): () => void;
@@ -93,6 +101,9 @@ export interface Backend {
   clearChat(): Promise<void>;
   setShopper(shopper: ShopperPresence | null): Promise<void>;
   setSharedAi(config: SharedAiConfig | null): Promise<void>;
+  registerPushToken(deviceId: string, record: PushTokenRecord): Promise<void>;
+  removePushToken(deviceId: string): Promise<void>;
+  getAuthIdToken(): Promise<string | null>;
 }
 
 export type SyncState = 'synced' | 'pending' | 'offline';

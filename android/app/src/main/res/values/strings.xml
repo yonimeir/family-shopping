@@ -11,4 +11,6 @@
     <string name="widget_status_unread_one">הודעה 1</string>
     <string name="widget_status_unread_many">%1$d הודעות</string>
     <string name="widget_status_unread_plus">9+ הודעות</string>
+    <string name="push_channel_name">התראות קניות וצ\'אט</string>
+    <string name="push_channel_description">הודעות צ\'אט, כניסה לסופר ועדכוני רשימה</string>
 </resources>

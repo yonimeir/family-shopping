@@ -1,0 +1,449 @@
+export interface Env {
+  FIREBASE_PROJECT_ID: string;
+  ALLOWED_ORIGINS: string;
+  FCM_SERVICE_ACCOUNT_JSON: string;
+}
+
+type PushEventType = 'chat' | 'shopper_enter' | 'shopper_exit' | 'item_added' | 'checkout';
+
+interface NotifyRequest {
+  familyId: string;
+  senderDevice: string;
+  senderName?: string;
+  type: PushEventType;
+  text?: string;
+  itemName?: string;
+  itemCount?: number;
+}
+
+interface ServiceAccount {
+  client_email: string;
+  private_key: string;
+  token_uri?: string;
+}
+
+interface JwkResponse {
+  keys?: Array<JsonWebKey & { kid?: string }>;
+}
+
+const VALID_TYPES = new Set<PushEventType>([
+  'chat',
+  'shopper_enter',
+  'shopper_exit',
+  'item_added',
+  'checkout',
+]);
+
+const GOOGLE_JWK_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const OAUTH_SCOPES =
+  'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore';
+
+// Module-level caches (valid within warm isolate lifetime)
+let cachedJwks: { keys: Map<string, CryptoKey>; expiresAt: number } | null = null;
+let cachedAccessToken: { token: string; expiresAt: number } | null = null;
+const rateBuckets = new Map<string, number[]>();
+
+const te = new TextEncoder();
+const td = new TextDecoder();
+
+function b64UrlEncodeBytes(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64UrlEncodeStr(str: string): string {
+  return b64UrlEncodeBytes(te.encode(str));
+}
+
+function b64UrlDecodeBytes(str: string): Uint8Array {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const binary = atob(padded);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function corsHeaders(origin: string | null, allowedList: string): Record<string, string> {
+  const allowed = allowedList
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const match = origin && allowed.includes(origin) ? origin : allowed[0] || '*';
+  return {
+    'Access-Control-Allow-Origin': match,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function jsonResponse(
+  data: unknown,
+  status: number,
+  cors: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
+  });
+}
+
+async function getGoogleJwks(): Promise<Map<string, CryptoKey>> {
+  const now = Date.now();
+  if (cachedJwks && cachedJwks.expiresAt > now) {
+    return cachedJwks.keys;
+  }
+  const res = await fetch(GOOGLE_JWK_URL);
+  if (!res.ok) throw new Error(`Failed to fetch Google JWKs (${res.status})`);
+
+  const cacheControl = res.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) * 1000 : 3600_000;
+
+  const body = (await res.json()) as JwkResponse;
+  const map = new Map<string, CryptoKey>();
+  for (const jwk of body.keys || []) {
+    if (!jwk.kid) continue;
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    map.set(jwk.kid, key);
+  }
+  cachedJwks = { keys: map, expiresAt: now + ttlMs };
+  return map;
+}
+
+async function verifyFirebaseIdToken(token: string, projectId: string): Promise<string> {
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error('Malformed JWT');
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  const header = JSON.parse(td.decode(b64UrlDecodeBytes(headerB64))) as {
+    alg?: string;
+    kid?: string;
+  };
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw new Error('Invalid JWT header');
+  }
+
+  let keys = await getGoogleJwks();
+  let key = keys.get(header.kid);
+  if (!key) {
+    cachedJwks = null;
+    keys = await getGoogleJwks();
+    key = keys.get(header.kid);
+  }
+  if (!key) throw new Error('Unknown JWT signing key');
+
+  const sigValid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    b64UrlDecodeBytes(sigB64),
+    te.encode(`${headerB64}.${payloadB64}`)
+  );
+  if (!sigValid) throw new Error('Invalid JWT signature');
+
+  const claims = JSON.parse(td.decode(b64UrlDecodeBytes(payloadB64))) as {
+    aud?: string;
+    iss?: string;
+    exp?: number;
+    iat?: number;
+    sub?: string;
+  };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (claims.aud !== projectId) throw new Error('Invalid aud');
+  if (claims.iss !== `https://securetoken.google.com/${projectId}`) throw new Error('Invalid iss');
+  if (!claims.exp || claims.exp <= nowSec) throw new Error('Token expired');
+  if (!claims.sub || typeof claims.sub !== 'string') throw new Error('Missing sub');
+
+  return claims.sub;
+}
+
+function checkRateLimit(uid: string, limit = 30, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const prev = rateBuckets.get(uid) || [];
+  const recent = prev.filter((ts) => now - ts < windowMs);
+  if (recent.length >= limit) {
+    rateBuckets.set(uid, recent);
+    return false;
+  }
+  recent.push(now);
+  rateBuckets.set(uid, recent);
+  return true;
+}
+
+function pemToArrayBuffer(pem: string): ArrayBuffer {
+  const cleaned = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+async function getGoogleAccessToken(saJson: string): Promise<string> {
+  const now = Date.now();
+  if (cachedAccessToken && cachedAccessToken.expiresAt - 60_000 > now) {
+    return cachedAccessToken.token;
+  }
+
+  const sa = JSON.parse(saJson) as ServiceAccount;
+  const tokenUri = sa.token_uri || 'https://oauth2.googleapis.com/token';
+  const iat = Math.floor(now / 1000);
+  const exp = iat + 3600;
+
+  const header = b64UrlEncodeStr(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claimSet = b64UrlEncodeStr(
+    JSON.stringify({
+      iss: sa.client_email,
+      scope: OAUTH_SCOPES,
+      aud: tokenUri,
+      iat,
+      exp,
+    })
+  );
+
+  const signingKey = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToArrayBuffer(sa.private_key),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const unsigned = `${header}.${claimSet}`;
+  const sigBuf = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signingKey, te.encode(unsigned));
+  const jwt = `${unsigned}.${b64UrlEncodeBytes(new Uint8Array(sigBuf))}`;
+
+  const res = await fetch(tokenUri, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`OAuth token exchange failed (${res.status}): ${errText}`);
+  }
+  const body = (await res.json()) as { access_token: string; expires_in?: number };
+  cachedAccessToken = {
+    token: body.access_token,
+    expiresAt: now + (body.expires_in || 3600) * 1000,
+  };
+  return body.access_token;
+}
+
+function formatMessage(req: NotifyRequest): { title: string; body: string } {
+  const sender = (req.senderName || '').trim() || 'בן משפחה';
+  switch (req.type) {
+    case 'chat':
+      return {
+        title: `${sender} בצ'אט`,
+        body: (req.text || '').trim().slice(0, 220) || 'הודעה חדשה',
+      };
+    case 'shopper_enter':
+      return {
+        title: `${sender} נכנס לסופר`,
+        body: 'הזמן להוסיף אם שכחתם משהו',
+      };
+    case 'shopper_exit':
+      return { title: '', body: '' };
+    case 'item_added': {
+      const count = typeof req.itemCount === 'number' && req.itemCount > 1 ? req.itemCount : 1;
+      const item = (req.itemName || '').trim();
+      const body =
+        count > 1 && item
+          ? `${item} ועוד ${count - 1}`
+          : count > 1
+            ? `${count} מוצרים נוספו לרשימה`
+            : item || 'מוצר חדש';
+      return {
+        title: `${sender} הוסיף לרשימה`,
+        body,
+      };
+    }
+    case 'checkout':
+      return {
+        title: `${sender} סיים את הקנייה`,
+        body: 'הרשימה עודכנה',
+      };
+  }
+}
+
+interface FirestoreDoc {
+  name: string;
+  fields?: {
+    token?: { stringValue?: string };
+    platform?: { stringValue?: string };
+    muted?: { booleanValue?: boolean };
+  };
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = request.headers.get('Origin');
+    const cors = corsHeaders(origin, env.ALLOWED_ORIGINS || '');
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    const url = new URL(request.url);
+    if (request.method !== 'POST' || url.pathname !== '/notify') {
+      return jsonResponse({ error: 'Not found' }, 404, cors);
+    }
+
+    if (!env.FCM_SERVICE_ACCOUNT_JSON) {
+      return jsonResponse({ error: 'Worker secret FCM_SERVICE_ACCOUNT_JSON not configured' }, 503, cors);
+    }
+
+    const authHeader = request.headers.get('Authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!bearer) {
+      return jsonResponse({ error: 'Missing Authorization Bearer token' }, 401, cors);
+    }
+
+    let uid: string;
+    try {
+      uid = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
+    } catch {
+      return jsonResponse({ error: 'Unauthorized' }, 401, cors);
+    }
+
+    if (!checkRateLimit(uid)) {
+      return jsonResponse({ error: 'Rate limit exceeded' }, 429, cors);
+    }
+
+    let payload: NotifyRequest;
+    try {
+      payload = (await request.json()) as NotifyRequest;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400, cors);
+    }
+
+    if (
+      !payload ||
+      !payload.familyId ||
+      !/^[a-zA-Z0-9_-]{3,80}$/.test(payload.familyId) ||
+      !payload.senderDevice ||
+      !VALID_TYPES.has(payload.type)
+    ) {
+      return jsonResponse({ error: 'Invalid notify payload' }, 400, cors);
+    }
+
+    const accessToken = await getGoogleAccessToken(env.FCM_SERVICE_ACCOUNT_JSON);
+    const fsBase = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+
+    // Verify the caller actually belongs to this family before reading tokens.
+    const memberRes = await fetch(
+      `${fsBase}/families/${encodeURIComponent(payload.familyId)}/members/${encodeURIComponent(uid)}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (memberRes.status === 404) {
+      return jsonResponse({ error: 'Forbidden' }, 403, cors);
+    }
+    if (!memberRes.ok) {
+      return jsonResponse({ error: 'Membership verification failed' }, 502, cors);
+    }
+
+    // List family pushTokens (handles pagination cleanly if > 100 devices)
+    const docs: FirestoreDoc[] = [];
+    let pageToken = '';
+    do {
+      const qs = new URLSearchParams({ pageSize: '100' });
+      if (pageToken) qs.set('pageToken', pageToken);
+      const listRes = await fetch(
+        `${fsBase}/families/${encodeURIComponent(payload.familyId)}/pushTokens?${qs.toString()}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (!listRes.ok) {
+        return jsonResponse({ error: 'Failed to list push tokens' }, 502, cors);
+      }
+      const listData = (await listRes.json()) as {
+        documents?: FirestoreDoc[];
+        nextPageToken?: string;
+      };
+      if (listData.documents) docs.push(...listData.documents);
+      pageToken = listData.nextPageToken || '';
+    } while (pageToken);
+
+    const targets = docs
+      .map((d) => {
+        const deviceId = d.name.split('/').pop() || '';
+        const token = d.fields?.token?.stringValue || '';
+        const platform = d.fields?.platform?.stringValue || '';
+        const muted = Boolean(d.fields?.muted?.booleanValue);
+        return { docName: d.name, deviceId, token, platform, muted };
+      })
+      .filter(
+        (t) =>
+          t.token &&
+          t.platform === 'android' &&
+          !t.muted &&
+          t.deviceId !== payload.senderDevice
+      );
+
+    if (targets.length === 0) {
+      return jsonResponse({ ok: true, sent: 0, pruned: 0 }, 200, cors);
+    }
+
+    const { title, body } = formatMessage(payload);
+    const fcmUrl = `https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`;
+
+    let sent = 0;
+    let pruned = 0;
+
+    await Promise.all(
+      targets.map(async (target) => {
+        const fcmRes = await fetch(fcmUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: {
+              token: target.token,
+              android: { priority: 'HIGH' },
+              data: {
+                type: payload.type,
+                title,
+                body,
+                familyId: payload.familyId,
+              },
+            },
+          }),
+        });
+
+        if (fcmRes.ok) {
+          sent++;
+          return;
+        }
+
+        const errText = await fcmRes.text();
+        if (fcmRes.status === 404 || errText.includes('UNREGISTERED')) {
+          const delRes = await fetch(`https://firestore.googleapis.com/v1/${target.docName}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (delRes.ok) pruned++;
+        }
+      })
+    );
+
+    return jsonResponse({ ok: true, sent, pruned }, 200, cors);
+  },
+};

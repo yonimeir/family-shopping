@@ -26,6 +26,7 @@ import type {
   Category,
   ChatMessage,
   ListEntry,
+  PushTokenRecord,
   SharedAiConfig,
   ShopperPresence,
 } from '../types';
@@ -87,6 +88,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
   const familyRef = doc(db, 'families', familyId);
   const catalogCol = collection(familyRef, 'catalog');
   const listCol = collection(familyRef, 'list');
+  const pushTokensCol = collection(familyRef, 'pushTokens');
 
   const joinedKey = (uid: string) => `fs:joined:${familyId}:${uid}`;
   const clearJoinedFlag = (uid?: string | null) => {
@@ -467,6 +469,33 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         () => setDoc(familyRef, { sharedAi: config }, { merge: true }),
         true
       );
+    },
+
+    registerPushToken: async (deviceId: string, record: PushTokenRecord) => {
+      await withMemberRetry('registerPushToken', async () => {
+        const user = await waitForAuthUser(auth);
+        await setDoc(doc(pushTokensCol, deviceId), {
+          token: record.token,
+          platform: record.platform,
+          uid: user.uid,
+          deviceName: (record.deviceName || 'Android').slice(0, 100),
+          muted: Boolean(record.muted),
+          updatedAt: record.updatedAt,
+        });
+      });
+    },
+
+    removePushToken: async (deviceId: string) => {
+      await withMemberRetry('removePushToken', () => deleteDoc(doc(pushTokensCol, deviceId)));
+    },
+
+    getAuthIdToken: async () => {
+      try {
+        const user = auth.currentUser ?? (await waitForAuthUser(auth));
+        return await user.getIdToken();
+      } catch {
+        return null;
+      }
     },
   };
 }

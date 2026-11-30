@@ -46,7 +46,14 @@ import {
 } from './Icons';
 import { CHAT_MUTE_EVENT, isChatMuted, setChatMuted } from '../lib/chatHelpers';
 import type { AndroidUpdateCheckResult } from '../lib/appUpdate';
-import type { AppUpdateStatus } from '../lib/nativeBridge';
+import {
+  getNativePushPermissionStatus,
+  isNativePushSupported,
+  requestNativePushPermission,
+  subscribeNativePushPermission,
+  type AppUpdateStatus,
+  type NativePushPermission,
+} from '../lib/nativeBridge';
 import {
   clearVoiceLogs,
   formatVoiceLogsText,
@@ -353,6 +360,9 @@ export function SettingsSheet({
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [voiceLogs, setVoiceLogs] = useState<VoiceLogEntry[]>(() => getVoiceLogs());
   const [chatMuted, setChatMutedState] = useState<boolean>(isChatMuted);
+  const [pushPerm, setPushPerm] = useState<NativePushPermission>(() =>
+    getNativePushPermissionStatus()
+  );
   const viewTopRef = useRef<HTMLDivElement>(null);
   const cats = sortedCategories(state.categories);
 
@@ -370,6 +380,12 @@ export function SettingsSheet({
     const syncMute = () => setChatMutedState(isChatMuted());
     window.addEventListener(CHAT_MUTE_EVENT, syncMute);
     return () => window.removeEventListener(CHAT_MUTE_EVENT, syncMute);
+  }, []);
+
+  useEffect(() => {
+    if (!isNativePushSupported()) return;
+    setPushPerm(getNativePushPermissionStatus());
+    return subscribeNativePushPermission(setPushPerm);
   }, []);
 
   useEffect(() => {
@@ -664,6 +680,46 @@ export function SettingsSheet({
                   </button>
                 </div>
               </div>
+
+              {isNativePushSupported() && (
+                <div className="settings-control-row">
+                  <div className="settings-row-start">
+                    <span
+                      className={`settings-row-icon ${pushPerm === 'granted' ? '' : 'is-neutral'}`}
+                      aria-hidden="true"
+                    >
+                      {pushPerm === 'granted' ? (
+                        <IconBell className="w-4 h-4" />
+                      ) : (
+                        <IconBellOff className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="settings-row-copy">
+                      <div className="settings-row-title">התראות במסך הנעילה</div>
+                      <div className="settings-row-sub">
+                        {pushPerm === 'granted'
+                          ? "מופעל — כולל עדכון ווידג'ט כשהאפליקציה סגורה"
+                          : pushPerm === 'denied'
+                            ? 'חסום בהגדרות אנדרואיד'
+                            : 'קבלת התראות גם כשהאפליקציה סגורה'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="settings-inline-actions">
+                    {pushPerm === 'granted' ? (
+                      <span className="settings-status-pill is-active">מופעל</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="settings-test-pill"
+                        onClick={() => requestNativePushPermission()}
+                      >
+                        {pushPerm === 'denied' ? 'פתח הגדרות' : 'הפעל'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

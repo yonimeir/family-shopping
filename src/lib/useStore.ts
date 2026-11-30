@@ -10,10 +10,12 @@ import type {
   ChatMessageKind,
   CheckoutMode,
   ListEntry,
+  PushTokenRecord,
   SharedAiConfig,
   SyncState,
 } from '../types';
 import { stripPhotosForLocalCache } from './chatHelpers';
+import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
 import { getDeviceId, getMyName, stepDown, stepUp } from './util';
 
 function getInitialState(familyId: string | null): AppState {
@@ -67,6 +69,8 @@ export function useStore(familyId: string | null) {
   const [sync, setSync] = useState<SyncState>('synced');
   const [kind, setKind] = useState<Backend['kind'] | null>(null);
   const backendRef = useRef<Backend | null>(null);
+  const familyIdRef = useRef(familyId);
+  familyIdRef.current = familyId;
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -124,7 +128,12 @@ export function useStore(familyId: string | null) {
       addedByDevice: getDeviceId(),
       addedAt: Date.now(),
     };
-    return b().setEntry(entry);
+    const res = b().setEntry(entry);
+    const fid = familyIdRef.current;
+    if (backendRef.current?.kind === 'firebase' && fid) {
+      queueItemAddedPush(fid, () => b().getAuthIdToken(), item.name);
+    }
+    return res;
   }, []);
 
   const actions = useMemo(
@@ -216,7 +225,18 @@ export function useStore(familyId: string | null) {
       updateItem: (item: CatalogItem) => b().upsertCatalogItem(item),
       deleteItem: (id: string) => b().deleteCatalogItem(id),
       saveCategories: (cats: Category[]) => b().saveCategories(cats),
-      checkout: (mode: CheckoutMode) => b().checkout(mode),
+      checkout(mode: CheckoutMode) {
+        const res = b().checkout(mode);
+        const fid = familyIdRef.current;
+        if (backendRef.current?.kind === 'firebase' && fid) {
+          dispatchPushEvent({
+            familyId: fid,
+            getIdToken: () => b().getAuthIdToken(),
+            type: 'checkout',
+          });
+        }
+        return res;
+      },
       sendChatMessage(input: {
         kind: ChatMessageKind;
         text: string;
@@ -240,12 +260,29 @@ export function useStore(familyId: string | null) {
         if (input.replyToId) msg.replyToId = input.replyToId;
         if (input.replyToPreview) msg.replyToPreview = input.replyToPreview;
         void b().sendChatMessage(msg);
+        const fid = familyIdRef.current;
+        if (backendRef.current?.kind === 'firebase' && fid) {
+          dispatchPushEvent({
+            familyId: fid,
+            getIdToken: () => b().getAuthIdToken(),
+            type: 'chat',
+            text: msg.photoDataUrl ? msg.text || 'שלח תמונה מהמדף' : msg.text,
+          });
+        }
         return msg;
       },
       clearChat: () => b().clearChat(),
       setShopperActive(active: boolean) {
         const me = getDeviceId();
+        const fid = familyIdRef.current;
         if (active) {
+          if (backendRef.current?.kind === 'firebase' && fid) {
+            dispatchPushEvent({
+              familyId: fid,
+              getIdToken: () => b().getAuthIdToken(),
+              type: 'shopper_enter',
+            });
+          }
           return b().setShopper({
             name: getMyName().trim() || 'בן משפחה',
             deviceId: me,
@@ -255,6 +292,13 @@ export function useStore(familyId: string | null) {
         }
         const cur = stateRef.current.shopper;
         if (!cur || cur.deviceId === me) {
+          if (backendRef.current?.kind === 'firebase' && fid) {
+            dispatchPushEvent({
+              familyId: fid,
+              getIdToken: () => b().getAuthIdToken(),
+              type: 'shopper_exit',
+            });
+          }
           return b().setShopper(null);
         }
         return Promise.resolve();
@@ -273,6 +317,10 @@ export function useStore(familyId: string | null) {
       unshareAiKeyFromFamily() {
         return b().setSharedAi(null);
       },
+      registerPushToken: (deviceId: string, record: PushTokenRecord) =>
+        b().registerPushToken(deviceId, record),
+      removePushToken: (deviceId: string) => b().removePushToken(deviceId),
+      getAuthIdToken: () => b().getAuthIdToken(),
     }),
     [addToList]
   );

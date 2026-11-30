@@ -1,5 +1,6 @@
 export type NativeQuickAction = 'voice' | 'chat';
 export type AppUpdateStatus = 'idle' | 'downloading' | 'permission_needed' | 'ready' | 'error';
+export type NativePushPermission = 'granted' | 'prompt' | 'denied' | 'unsupported';
 
 interface EinKlumWidgetBridge {
   setUnreadCount?: (count: number) => void;
@@ -9,6 +10,10 @@ interface EinKlumWidgetBridge {
   getAppVersionCode?: () => number;
   getAppVersionName?: () => string;
   startAppUpdate?: (downloadUrl: string) => void;
+  getPushPermissionStatus?: () => string;
+  requestPushPermission?: () => void;
+  getPushToken?: () => string;
+  clearUnreadBadge?: () => void;
 }
 
 declare global {
@@ -17,6 +22,8 @@ declare global {
     __einKlumAction?: (action: NativeQuickAction) => void;
     __einKlumBack?: () => boolean;
     __einKlumUpdateState?: (status: AppUpdateStatus, progress: number) => void;
+    __einKlumPushToken?: (token: string) => void;
+    __einKlumPushPermission?: (status: NativePushPermission) => void;
   }
 }
 
@@ -113,5 +120,82 @@ export function registerNativeHandlers(handlers: {
   return () => {
     delete window.__einKlumAction;
     delete window.__einKlumBack;
+  };
+}
+
+const pushTokenListeners = new Set<(token: string) => void>();
+const pushPermListeners = new Set<(status: NativePushPermission) => void>();
+
+export function isNativePushSupported(): boolean {
+  try {
+    return typeof window.EinKlumWidget?.getPushPermissionStatus === 'function';
+  } catch {
+    return false;
+  }
+}
+
+export function getNativePushPermissionStatus(): NativePushPermission {
+  try {
+    const fn = window.EinKlumWidget?.getPushPermissionStatus;
+    if (typeof fn !== 'function') return 'unsupported';
+    const raw = fn.call(window.EinKlumWidget);
+    if (raw === 'granted' || raw === 'prompt' || raw === 'denied') return raw;
+    return 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+export function requestNativePushPermission(): void {
+  try {
+    window.EinKlumWidget?.requestPushPermission?.();
+  } catch {
+    /* Web / iOS no-op */
+  }
+}
+
+export function getNativePushToken(): string {
+  try {
+    const fn = window.EinKlumWidget?.getPushToken;
+    if (typeof fn !== 'function') return '';
+    return String(fn.call(window.EinKlumWidget) || '');
+  } catch {
+    return '';
+  }
+}
+
+export function clearNativeUnreadBadge(): void {
+  try {
+    window.EinKlumWidget?.clearUnreadBadge?.();
+  } catch {
+    /* Web / iOS no-op */
+  }
+}
+
+export function subscribeNativePushToken(cb: (token: string) => void): () => void {
+  pushTokenListeners.add(cb);
+  window.__einKlumPushToken = (token: string) => {
+    for (const listener of pushTokenListeners) listener(token);
+  };
+  return () => {
+    pushTokenListeners.delete(cb);
+    if (pushTokenListeners.size === 0) {
+      delete window.__einKlumPushToken;
+    }
+  };
+}
+
+export function subscribeNativePushPermission(
+  cb: (status: NativePushPermission) => void
+): () => void {
+  pushPermListeners.add(cb);
+  window.__einKlumPushPermission = (status: NativePushPermission) => {
+    for (const listener of pushPermListeners) listener(status);
+  };
+  return () => {
+    pushPermListeners.delete(cb);
+    if (pushPermListeners.size === 0) {
+      delete window.__einKlumPushPermission;
+    }
   };
 }

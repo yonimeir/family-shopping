@@ -17,8 +17,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.content.pm.PackageManager;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import com.google.firebase.messaging.FirebaseMessaging;
+import java.lang.ref.WeakReference;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.graphics.Insets;
@@ -44,6 +50,122 @@ public class MainActivity extends BridgeActivity {
     private volatile String pendingQuickAction = null;
     private volatile String pendingUpdateUrl = null;
     private volatile boolean updateDownloading = false;
+
+    private static final int REQ_POST_NOTIFICATIONS = 4711;
+    public static volatile boolean isForeground = false;
+    private static WeakReference<MainActivity> liveInstance = new WeakReference<>(null);
+
+    /** Called by EinKlumMessagingService when FCM rotates the token. */
+    static void dispatchPushTokenIfAlive(String token) {
+        MainActivity activity = liveInstance.get();
+        if (activity != null) activity.deliverPushTokenToWeb(token);
+    }
+
+    private void deliverPushTokenToWeb(String token) {
+        if (token == null || token.isEmpty()) return;
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        final String safe = token.replaceAll("[^A-Za-z0-9:_\\-]", "");
+        final String js = "if(typeof window.__einKlumPushToken==='function'){window.__einKlumPushToken('" + safe + "');}";
+        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private void deliverPushPermissionToWeb() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        final String js = "if(typeof window.__einKlumPushPermission==='function'){window.__einKlumPushPermission('" + computePushPermissionStatus() + "');}";
+        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private String computePushPermissionStatus() {
+        boolean enabled = NotificationManagerCompat.from(this).areNotificationsEnabled();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            int state = ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS);
+            if (state == PackageManager.PERMISSION_GRANTED && enabled) return "granted";
+            if (state == PackageManager.PERMISSION_GRANTED) return "denied";
+            SharedPreferences prefs = getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE);
+            boolean askedBefore = prefs.getBoolean("push_permission_asked", false);
+            if (askedBefore && !ActivityCompat.shouldShowRequestPermissionRationale(this, android.Manifest.permission.POST_NOTIFICATIONS)) {
+                return "denied";
+            }
+            return "prompt";
+        }
+        return enabled ? "granted" : "denied";
+    }
+
+    private void fetchAndDeliverPushToken() {
+        try {
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                if (!task.isSuccessful() || task.getResult() == null) return;
+                String token = task.getResult();
+                getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+                    .edit().putString(EinKlumMessagingService.KEY_PUSH_TOKEN, token).apply();
+                deliverPushTokenToWeb(token);
+            });
+        } catch (Exception ignored) {
+            // Firebase not configured in this build.
+        }
+    }
+
+    private void openAppNotificationSettings() {
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        } else {
+            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (Exception ignored) {
+            // No settings activity available.
+        }
+    }
+
+    private void requestPushPermissionInternal() {
+        String status = computePushPermissionStatus();
+        if ("granted".equals(status)) {
+            EinKlumMessagingService.ensureChannel(this);
+            fetchAndDeliverPushToken();
+            deliverPushPermissionToWeb();
+            return;
+        }
+        if ("denied".equals(status)) {
+            openAppNotificationSettings();
+            return;
+        }
+        getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+            .edit().putBoolean("push_permission_asked", true).apply();
+        ActivityCompat.requestPermissions(
+            this,
+            new String[] { android.Manifest.permission.POST_NOTIFICATIONS },
+            REQ_POST_NOTIFICATIONS
+        );
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_POST_NOTIFICATIONS) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            EinKlumMessagingService.ensureChannel(this);
+            fetchAndDeliverPushToken();
+        }
+        deliverPushPermissionToWeb();
+    }
+
+    @Override
+    public void onPause() {
+        isForeground = false;
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (liveInstance.get() == this) liveInstance.clear();
+        super.onDestroy();
+    }
 
     @Override
     protected void load() {
@@ -179,6 +301,10 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        isForeground = true;
+        liveInstance = new WeakReference<>(this);
+        // Returning from system notification settings: let the web UI refresh.
+        deliverPushPermissionToWeb();
         if (pendingUpdateUrl != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls())) {
             String url = pendingUpdateUrl;
             pendingUpdateUrl = null;
@@ -310,6 +436,36 @@ public class MainActivity extends BridgeActivity {
     }
 
     private class WidgetJsBridge {
+        @JavascriptInterface
+        public String getPushPermissionStatus() {
+            return computePushPermissionStatus();
+        }
+
+        @JavascriptInterface
+        public void requestPushPermission() {
+            runOnUiThread(MainActivity.this::requestPushPermissionInternal);
+        }
+
+        @JavascriptInterface
+        public String getPushToken() {
+            String cached = getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+                .getString(EinKlumMessagingService.KEY_PUSH_TOKEN, "");
+            if ("granted".equals(computePushPermissionStatus())) {
+                runOnUiThread(MainActivity.this::fetchAndDeliverPushToken);
+            }
+            return cached != null ? cached : "";
+        }
+
+        @JavascriptInterface
+        public void clearUnreadBadge() {
+            SharedPreferences prefs = getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putInt(QuickActionsWidgetProvider.KEY_UNREAD, 0).apply();
+            runOnUiThread(() -> {
+                NotificationManagerCompat.from(MainActivity.this).cancelAll();
+                QuickActionsWidgetProvider.updateAll(MainActivity.this);
+            });
+        }
+
         @JavascriptInterface
         public int getAppVersionCode() {
             try {

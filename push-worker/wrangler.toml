@@ -1,0 +1,7 @@
+name = "ein-klum-push-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "mishna-yomit-7cecd"
+ALLOWED_ORIGINS = "https://yonimeir.github.io,https://localhost,http://localhost,capacitor://localhost"
