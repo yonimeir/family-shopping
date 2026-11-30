@@ -9,6 +9,7 @@ import { RollingNumber, Toast, type ToastData } from './components/ui';
 import { isMyShopperActive, isShopperActive } from './lib/chatHelpers';
 import {
   checkAndroidUpdate,
+  checkLiveWebBundleUpdate,
   type AndroidUpdateCheckResult,
 } from './lib/appUpdate';
 import {
@@ -271,7 +272,10 @@ export default function App() {
     if (!getNativeAppVersion()) return null;
     if (manual) setCheckingUpdate(true);
     try {
-      const res = await checkAndroidUpdate();
+      const [res, hasWebUpdate] = await Promise.all([
+        checkAndroidUpdate(),
+        manual ? checkLiveWebBundleUpdate() : Promise.resolve(false),
+      ]);
       if (res) {
         setAndroidUpdate(res);
         setUpdateCheckedAt(Date.now());
@@ -279,13 +283,18 @@ export default function App() {
           setUpdateDismissed(false);
         }
       }
+      if (manual && hasWebUpdate && (!res || !res.hasUpdate)) {
+        showToast('נמצא עדכון ממשק — מרענן...');
+        window.setTimeout(() => location.reload(), 400);
+        return null;
+      }
       return res;
     } catch {
       return null;
     } finally {
       if (manual) setCheckingUpdate(false);
     }
-  }, []);
+  }, [showToast]);
 
   const handleStartUpdate = useCallback(() => {
     const apkUrl = androidUpdate?.latest.apkUrl;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ein-klum-shell-v1';
+const CACHE_NAME = 'ein-klum-shell-v2';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest'];
 const NETWORK_TIMEOUT_MS = 3500;
 
@@ -59,11 +59,12 @@ self.addEventListener('fetch', (event) => {
   // Always hit the network directly for Android app version metadata.
   if (url.pathname.endsWith('/android-version.json')) return;
 
-  // Navigation requests (HTML): Network-First so git push updates appear immediately,
-  // falling back to cached shell when deep in a supermarket with no signal.
+  // Navigation requests (HTML): Network-First with HTTP cache revalidation (`no-cache`)
+  // so GitHub Pages updates appear immediately despite its 10m max-age header.
   if (request.mode === 'navigate') {
+    const netReq = new Request(request, { cache: 'no-cache' });
     event.respondWith(
-      networkWithTimeout(request)
+      networkWithTimeout(netReq)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

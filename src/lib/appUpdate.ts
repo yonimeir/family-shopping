@@ -44,3 +44,29 @@ export async function checkAndroidUpdate(): Promise<AndroidUpdateCheckResult | n
     hasUpdate: data.versionCode > installed.versionCode,
   };
 }
+
+/**
+ * Compares the currently running Vite entry bundle filename against the live `index.html`
+ * on the server (using `cache: 'no-cache'` to bypass GitHub Pages' 10m HTTP cache).
+ */
+export async function checkLiveWebBundleUpdate(): Promise<boolean> {
+  if (!import.meta.env.PROD || !navigator.onLine) return false;
+  try {
+    const scriptEl = document.querySelector('script[type="module"][src*="assets/index-"]');
+    const currentSrc = scriptEl?.getAttribute('src') || '';
+    const currentMatch = currentSrc.match(/index-[A-Za-z0-9_-]+\.js/);
+    if (!currentMatch) return false;
+
+    const res = await fetch('./index.html', {
+      cache: 'no-cache',
+      headers: { Accept: 'text/html' },
+    });
+    if (!res.ok) return false;
+    const html = await res.text();
+    const remoteMatch = html.match(/index-[A-Za-z0-9_-]+\.js/);
+    if (!remoteMatch) return false;
+    return remoteMatch[0] !== currentMatch[0];
+  } catch {
+    return false;
+  }
+}
