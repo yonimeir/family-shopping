@@ -409,7 +409,7 @@ export function SettingsSheet({
       await onShareAiFamily(aiProvider, cleanKey);
       onToast('המפתח סונכרן אוטומטית לכל בני הבית');
     } catch {
-      onToast('שגיאה בסנכרון המפתח לבית');
+      onToast('שגיאה בסנכרון המפתח לבית — ודאו שיש חיבור אינטרנט');
     } finally {
       setSyncingShare(false);
     }
@@ -686,7 +686,9 @@ export function SettingsSheet({
             ) : (
               <>
                 <p className="ai-share-family-desc">
-                  כל מכשיר שמחובר לקוד הבית יקבל את מפתח {providerMeta.shortLabel} אוטומטית — בלי לשלוח קישורים בוואטסאפ.
+                  {state.sharedAi && aiKey.trim().length === 0
+                    ? `קיים מפתח ${PROVIDER_META[state.sharedAi.provider].shortLabel} משותף בבית (שותף ע״י ${state.sharedAi.sharedBy}).`
+                    : `כל מכשיר שמחובר לקוד הבית יקבל את מפתח ${providerMeta.shortLabel} אוטומטית — בלי לשלוח קישורים בוואטסאפ.`}
                 </p>
                 {aiKey.trim().length > 0 && onShareAiFamily ? (
                   <button
@@ -701,15 +703,31 @@ export function SettingsSheet({
                         ? 'עדכן מפתח משותף לבית'
                         : 'שתף מפתח עם כל בני הבית'}
                   </button>
-                ) : state.sharedAi && onUnshareAiFamily ? (
-                  <button
-                    type="button"
-                    className="btn-ghost ai-sync-stop-btn"
-                    disabled={syncingShare}
-                    onClick={() => void handleUnshareInApp()}
-                  >
-                    {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף מפתח בבית'}
-                  </button>
+                ) : state.sharedAi ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-primary ai-sync-primary-btn"
+                      onClick={() => {
+                        if (!state.sharedAi) return;
+                        setAiProvider(state.sharedAi.provider);
+                        setAiKey(state.sharedAi.provider, state.sharedAi.key);
+                        onToast('המפתח נטען מהבית');
+                      }}
+                    >
+                      טען מפתח מהבית
+                    </button>
+                    {onUnshareAiFamily && (
+                      <button
+                        type="button"
+                        className="btn-ghost ai-sync-stop-btn"
+                        disabled={syncingShare}
+                        onClick={() => void handleUnshareInApp()}
+                      >
+                        {syncingShare ? 'מפסיק שיתוף...' : 'הפסק שיתוף מפתח בבית'}
+                      </button>
+                    )}
+                  </>
                 ) : null}
               </>
             )}

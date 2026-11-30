@@ -131,7 +131,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     return null;
   });
 
-  async function withMemberRetry<T>(label: string, op: () => Promise<T>): Promise<T | undefined> {
+  async function withMemberRetry<T>(label: string, op: () => Promise<T>, rethrow = false): Promise<T | undefined> {
     try {
       await Promise.race([initialMemberPromise, timeoutMs(3000)]);
       return await op();
@@ -145,11 +145,13 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         } catch (retryErr) {
           console.error(`Failed ${label} after member retry:`, retryErr);
           logVoice('sync:error', `כתיבה נכשלה (${label})`, retryErr, 'error');
+          if (rethrow) throw retryErr;
           return undefined;
         }
       }
       console.error(`Failed ${label}:`, err);
       logVoice('sync:error', `כתיבה נכשלה (${label})`, err, 'error');
+      if (rethrow) throw err;
       return undefined;
     }
   }
@@ -167,6 +169,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     chat: [],
     shopper: null,
     sharedAi: null,
+    sharedAiLoaded: false,
   };
 
   return {
@@ -178,6 +181,10 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let chat: ChatMessage[] = [];
       let shopper: ShopperPresence | null = null;
       let sharedAi: SharedAiConfig | null = null;
+      let sharedAiLoaded = false;
+      let triggeredInitialServerSync = false;
+      let hiddenAt = 0;
+      let lastWakeRefreshAt = 0;
 
       let disposed = false;
       let attached = false;
@@ -196,6 +203,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           chat,
           shopper,
           sharedAi,
+          sharedAiLoaded,
         };
         cb(latest);
         onSync?.(!navigator.onLine ? 'offline' : pendingWrites ? 'pending' : 'synced');
@@ -267,6 +275,12 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
               shopper = (data.shopper as ShopperPresence | null) ?? null;
               sharedAi = parseSharedAi(data.sharedAi);
             }
+            if (!snap.metadata.fromCache) {
+              sharedAiLoaded = true;
+            } else if (!triggeredInitialServerSync && navigator.onLine) {
+              triggeredInitialServerSync = true;
+              refreshFamilyOnWake();
+            }
             push(snap.metadata.hasPendingWrites);
           },
           handleSnapshotError('family')
@@ -314,13 +328,15 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         }
       });
 
-      let hiddenAt = 0;
-
       const refreshFamilyOnWake = () => {
         if (disposed || !attached || !navigator.onLine) return;
+        const now = Date.now();
+        if (now - lastWakeRefreshAt < 1500) return;
+        lastWakeRefreshAt = now;
         void getDocFromServer(familyRef)
           .then((snap) => {
             if (disposed) return;
+            sharedAiLoaded = true;
             const data = snap.exists() ? snap.data() : undefined;
             if (data) {
               if (data.categories) {
@@ -347,7 +363,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           hiddenAt = Date.now();
           return;
         }
-        const wasHiddenLong = hiddenAt > 0 && Date.now() - hiddenAt >= 2500;
+        const wasHidden = hiddenAt > 0 && Date.now() - hiddenAt >= 500;
         hiddenAt = 0;
         if (!attached) {
           retryAttempt = 0;
@@ -358,7 +374,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
             .catch((err) => scheduleRecovery('resume', err));
         } else {
           onSync?.(!navigator.onLine ? 'offline' : 'synced');
-          if (wasHiddenLong) {
+          if (wasHidden) {
             refreshFamilyOnWake();
           }
         }
@@ -446,8 +462,10 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     },
 
     setSharedAi: async (config) => {
-      await withMemberRetry('setSharedAi', () =>
-        setDoc(familyRef, { sharedAi: config }, { merge: true })
+      await withMemberRetry(
+        'setSharedAi',
+        () => setDoc(familyRef, { sharedAi: config }, { merge: true }),
+        true
       );
     },
   };

@@ -344,19 +344,26 @@ export default function App() {
     if (shared) {
       const sig = `${shared.provider}:${shared.key}:${shared.updatedAt}`;
       try {
-        if (localStorage.getItem(sigKey) === sig) return;
+        const prevSig = localStorage.getItem(sigKey);
+        const hasExactLocalKey = getAiKey(shared.provider) === shared.key;
         localStorage.setItem(sigKey, sig);
         if (shared.sharedByDevice !== me) {
-          setAiProvider(shared.provider);
-          setAiKey(shared.provider, shared.key);
-          localStorage.setItem(payloadKey, JSON.stringify({ provider: shared.provider, key: shared.key }));
-          showToast(`העוזר הקולי (${PROVIDER_META[shared.provider].shortLabel}) סונכרן אוטומטית מהבית`);
+          if (prevSig !== sig || !hasExactLocalKey) {
+            setAiProvider(shared.provider);
+            setAiKey(shared.provider, shared.key);
+            localStorage.setItem(payloadKey, JSON.stringify({ provider: shared.provider, key: shared.key }));
+            if (prevSig !== sig) {
+              showToast(`העוזר הקולי (${PROVIDER_META[shared.provider].shortLabel}) סונכרן אוטומטית מהבית`);
+            }
+          }
         }
       } catch {
         /* ignore storage restrictions */
       }
       return;
     }
+
+    if (!state.sharedAiLoaded) return;
 
     try {
       const rawPayload = localStorage.getItem(payloadKey);
@@ -372,7 +379,7 @@ export default function App() {
     } catch {
       /* ignore storage restrictions */
     }
-  }, [familyId, state.ready, state.sharedAi, me, showToast]);
+  }, [familyId, state.ready, state.sharedAi, state.sharedAiLoaded, me, showToast]);
 
   const setMode = (m: Mode) => {
     if (m === mode) return;

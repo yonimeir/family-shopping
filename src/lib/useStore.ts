@@ -29,6 +29,7 @@ function getInitialState(familyId: string | null): AppState {
       chat: [],
       shopper: null,
       sharedAi: null,
+      sharedAiLoaded: false,
     };
   }
   try {
@@ -43,6 +44,7 @@ function getInitialState(familyId: string | null): AppState {
         chat: Array.isArray(cached.chat) ? cached.chat : [],
         shopper: cached.shopper ?? null,
         sharedAi: null,
+        sharedAiLoaded: false,
       };
     }
   } catch (e) {
@@ -56,6 +58,7 @@ function getInitialState(familyId: string | null): AppState {
     chat: [],
     shopper: null,
     sharedAi: null,
+    sharedAiLoaded: false,
   };
 }
 

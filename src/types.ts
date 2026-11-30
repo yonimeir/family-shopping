@@ -74,6 +74,7 @@ export interface AppState {
   chat: ChatMessage[];
   shopper: ShopperPresence | null;
   sharedAi: SharedAiConfig | null;
+  sharedAiLoaded: boolean;
 }
 
 export type CheckoutMode = 'keepRemaining' | 'resetAll';

@@ -64,7 +64,7 @@ export function createLocalBackend(familyId: string): Backend {
   let data = load();
 
   const emit = () => {
-    const s: AppState = { ready: true, ...data };
+    const s: AppState = { ready: true, ...data, sharedAiLoaded: true };
     listeners.forEach((l) => l(s));
   };
 
@@ -93,7 +93,7 @@ export function createLocalBackend(familyId: string): Backend {
     kind: 'local',
     subscribe(cb, onSync?: (s: SyncState) => void) {
       listeners.add(cb);
-      cb({ ready: true, ...data });
+      cb({ ready: true, ...data, sharedAiLoaded: true });
       onSync?.('synced');
       return () => listeners.delete(cb);
     },

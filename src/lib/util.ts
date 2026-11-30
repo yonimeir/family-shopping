@@ -81,8 +81,13 @@ export function generateFamilyId(): string {
  */
 export function resolveFamilyId(): string | null {
   const url = new URL(location.href);
-  const fromUrl = url.searchParams.get('f');
-  const stored = localStorage.getItem(FAMILY_KEY);
+  const rawFromUrl = url.searchParams.get('f');
+  const fromUrl = rawFromUrl?.trim().toLowerCase() ?? null;
+  const storedRaw = localStorage.getItem(FAMILY_KEY);
+  const stored = storedRaw?.trim().toLowerCase() ?? null;
+  if (storedRaw && stored && storedRaw !== stored) {
+    localStorage.setItem(FAMILY_KEY, stored);
+  }
 
   // If user opens an invite URL
   if (fromUrl && /^[a-z0-9_-]{3,40}$/i.test(fromUrl)) {
@@ -102,7 +107,7 @@ export function resolveFamilyId(): string | null {
 
 export function getPendingInviteFromUrl(): string | null {
   const url = new URL(location.href);
-  const fromUrl = url.searchParams.get('f');
+  const fromUrl = url.searchParams.get('f')?.trim().toLowerCase();
   if (fromUrl && /^[a-z0-9_-]{3,40}$/i.test(fromUrl)) {
     return fromUrl;
   }
