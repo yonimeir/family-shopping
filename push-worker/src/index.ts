@@ -419,11 +419,28 @@ export default {
         };
         const message =
           target.platform === 'android'
-            ? {
-                token: target.token,
-                android: { priority: 'HIGH' },
-                data: dataPayload,
-              }
+            ? title
+              ? {
+                  token: target.token,
+                  notification: { title, body },
+                  android: {
+                    priority: 'HIGH',
+                    notification: {
+                      channel_id: 'ein_klum_alerts',
+                      icon: 'ic_widget_chat',
+                      color: '#3B5339',
+                      sound: 'default',
+                      default_vibrate_timings: true,
+                      tag: `ein-klum-${payload.type}`,
+                    },
+                  },
+                  data: dataPayload,
+                }
+              : {
+                  token: target.token,
+                  android: { priority: 'HIGH' },
+                  data: dataPayload,
+                }
             : {
                 token: target.token,
                 webpush: {

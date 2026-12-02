@@ -63,10 +63,16 @@ export async function dispatchPushEventWithResult(params: {
 }): Promise<PushDispatchResult> {
   try {
     const { workerUrl } = await getPushConfig();
-    if (!workerUrl) return { ok: false, reason: 'no_worker_url' };
+    if (!workerUrl) {
+      logVoice('push:send', `דילוג שליחת התראה (${params.type}): חסרה כתובת workerUrl`, undefined, 'warn');
+      return { ok: false, reason: 'no_worker_url' };
+    }
 
     const idToken = await params.getIdToken();
-    if (!idToken) return { ok: false, reason: 'no_auth_token' };
+    if (!idToken) {
+      logVoice('push:send', `דילוג שליחת התראה (${params.type}): חסר אסימון auth`, undefined, 'warn');
+      return { ok: false, reason: 'no_auth_token' };
+    }
 
     const res = await fetch(`${workerUrl}/notify`, {
       method: 'POST',
@@ -99,14 +105,12 @@ export async function dispatchPushEventWithResult(params: {
       /* ignore non-JSON body */
     }
 
-    if (!res.ok || (data.errors && data.errors.length > 0)) {
-      logVoice(
-        'push:send',
-        `שליחת התראה (${params.type}): ${res.status}`,
-        { totalTargets: data.totalTargets, sent: data.sent, errors: data.errors, error: data.error },
-        res.ok ? 'warn' : 'error'
-      );
-    }
+    logVoice(
+      'push:send',
+      `שליחת התראה (${params.type}): ${res.status} · נשלחו ${data.sent ?? 0}/${data.totalTargets ?? 0}`,
+      { pruned: data.pruned, errors: data.errors, error: data.error },
+      !res.ok ? 'error' : data.errors && data.errors.length > 0 ? 'warn' : 'info'
+    );
 
     return {
       ok: res.ok,
