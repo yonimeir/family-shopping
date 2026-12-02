@@ -1,3 +1,4 @@
+// Service worker shell v3 (push + iOS PWA support)
 const CACHE_NAME = 'ein-klum-shell-v2';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest'];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -119,7 +120,12 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = {};
+    try {
+      const txt = event.data ? event.data.text() : '';
+      payload = txt ? { data: { body: txt } } : {};
+    } catch {
+      payload = {};
+    }
   }
 
   const data = payload.data || {};

@@ -1,4 +1,5 @@
 import { isNativePushSupported } from './nativeBridge';
+import { logVoice } from './voiceLog';
 
 export const DEFAULT_VAPID_KEY =
   'BNDZeLVsafxWKP-oVz-3aCuqCS-BORaM3j4-GIf9I8EONfqKtRdY37cQvxJwZy_Va__UkrrF3-4XAHHSDLRPKzQ';
@@ -11,6 +12,11 @@ export type WebPushPermission =
   | 'denied'
   | 'ios-install-needed'
   | 'unsupported';
+
+export interface WebPushTokenResult {
+  token: string | null;
+  error?: string;
+}
 
 function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -54,32 +60,45 @@ export function notifyWebPushChanged(): void {
   }
 }
 
-export async function getOrRequestWebPushToken(
+export async function getOrRequestWebPushTokenDetailed(
   requestPermission: boolean,
   vapidKeyOverride?: string
-): Promise<string | null> {
+): Promise<WebPushTokenResult> {
   try {
-    if (!isWebPushSupported()) return null;
-
-    if (Notification.permission !== 'granted') {
-      if (!requestPermission) return null;
-      const perm = await Notification.requestPermission();
-      notifyWebPushChanged();
-      if (perm !== 'granted') return null;
+    if (!isWebPushSupported()) {
+      return { token: null, error: 'unsupported' };
     }
 
-    const [{ getMessaging, getToken, isSupported }, { getApp, getApps, initializeApp }, { firebaseConfig }] =
-      await Promise.all([
-        import('firebase/messaging'),
-        import('firebase/app'),
-        import('../backend/config'),
-      ]);
+    // CRITICAL: No `await` before Notification.requestPermission() so iOS Safari
+    // preserves the user's tap gesture!
+    if (Notification.permission !== 'granted') {
+      if (!requestPermission) return { token: null };
+      const perm = await Notification.requestPermission();
+      notifyWebPushChanged();
+      if (perm !== 'granted') {
+        return { token: null, error: `permission_${perm}` };
+      }
+    }
 
-    if (!(await isSupported())) return null;
+    const [
+      { getMessaging, getToken, isSupported },
+      { getApp, getApps, initializeApp },
+      { firebaseConfig },
+    ] = await Promise.all([
+      import('firebase/messaging'),
+      import('firebase/app'),
+      import('../backend/config'),
+    ]);
+
+    if (!(await isSupported())) {
+      return { token: null, error: 'messaging_unsupported' };
+    }
 
     let reg = await navigator.serviceWorker.getRegistration('./');
     if (!reg) {
       reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    } else {
+      await reg.update().catch(() => {});
     }
     await navigator.serviceWorker.ready;
 
@@ -90,8 +109,23 @@ export async function getOrRequestWebPushToken(
       serviceWorkerRegistration: reg,
     });
 
-    return token || null;
-  } catch {
-    return null;
+    if (!token) {
+      return { token: null, error: 'empty_token' };
+    }
+    return { token };
+  } catch (err) {
+    logVoice('push:web', 'שגיאה בקבלת אסימון התראות בדפדפן', err, 'error');
+    return {
+      token: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
+}
+
+export async function getOrRequestWebPushToken(
+  requestPermission: boolean,
+  vapidKeyOverride?: string
+): Promise<string | null> {
+  const res = await getOrRequestWebPushTokenDetailed(requestPermission, vapidKeyOverride);
+  return res.token;
 }

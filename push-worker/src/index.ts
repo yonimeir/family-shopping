@@ -399,7 +399,7 @@ export default {
       });
 
     if (targets.length === 0) {
-      return jsonResponse({ ok: true, sent: 0, pruned: 0 }, 200, cors);
+      return jsonResponse({ ok: true, sent: 0, pruned: 0, totalTargets: 0, errors: [] }, 200, cors);
     }
 
     const { title, body } = formatMessage(payload);
@@ -407,6 +407,7 @@ export default {
 
     let sent = 0;
     let pruned = 0;
+    const errors: string[] = [];
 
     await Promise.all(
       targets.map(async (target) => {
@@ -425,7 +426,10 @@ export default {
               }
             : {
                 token: target.token,
-                webpush: { headers: { Urgency: 'high' } },
+                webpush: {
+                  headers: { Urgency: 'high', TTL: '86400' },
+                  fcm_options: { link: 'https://yonimeir.github.io/family-shopping/' },
+                },
                 data: dataPayload,
               };
 
@@ -444,6 +448,15 @@ export default {
         }
 
         const errText = await fcmRes.text();
+        let errCode = '';
+        try {
+          const parsed = JSON.parse(errText) as { error?: { status?: string } };
+          errCode = parsed.error?.status || '';
+        } catch {
+          errCode = '';
+        }
+        errors.push(`${target.platform}:${fcmRes.status}:${errCode || 'UNKNOWN'}`);
+
         if (fcmRes.status === 404 || errText.includes('UNREGISTERED')) {
           const delRes = await fetch(`https://firestore.googleapis.com/v1/${target.docName}`, {
             method: 'DELETE',
@@ -454,6 +467,20 @@ export default {
       })
     );
 
-    return jsonResponse({ ok: true, sent, pruned }, 200, cors);
+    console.log(
+      JSON.stringify({
+        type: payload.type,
+        totalTargets: targets.length,
+        sent,
+        pruned,
+        errors,
+      })
+    );
+
+    return jsonResponse(
+      { ok: true, sent, pruned, totalTargets: targets.length, errors },
+      200,
+      cors
+    );
   },
 };

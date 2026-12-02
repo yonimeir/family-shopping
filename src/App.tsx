@@ -6,12 +6,7 @@ import { SuperChat } from './components/SuperChat';
 import { SuperView } from './components/SuperView';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { RollingNumber, Toast, type ToastData } from './components/ui';
-import {
-  CHAT_MUTE_EVENT,
-  isChatMuted,
-  isMyShopperActive,
-  isShopperActive,
-} from './lib/chatHelpers';
+import { isMyShopperActive, isShopperActive } from './lib/chatHelpers';
 import {
   checkAndroidUpdate,
   checkLiveWebBundleUpdate,
@@ -32,7 +27,12 @@ import {
   type AppUpdateStatus,
 } from './lib/nativeBridge';
 import { getDeviceId, getMyName, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
-import { getPushVapidKey } from './lib/pushNotifications';
+import {
+  dispatchPushEventWithResult,
+  getPushVapidKey,
+  type PushDispatchResult,
+} from './lib/pushNotifications';
+import { logVoice } from './lib/voiceLog';
 import {
   getOrRequestWebPushToken,
   isWebPushSupported,
@@ -255,40 +255,55 @@ export default function App() {
     syncWidgetShopperState(partnerShopperActive);
   }, [partnerShopperActive]);
 
-  // Sync Android FCM push token and mute flag whenever permission is already granted.
+  // Sync Android FCM push token whenever permission is already granted.
   // Never auto-prompts for POST_NOTIFICATIONS; permission is only requested in Settings.
+  // Also self-heals on visibilitychange (throttled 60s) and keeps lock-screen push unmuted
+  // even when in-app chat chime is muted.
   useEffect(() => {
     if (!isNativePushSupported() || kind !== 'firebase' || !familyId || !state.ready) return;
 
-    const syncToken = (rawToken?: string) => {
+    let lastSyncAt = 0;
+    const syncToken = (rawToken?: string, force = false) => {
       if (getNativePushPermissionStatus() !== 'granted') return;
+      const now = Date.now();
+      if (!force && now - lastSyncAt < 60_000) return;
       const token = (rawToken || getNativePushToken()).trim();
       if (!token) return;
-      void actions.registerPushToken(me, {
-        token,
-        platform: 'android',
-        deviceName: getMyName().trim() || 'Android',
-        muted: isChatMuted(),
-        updatedAt: Date.now(),
-      });
+      lastSyncAt = now;
+      void actions
+        .registerPushToken(me, {
+          token,
+          platform: 'android',
+          deviceName: getMyName().trim() || 'Android',
+          muted: false,
+          updatedAt: now,
+        })
+        .then(() => {
+          logVoice('push:register', 'אסימון התראות (Android) סונכרן לבית', undefined, 'info');
+        })
+        .catch((err) => {
+          logVoice('push:register', 'שגיאה ברישום אסימון התראות (Android)', err, 'error');
+        });
     };
 
-    syncToken();
-    const unsubToken = subscribeNativePushToken((token) => syncToken(token));
+    syncToken(undefined, true);
+    const unsubToken = subscribeNativePushToken((token) => syncToken(token, true));
     const unsubPerm = subscribeNativePushPermission((status) => {
-      if (status === 'granted') syncToken();
+      if (status === 'granted') syncToken(undefined, true);
     });
-    const onMuteChange = () => syncToken();
-    window.addEventListener(CHAT_MUTE_EVENT, onMuteChange);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncToken(undefined, false);
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       unsubToken();
       unsubPerm();
-      window.removeEventListener(CHAT_MUTE_EVENT, onMuteChange);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [familyId, kind, state.ready, actions, me]);
 
-  // Sync Web/iPhone PWA FCM token and mute flag when browser permission is already granted.
+  // Sync Web/iPhone PWA FCM token when browser permission is already granted.
   // Never auto-prompts; permission is only requested explicitly in Settings.
   useEffect(() => {
     if (isNativePushSupported() || !isWebPushSupported() || kind !== 'firebase' || !familyId || !state.ready) {
@@ -296,28 +311,42 @@ export default function App() {
     }
 
     let cancelled = false;
-    const syncWebToken = async () => {
+    let lastSyncAt = 0;
+    const syncWebToken = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastSyncAt < 60_000) return;
       const vapidKey = await getPushVapidKey();
       const token = await getOrRequestWebPushToken(false, vapidKey);
       if (cancelled || !token) return;
-      void actions.registerPushToken(me, {
-        token,
-        platform: 'web',
-        deviceName: getMyName().trim() || 'Web',
-        muted: isChatMuted(),
-        updatedAt: Date.now(),
-      });
+      lastSyncAt = now;
+      void actions
+        .registerPushToken(me, {
+          token,
+          platform: 'web',
+          deviceName: getMyName().trim() || 'Web',
+          muted: false,
+          updatedAt: now,
+        })
+        .then(() => {
+          logVoice('push:register', 'אסימון התראות (Web/PWA) סונכרן לבית', undefined, 'info');
+        })
+        .catch((err) => {
+          logVoice('push:register', 'שגיאה ברישום אסימון התראות (Web/PWA)', err, 'error');
+        });
     };
 
-    void syncWebToken();
-    const onWebChange = () => void syncWebToken();
+    void syncWebToken(true);
+    const onWebChange = () => void syncWebToken(true);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncWebToken(false);
+    };
     window.addEventListener(WEB_PUSH_CHANGED_EVENT, onWebChange);
-    window.addEventListener(CHAT_MUTE_EVENT, onWebChange);
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       cancelled = true;
       window.removeEventListener(WEB_PUSH_CHANGED_EVENT, onWebChange);
-      window.removeEventListener(CHAT_MUTE_EVENT, onWebChange);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [familyId, kind, state.ready, actions, me]);
 
@@ -337,6 +366,18 @@ export default function App() {
     ignoreScrollUntilRef.current = performance.now() + 450;
     setHeaderCollapsed(collapse);
   }, []);
+
+  const handleSendTestPush = useCallback(async (): Promise<PushDispatchResult> => {
+    if (!familyId || kind !== 'firebase') {
+      return { ok: false, reason: 'local_mode' };
+    }
+    return dispatchPushEventWithResult({
+      familyId,
+      getIdToken: actions.getAuthIdToken,
+      type: 'chat',
+      text: 'בדיקת התראה — ההתראות עובדות!',
+    });
+  }, [familyId, kind, actions]);
 
   const showToast = useCallback((text: string, undo?: () => void) => {
     setToast({ id: Date.now(), text, onAction: undo, actionLabel: undo ? 'בטל ↩' : undefined });
@@ -793,6 +834,7 @@ export default function App() {
           updateCheckedAt={updateCheckedAt}
           onCheckAndroidUpdate={() => runCheckUpdate(true)}
           onStartAndroidUpdate={handleStartUpdate}
+          onSendTestPush={handleSendTestPush}
           onToast={showToast}
           onClose={() => setSheet(null)}
         />

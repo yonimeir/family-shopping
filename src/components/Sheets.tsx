@@ -54,9 +54,9 @@ import {
   type AppUpdateStatus,
   type NativePushPermission,
 } from '../lib/nativeBridge';
-import { getPushVapidKey } from '../lib/pushNotifications';
+import type { PushDispatchResult } from '../lib/pushNotifications';
 import {
-  getOrRequestWebPushToken,
+  getOrRequestWebPushTokenDetailed,
   getWebPushPermissionStatus,
   notifyWebPushChanged,
   WEB_PUSH_CHANGED_EVENT,
@@ -337,6 +337,7 @@ export function SettingsSheet({
   updateCheckedAt,
   onCheckAndroidUpdate,
   onStartAndroidUpdate,
+  onSendTestPush,
   onToast,
   onClose,
 }: {
@@ -353,6 +354,7 @@ export function SettingsSheet({
   updateCheckedAt?: number | null;
   onCheckAndroidUpdate?: () => Promise<AndroidUpdateCheckResult | null>;
   onStartAndroidUpdate?: () => void;
+  onSendTestPush?: () => Promise<PushDispatchResult>;
   onToast: (t: string) => void;
   onClose: () => void;
 }) {
@@ -375,6 +377,7 @@ export function SettingsSheet({
     getWebPushPermissionStatus()
   );
   const [enablingWebPush, setEnablingWebPush] = useState(false);
+  const [sendingTestPush, setSendingTestPush] = useState(false);
   const viewTopRef = useRef<HTMLDivElement>(null);
   const cats = sortedCategories(state.categories);
 
@@ -412,20 +415,40 @@ export function SettingsSheet({
     if (enablingWebPush) return;
     setEnablingWebPush(true);
     try {
-      const vapid = await getPushVapidKey();
-      const token = await getOrRequestWebPushToken(true, vapid);
+      // Do NOT await before Notification.requestPermission() inside getOrRequestWebPushTokenDetailed
+      // so iOS Safari preserves the user tap gesture!
+      const res = await getOrRequestWebPushTokenDetailed(true);
       notifyWebPushChanged();
       const next = getWebPushPermissionStatus();
       setWebPushPerm(next);
-      if (token) {
+      if (res.token) {
         onToast('ההתראות הופעלו במכשיר הזה');
       } else if (next === 'denied') {
-        onToast('הרשאת ההתראות נחסמה');
+        onToast('הרשאת ההתראות נחסמה בהגדרות הדפדפן או המכשיר');
       } else {
-        onToast('לא הצלחנו להפעיל התראות בדפדפן הזה');
+        onToast(`לא ניתן להפעיל התראות (${res.error || 'שגיאה'})`);
       }
     } finally {
       setEnablingWebPush(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    if (!onSendTestPush || sendingTestPush) return;
+    setSendingTestPush(true);
+    try {
+      const res = await onSendTestPush();
+      if (!res.ok) {
+        onToast(`שגיאה בשליחת התראה (${res.reason || res.status || 'רשת'})`);
+      } else if ((res.sent ?? 0) > 0) {
+        onToast(`נשלחה התראת בדיקה ל-${res.sent} מכשירים בבית`);
+      } else if ((res.totalTargets ?? 0) === 0) {
+        onToast('אין מכשירים אחרים רשומים להתראות בבית — הפעילו "התראות במסך הנעילה" במכשיר השני');
+      } else {
+        onToast(`השליחה נכשלה (${res.errors?.[0] || 'FCM'})`);
+      }
+    } finally {
+      setSendingTestPush(false);
     }
   };
 
@@ -698,7 +721,7 @@ export function SettingsSheet({
                     type="button"
                     className="settings-test-pill"
                     onClick={() => {
-                      playAlertChime();
+                      playAlertChime({ forceWeb: true });
                       onToast('צליל ההתראה נוגן');
                     }}
                   >
@@ -748,7 +771,19 @@ export function SettingsSheet({
                   </div>
                   <div className="settings-inline-actions">
                     {pushPerm === 'granted' ? (
-                      <span className="settings-status-pill is-active">מופעל</span>
+                      <>
+                        {onSendTestPush && (
+                          <button
+                            type="button"
+                            className="settings-test-pill"
+                            disabled={sendingTestPush}
+                            onClick={() => void handleTestPush()}
+                          >
+                            {sendingTestPush ? 'שולח...' : 'בדיקה'}
+                          </button>
+                        )}
+                        <span className="settings-status-pill is-active">מופעל</span>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -790,7 +825,19 @@ export function SettingsSheet({
                   </div>
                   <div className="settings-inline-actions">
                     {webPushPerm === 'granted' ? (
-                      <span className="settings-status-pill is-active">מופעל</span>
+                      <>
+                        {onSendTestPush && (
+                          <button
+                            type="button"
+                            className="settings-test-pill"
+                            disabled={sendingTestPush}
+                            onClick={() => void handleTestPush()}
+                          >
+                            {sendingTestPush ? 'שולח...' : 'בדיקה'}
+                          </button>
+                        )}
+                        <span className="settings-status-pill is-active">מופעל</span>
+                      </>
                     ) : webPushPerm === 'ios-install-needed' ? (
                       <span className="settings-status-pill is-muted">מסך הבית</span>
                     ) : webPushPerm === 'denied' ? (

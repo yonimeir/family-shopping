@@ -322,17 +322,24 @@ function scheduleTwoToneChime(ctx: AudioContext) {
 
 /**
  * Plays a crisp notification chime: native Android system chime when inside
- * the Capacitor shell, or unlocked two-tone Web Audio chime on Web/iPhone.
+ * the Capacitor shell (unless `forceWeb` is set so test button works even on
+ * Vibrate/Silent), or unlocked two-tone Web Audio chime on Web/iPhone.
  */
-export function playAlertChime() {
+export function playAlertChime(opts?: { forceWeb?: boolean }) {
   try {
-    if (playNativeAlertSound()) return;
+    if (!opts?.forceWeb && playNativeAlertSound()) return;
+    if (opts?.forceWeb) haptic(18);
     const ctx = getSharedAudioContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      void ctx.resume()
+    if (ctx.state !== 'running') {
+      void ctx
+        .resume()
         .then(() => scheduleTwoToneChime(ctx))
-        .catch(() => {});
+        .catch(() => {
+          sharedAudioCtx = null;
+          const fresh = getSharedAudioContext();
+          if (fresh) scheduleTwoToneChime(fresh);
+        });
     } else {
       scheduleTwoToneChime(ctx);
     }
