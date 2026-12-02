@@ -32,6 +32,12 @@ import {
   type AppUpdateStatus,
 } from './lib/nativeBridge';
 import { getDeviceId, getMyName, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
+import { getPushVapidKey } from './lib/pushNotifications';
+import {
+  getOrRequestWebPushToken,
+  isWebPushSupported,
+  WEB_PUSH_CHANGED_EVENT,
+} from './lib/webPush';
 import { consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
 import { useStore } from './lib/useStore';
 import type { CatalogItem, ListEntry } from './types';
@@ -281,6 +287,51 @@ export default function App() {
       window.removeEventListener(CHAT_MUTE_EVENT, onMuteChange);
     };
   }, [familyId, kind, state.ready, actions, me]);
+
+  // Sync Web/iPhone PWA FCM token and mute flag when browser permission is already granted.
+  // Never auto-prompts; permission is only requested explicitly in Settings.
+  useEffect(() => {
+    if (isNativePushSupported() || !isWebPushSupported() || kind !== 'firebase' || !familyId || !state.ready) {
+      return;
+    }
+
+    let cancelled = false;
+    const syncWebToken = async () => {
+      const vapidKey = await getPushVapidKey();
+      const token = await getOrRequestWebPushToken(false, vapidKey);
+      if (cancelled || !token) return;
+      void actions.registerPushToken(me, {
+        token,
+        platform: 'web',
+        deviceName: getMyName().trim() || 'Web',
+        muted: isChatMuted(),
+        updatedAt: Date.now(),
+      });
+    };
+
+    void syncWebToken();
+    const onWebChange = () => void syncWebToken();
+    window.addEventListener(WEB_PUSH_CHANGED_EVENT, onWebChange);
+    window.addEventListener(CHAT_MUTE_EVENT, onWebChange);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WEB_PUSH_CHANGED_EVENT, onWebChange);
+      window.removeEventListener(CHAT_MUTE_EVENT, onWebChange);
+    };
+  }, [familyId, kind, state.ready, actions, me]);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string } | null;
+      if (data?.type === 'OPEN_CHAT') {
+        setAutoOpenChatTrigger((n) => n + 1);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+  }, []);
 
   const onProgrammaticScroll = useCallback((collapse: boolean) => {
     ignoreScrollUntilRef.current = performance.now() + 450;

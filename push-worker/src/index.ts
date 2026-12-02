@@ -10,6 +10,7 @@ interface NotifyRequest {
   familyId: string;
   senderDevice: string;
   senderName?: string;
+  targetDevice?: string;
   type: PushEventType;
   text?: string;
   itemName?: string;
@@ -388,13 +389,14 @@ export default {
         const muted = Boolean(d.fields?.muted?.booleanValue);
         return { docName: d.name, deviceId, token, platform, muted };
       })
-      .filter(
-        (t) =>
-          t.token &&
-          t.platform === 'android' &&
-          !t.muted &&
-          t.deviceId !== payload.senderDevice
-      );
+      .filter((t) => {
+        if (!t.token || t.muted || t.deviceId === payload.senderDevice) return false;
+        if (t.platform !== 'android' && t.platform !== 'web') return false;
+        if (payload.targetDevice && t.deviceId !== payload.targetDevice) return false;
+        // Never send silent widget-only updates to Web / Safari iOS (iOS requires visible notifications).
+        if (payload.type === 'shopper_exit' && t.platform !== 'android') return false;
+        return true;
+      });
 
     if (targets.length === 0) {
       return jsonResponse({ ok: true, sent: 0, pruned: 0 }, 200, cors);
@@ -408,24 +410,32 @@ export default {
 
     await Promise.all(
       targets.map(async (target) => {
+        const dataPayload = {
+          type: payload.type,
+          title,
+          body,
+          familyId: payload.familyId,
+        };
+        const message =
+          target.platform === 'android'
+            ? {
+                token: target.token,
+                android: { priority: 'HIGH' },
+                data: dataPayload,
+              }
+            : {
+                token: target.token,
+                webpush: { headers: { Urgency: 'high' } },
+                data: dataPayload,
+              };
+
         const fcmRes = await fetch(fcmUrl, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            message: {
-              token: target.token,
-              android: { priority: 'HIGH' },
-              data: {
-                type: payload.type,
-                title,
-                body,
-                familyId: payload.familyId,
-              },
-            },
-          }),
+          body: JSON.stringify({ message }),
         });
 
         if (fcmRes.ok) {

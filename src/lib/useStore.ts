@@ -14,7 +14,7 @@ import type {
   SharedAiConfig,
   SyncState,
 } from '../types';
-import { stripPhotosForLocalCache } from './chatHelpers';
+import { isShopperActive, stripPhotosForLocalCache } from './chatHelpers';
 import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
 import { getDeviceId, getMyName, stepDown, stepUp } from './util';
 
@@ -130,8 +130,14 @@ export function useStore(familyId: string | null) {
     };
     const res = b().setEntry(entry);
     const fid = familyIdRef.current;
-    if (backendRef.current?.kind === 'firebase' && fid) {
-      queueItemAddedPush(fid, () => b().getAuthIdToken(), item.name);
+    const shopper = stateRef.current.shopper;
+    if (
+      backendRef.current?.kind === 'firebase' &&
+      fid &&
+      shopper &&
+      isShopperActive(shopper, getDeviceId())
+    ) {
+      queueItemAddedPush(fid, () => b().getAuthIdToken(), item.name, shopper.deviceId);
     }
     return res;
   }, []);

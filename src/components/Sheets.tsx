@@ -54,6 +54,14 @@ import {
   type AppUpdateStatus,
   type NativePushPermission,
 } from '../lib/nativeBridge';
+import { getPushVapidKey } from '../lib/pushNotifications';
+import {
+  getOrRequestWebPushToken,
+  getWebPushPermissionStatus,
+  notifyWebPushChanged,
+  WEB_PUSH_CHANGED_EVENT,
+  type WebPushPermission,
+} from '../lib/webPush';
 import {
   clearVoiceLogs,
   formatVoiceLogsText,
@@ -363,6 +371,10 @@ export function SettingsSheet({
   const [pushPerm, setPushPerm] = useState<NativePushPermission>(() =>
     getNativePushPermissionStatus()
   );
+  const [webPushPerm, setWebPushPerm] = useState<WebPushPermission>(() =>
+    getWebPushPermissionStatus()
+  );
+  const [enablingWebPush, setEnablingWebPush] = useState(false);
   const viewTopRef = useRef<HTMLDivElement>(null);
   const cats = sortedCategories(state.categories);
 
@@ -387,6 +399,35 @@ export function SettingsSheet({
     setPushPerm(getNativePushPermissionStatus());
     return subscribeNativePushPermission(setPushPerm);
   }, []);
+
+  useEffect(() => {
+    if (isNativePushSupported()) return;
+    const syncWeb = () => setWebPushPerm(getWebPushPermissionStatus());
+    syncWeb();
+    window.addEventListener(WEB_PUSH_CHANGED_EVENT, syncWeb);
+    return () => window.removeEventListener(WEB_PUSH_CHANGED_EVENT, syncWeb);
+  }, []);
+
+  const handleEnableWebPush = async () => {
+    if (enablingWebPush) return;
+    setEnablingWebPush(true);
+    try {
+      const vapid = await getPushVapidKey();
+      const token = await getOrRequestWebPushToken(true, vapid);
+      notifyWebPushChanged();
+      const next = getWebPushPermissionStatus();
+      setWebPushPerm(next);
+      if (token) {
+        onToast('ההתראות הופעלו במכשיר הזה');
+      } else if (next === 'denied') {
+        onToast('הרשאת ההתראות נחסמה');
+      } else {
+        onToast('לא הצלחנו להפעיל התראות בדפדפן הזה');
+      }
+    } finally {
+      setEnablingWebPush(false);
+    }
+  };
 
   useEffect(() => {
     const syncLogs = () => setVoiceLogs(getVoiceLogs());
@@ -715,6 +756,53 @@ export function SettingsSheet({
                         onClick={() => requestNativePushPermission()}
                       >
                         {pushPerm === 'denied' ? 'פתח הגדרות' : 'הפעל'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!isNativePushSupported() && webPushPerm !== 'unsupported' && (
+                <div className="settings-control-row">
+                  <div className="settings-row-start">
+                    <span
+                      className={`settings-row-icon ${webPushPerm === 'granted' ? '' : 'is-neutral'}`}
+                      aria-hidden="true"
+                    >
+                      {webPushPerm === 'granted' ? (
+                        <IconBell className="w-4 h-4" />
+                      ) : (
+                        <IconBellOff className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="settings-row-copy">
+                      <div className="settings-row-title">התראות במסך הנעילה</div>
+                      <div className="settings-row-sub">
+                        {webPushPerm === 'granted'
+                          ? 'מופעל במכשיר הזה'
+                          : webPushPerm === 'ios-install-needed'
+                            ? 'באייפון: הוסיפו את האפליקציה למסך הבית ואז הפעילו כאן'
+                            : webPushPerm === 'denied'
+                              ? 'חסום בהגדרות הדפדפן או המכשיר'
+                              : 'קבלת התראות גם כשהאפליקציה סגורה'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="settings-inline-actions">
+                    {webPushPerm === 'granted' ? (
+                      <span className="settings-status-pill is-active">מופעל</span>
+                    ) : webPushPerm === 'ios-install-needed' ? (
+                      <span className="settings-status-pill is-muted">מסך הבית</span>
+                    ) : webPushPerm === 'denied' ? (
+                      <span className="settings-status-pill is-muted">חסום</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="settings-test-pill"
+                        disabled={enablingWebPush}
+                        onClick={() => void handleEnableWebPush()}
+                      >
+                        {enablingWebPush ? 'מפעיל...' : 'הפעל'}
                       </button>
                     )}
                   </div>

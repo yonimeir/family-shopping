@@ -113,3 +113,56 @@ self.addEventListener('fetch', (event) => {
       })
   );
 });
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {};
+  }
+
+  const data = payload.data || {};
+  const notif = payload.notification || {};
+  const type = data.type || 'chat';
+  const title = data.title || notif.title || 'אין כלום בבית';
+  const body = data.body || notif.body || '';
+  const targetUrl = type === 'chat' ? './?chat=1' : './';
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './fridge-icon.png',
+      badge: './fridge-icon.png',
+      dir: 'rtl',
+      lang: 'he',
+      tag: 'ein-klum-' + type,
+      renotify: true,
+      data: { type, url: targetUrl },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const type = data.type || 'chat';
+  const targetUrl = data.url || './';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const scope = self.registration.scope;
+      for (const client of clients) {
+        if (client.url.startsWith(scope) && 'focus' in client) {
+          return client.focus().then((focused) => {
+            if (type === 'chat' && focused) {
+              focused.postMessage({ type: 'OPEN_CHAT' });
+            }
+            return focused;
+          });
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
+  );
+});

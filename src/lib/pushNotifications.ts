@@ -4,42 +4,55 @@ export type PushEventType = 'chat' | 'shopper_enter' | 'shopper_exit' | 'item_ad
 
 interface PushConfig {
   workerUrl?: string;
+  vapidKey?: string;
 }
 
-let cachedConfigPromise: Promise<string> | null = null;
+let cachedConfigPromise: Promise<{ workerUrl: string; vapidKey: string }> | null = null;
 
-async function getWorkerUrl(): Promise<string> {
+async function getPushConfig(): Promise<{ workerUrl: string; vapidKey: string }> {
   if (!cachedConfigPromise) {
     cachedConfigPromise = (async () => {
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}push-config.json`, {
           cache: 'no-store',
         });
-        if (!res.ok) return '';
+        if (!res.ok) return { workerUrl: '', vapidKey: '' };
         const json = (await res.json()) as PushConfig;
-        return typeof json.workerUrl === 'string' ? json.workerUrl.trim().replace(/\/+$/, '') : '';
+        return {
+          workerUrl:
+            typeof json.workerUrl === 'string'
+              ? json.workerUrl.trim().replace(/\/+$/, '')
+              : '',
+          vapidKey: typeof json.vapidKey === 'string' ? json.vapidKey.trim() : '',
+        };
       } catch {
-        return '';
+        return { workerUrl: '', vapidKey: '' };
       }
     })();
   }
-  const url = await cachedConfigPromise;
-  // If empty or failed during offline startup, allow retry later rather than sticking forever.
-  if (!url) cachedConfigPromise = null;
-  return url;
+  const cfg = await cachedConfigPromise;
+  // Allow re-fetching later if workerUrl is empty (e.g. before Worker deploy) or offline failed.
+  if (!cfg.workerUrl && !cfg.vapidKey) cachedConfigPromise = null;
+  return cfg;
+}
+
+export async function getPushVapidKey(): Promise<string> {
+  const cfg = await getPushConfig();
+  return cfg.vapidKey;
 }
 
 export function dispatchPushEvent(params: {
   familyId: string;
   getIdToken: () => Promise<string | null>;
   type: PushEventType;
+  targetDevice?: string;
   text?: string;
   itemName?: string;
   itemCount?: number;
 }): void {
   void (async () => {
     try {
-      const workerUrl = await getWorkerUrl();
+      const { workerUrl } = await getPushConfig();
       if (!workerUrl) return;
 
       const idToken = await params.getIdToken();
@@ -55,6 +68,7 @@ export function dispatchPushEvent(params: {
           familyId: params.familyId,
           senderDevice: getDeviceId(),
           senderName: getMyName().trim() || 'בן משפחה',
+          targetDevice: params.targetDevice,
           type: params.type,
           text: params.text,
           itemName: params.itemName,
@@ -71,6 +85,7 @@ interface BatchState {
   timer: number | null;
   firstItemName: string;
   count: number;
+  targetDevice?: string;
   getIdToken: () => Promise<string | null>;
 }
 
@@ -79,13 +94,15 @@ const itemBatches = new Map<string, BatchState>();
 export function queueItemAddedPush(
   familyId: string,
   getIdToken: () => Promise<string | null>,
-  itemName: string
+  itemName: string,
+  targetDevice?: string
 ): void {
   const existing = itemBatches.get(familyId);
   if (existing) {
     if (existing.timer !== null) window.clearTimeout(existing.timer);
     existing.count += 1;
     existing.getIdToken = getIdToken;
+    if (targetDevice) existing.targetDevice = targetDevice;
     existing.timer = window.setTimeout(() => flushItemBatch(familyId), 4000);
     return;
   }
@@ -93,6 +110,7 @@ export function queueItemAddedPush(
   const state: BatchState = {
     firstItemName: itemName,
     count: 1,
+    targetDevice,
     getIdToken,
     timer: window.setTimeout(() => flushItemBatch(familyId), 4000),
   };
@@ -107,6 +125,7 @@ function flushItemBatch(familyId: string): void {
     familyId,
     getIdToken: state.getIdToken,
     type: 'item_added',
+    targetDevice: state.targetDevice,
     itemName: state.firstItemName,
     itemCount: state.count,
   });
