@@ -14,6 +14,7 @@ import {
 } from './lib/appUpdate';
 import {
   consumeNativePendingAction,
+  consumeNativePendingVoiceTranscript,
   getNativeAppVersion,
   getNativePushPermissionStatus,
   getNativePushToken,
@@ -85,6 +86,10 @@ export default function App() {
   const [initialImportedAi] = useState(() => consumeAiKeyFromUrlHash());
   const [autoOpenVoiceTrigger, setAutoOpenVoiceTrigger] = useState(0);
   const [autoOpenChatTrigger, setAutoOpenChatTrigger] = useState(0);
+  const [externalVoiceTranscript, setExternalVoiceTranscript] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [askItemRequest, setAskItemRequest] = useState<{ id: number; item: CatalogItem } | null>(null);
@@ -238,6 +243,7 @@ export default function App() {
     return registerNativeHandlers({
       onVoice: () => setAutoOpenVoiceTrigger((n) => n + 1),
       onChat: () => setAutoOpenChatTrigger((n) => n + 1),
+      onVoiceTranscript: (text) => setExternalVoiceTranscript({ id: Date.now(), text }),
     });
   }, []);
 
@@ -245,6 +251,11 @@ export default function App() {
   useEffect(() => {
     if (!familyId || !state.ready || nativeActionConsumedRef.current) return;
     nativeActionConsumedRef.current = true;
+    const pendingTranscript = consumeNativePendingVoiceTranscript();
+    if (pendingTranscript) {
+      setExternalVoiceTranscript({ id: Date.now(), text: pendingTranscript });
+      return;
+    }
     const pending = consumeNativePendingAction();
     if (pending === 'voice') setAutoOpenVoiceTrigger((n) => n + 1);
     else if (pending === 'chat') setAutoOpenChatTrigger((n) => n + 1);
@@ -870,6 +881,7 @@ export default function App() {
             onToast={showToast}
             onOpenAiSettings={() => setSheet({ kind: 'settings', focusSection: 'ai' })}
             autoOpenTrigger={autoOpenVoiceTrigger}
+            externalTranscript={externalVoiceTranscript}
             otherSheetOpen={Boolean(sheet) || chatOpen}
             onVoiceSheetChange={setVoiceOpen}
           />

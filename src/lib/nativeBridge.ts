@@ -6,6 +6,7 @@ interface EinKlumWidgetBridge {
   setUnreadCount?: (count: number) => void;
   setShopperActive?: (active: boolean) => void;
   consumePendingAction?: () => string | null;
+  consumePendingVoiceTranscript?: () => string | null;
   playAlertSound?: () => void;
   getAppVersionCode?: () => number;
   getAppVersionName?: () => string;
@@ -20,6 +21,7 @@ declare global {
   interface Window {
     EinKlumWidget?: EinKlumWidgetBridge;
     __einKlumAction?: (action: NativeQuickAction) => void;
+    __einKlumVoiceTranscript?: (text: string) => boolean;
     __einKlumBack?: () => boolean;
     __einKlumUpdateState?: (status: AppUpdateStatus, progress: number) => void;
     __einKlumPushToken?: (token: string) => void;
@@ -48,6 +50,16 @@ export function consumeNativePendingAction(): NativeQuickAction | null {
     const raw = window.EinKlumWidget?.consumePendingAction?.();
     if (raw === 'voice' || raw === 'chat') return raw;
     return null;
+  } catch {
+    return null;
+  }
+}
+
+export function consumeNativePendingVoiceTranscript(): string | null {
+  try {
+    const raw = window.EinKlumWidget?.consumePendingVoiceTranscript?.();
+    const clean = typeof raw === 'string' ? raw.trim() : '';
+    return clean || null;
   } catch {
     return null;
   }
@@ -103,10 +115,18 @@ export function subscribeNativeUpdateState(
 export function registerNativeHandlers(handlers: {
   onVoice: () => void;
   onChat: () => void;
+  onVoiceTranscript?: (text: string) => void;
 }): () => void {
   window.__einKlumAction = (action: NativeQuickAction) => {
     if (action === 'voice') handlers.onVoice();
     else if (action === 'chat') handlers.onChat();
+  };
+
+  window.__einKlumVoiceTranscript = (text: string) => {
+    const clean = String(text || '').trim();
+    if (!clean || !handlers.onVoiceTranscript) return false;
+    handlers.onVoiceTranscript(clean);
+    return true;
   };
 
   window.__einKlumBack = () => {
@@ -119,6 +139,7 @@ export function registerNativeHandlers(handlers: {
 
   return () => {
     delete window.__einKlumAction;
+    delete window.__einKlumVoiceTranscript;
     delete window.__einKlumBack;
   };
 }

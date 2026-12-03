@@ -16,6 +16,9 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application
@@ -51,6 +54,15 @@
             </intent-filter>
 
         </activity>
+
+        <activity
+            android:name=".VoiceOverlayActivity"
+            android:theme="@style/AppTheme.VoiceOverlay"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="stateAlwaysHidden" />
 
         <receiver
             android:name=".QuickActionsWidgetProvider"

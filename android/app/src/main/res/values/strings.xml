@@ -13,4 +13,11 @@
     <string name="widget_status_unread_plus">9+ הודעות</string>
     <string name="push_channel_name">התראות קניות וצ\'אט</string>
     <string name="push_channel_description">הודעות צ\'אט, כניסה לסופר ועדכוני רשימה</string>
+    <string name="voice_overlay_listening">מקשיב…</string>
+    <string name="voice_overlay_hint">לדוגמה: תוסיף חלב 3 אחוז ושתי קוטג\'</string>
+    <string name="voice_overlay_no_speech">לא שמעתי — לחצו לניסיון חוזר</string>
+    <string name="voice_overlay_mic_needed">נדרשת הרשאת מיקרופון להקלטה</string>
+    <string name="voice_overlay_cancel">ביטול</string>
+    <string name="voice_overlay_send">סיום ושליחה</string>
+    <string name="voice_overlay_retry">נסה שוב</string>
 </resources>

@@ -64,6 +64,7 @@ interface Props {
   onToast: (text: string, undo?: () => void) => void;
   onOpenAiSettings: () => void;
   autoOpenTrigger: number;
+  externalTranscript?: { id: number; text: string } | null;
   otherSheetOpen: boolean;
   onVoiceSheetChange?: (open: boolean) => void;
 }
@@ -141,6 +142,7 @@ export function VoiceAssistant({
   onToast,
   onOpenAiSettings,
   autoOpenTrigger,
+  externalTranscript,
   otherSheetOpen,
   onVoiceSheetChange,
 }: Props) {
@@ -563,6 +565,16 @@ export function VoiceAssistant({
       updateHoldPhase,
     ]
   );
+
+  const lastExternalIdRef = useRef(0);
+  useEffect(() => {
+    const clean = externalTranscript?.text.trim();
+    if (!externalTranscript || externalTranscript.id === lastExternalIdRef.current || !clean) {
+      return;
+    }
+    lastExternalIdRef.current = externalTranscript.id;
+    void runCommand({ text: clean });
+  }, [externalTranscript, runCommand]);
 
   const stopAndProcess = useCallback(async () => {
     if (inFlightStopRef.current) return;

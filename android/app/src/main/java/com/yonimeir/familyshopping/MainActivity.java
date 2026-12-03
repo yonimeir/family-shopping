@@ -48,6 +48,7 @@ public class MainActivity extends BridgeActivity {
     private static final String ALLOWED_UPDATE_PREFIX = "https://github.com/yonimeir/family-shopping/releases/";
 
     private volatile String pendingQuickAction = null;
+    private volatile String pendingVoiceTranscript = null;
     private volatile String pendingUpdateUrl = null;
     private volatile boolean updateDownloading = false;
 
@@ -170,6 +171,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void load() {
         readPendingActionFromIntent(getIntent());
+        readPendingTranscriptFromIntent(getIntent());
         WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
         if (webView != null) {
             webView.addJavascriptInterface(new WidgetJsBridge(), "EinKlumWidget");
@@ -253,6 +255,21 @@ public class MainActivity extends BridgeActivity {
             return;
         }
 
+        String transcript = readPendingTranscriptFromIntent(intent);
+        if (transcript != null) {
+            WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+            if (webView != null) {
+                String quoted = org.json.JSONObject.quote(transcript);
+                String js = "(function(){if(typeof window.__einKlumVoiceTranscript==='function'){return Boolean(window.__einKlumVoiceTranscript(" + quoted + "));}return false;})()";
+                runOnUiThread(() -> webView.evaluateJavascript(js, res -> {
+                    if ("true".equals(res)) {
+                        pendingVoiceTranscript = null;
+                    }
+                }));
+            }
+            return;
+        }
+
         String action = readPendingActionFromIntent(intent);
         if (action == null) return;
 
@@ -284,6 +301,18 @@ public class MainActivity extends BridgeActivity {
         if (QuickActionsWidgetProvider.ACTION_VOICE.equals(action) || QuickActionsWidgetProvider.ACTION_CHAT.equals(action)) {
             pendingQuickAction = action;
             return action;
+        }
+        return null;
+    }
+
+    private String readPendingTranscriptFromIntent(Intent intent) {
+        if (intent == null) return null;
+        String text = intent.getStringExtra(QuickActionsWidgetProvider.EXTRA_VOICE_TRANSCRIPT);
+        if (text != null && !text.trim().isEmpty()) {
+            String clean = text.trim();
+            pendingVoiceTranscript = clean;
+            intent.removeExtra(QuickActionsWidgetProvider.EXTRA_VOICE_TRANSCRIPT);
+            return clean;
         }
         return null;
     }
@@ -510,6 +539,13 @@ public class MainActivity extends BridgeActivity {
             String action = pendingQuickAction;
             pendingQuickAction = null;
             return action != null ? action : "";
+        }
+
+        @JavascriptInterface
+        public String consumePendingVoiceTranscript() {
+            String text = pendingVoiceTranscript;
+            pendingVoiceTranscript = null;
+            return text != null ? text : "";
         }
 
         @JavascriptInterface

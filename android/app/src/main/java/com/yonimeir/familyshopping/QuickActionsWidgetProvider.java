@@ -17,6 +17,7 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
     public static final String KEY_UNREAD = "unread_count";
     public static final String KEY_SHOPPER = "shopper_active";
     public static final String EXTRA_QUICK_ACTION = "ein_klum_quick_action";
+    public static final String EXTRA_VOICE_TRANSCRIPT = "ein_klum_voice_transcript";
     public static final String ACTION_VOICE = "voice";
     public static final String ACTION_CHAT = "chat";
 
@@ -44,7 +45,7 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_quick_actions);
         views.setOnClickPendingIntent(R.id.widget_header_row, buildOpenAppPendingIntent(context, 100));
-        views.setOnClickPendingIntent(R.id.widget_btn_voice, buildActionPendingIntent(context, ACTION_VOICE, 101));
+        views.setOnClickPendingIntent(R.id.widget_btn_voice, buildVoiceOverlayPendingIntent(context, 101));
         views.setOnClickPendingIntent(R.id.widget_btn_chat, buildActionPendingIntent(context, ACTION_CHAT, 102));
 
         // Top header bar state: Supermarket presence > Unread pill > Default warm amber dot
@@ -100,6 +101,18 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction("com.yonimeir.familyshopping.OPEN_MAIN_APP");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private static PendingIntent buildVoiceOverlayPendingIntent(Context context, int requestCode) {
+        Intent intent = new Intent(context, VoiceOverlayActivity.class);
+        intent.setAction("com.yonimeir.familyshopping.QUICK_ACTION_VOICE_OVERLAY");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(
             context,
             requestCode,
