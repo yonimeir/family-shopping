@@ -46,6 +46,7 @@ import { IconClose, IconDownload, IconHome, IconCart, IconMessage, IconShare, Ic
 import fridgeSolo from './assets/fridge-retro-solo.png';
 import fridgeBadge from './assets/fridge-retro-badge.png';
 import { OnboardingModal } from './components/OnboardingModal';
+import { PriceCompareSheet } from './components/PriceCompareSheet';
 
 type Mode = 'home' | 'super';
 type SheetState =
@@ -55,6 +56,7 @@ type SheetState =
   | { kind: 'checkout' }
   | { kind: 'settings'; focusSection?: 'ai' }
   | { kind: 'share' }
+  | { kind: 'prices' }
   | null;
 
 function consumeInitialVoiceFlag(): boolean {
@@ -769,6 +771,7 @@ export default function App() {
             onGoHome={() => setMode('home')}
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
             onToggleShopper={handleToggleShopper}
+            onOpenPriceCompare={() => setSheet({ kind: 'prices' })}
           />
         )}
       </div>
@@ -855,6 +858,12 @@ export default function App() {
           state={state}
           familyId={familyId}
           onToast={showToast}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet?.kind === 'prices' && (
+        <PriceCompareSheet
+          state={state}
           onClose={() => setSheet(null)}
         />
       )}

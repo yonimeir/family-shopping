@@ -4467,6 +4467,407 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   font-size: 12.5px;
 }
 
+/* ---------- Supermarket Price Comparison ---------- */
+.super-compare-bar {
+  display: flex;
+  justify-content: flex-start;
+  margin-block-end: 12px;
+}
+.super-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.7), 0 1px 2px 0 oklch(0.2 0.02 70 / 0.06);
+  color: var(--brand-emerald);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.super-compare-btn:active {
+  transform: scale(0.98);
+}
+
+.price-compare-sheet {
+  --price-win-bg: oklch(0.96 0.035 148);
+  --price-win-border: oklch(0.76 0.1 148);
+  --price-win-fg: oklch(0.36 0.12 148);
+  --price-promo-bg: oklch(0.95 0.04 65);
+  --price-promo-fg: oklch(0.45 0.14 55);
+}
+.price-compare-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-end: 16px;
+}
+.price-compare-status,
+.price-compare-empty,
+.price-compare-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 36px;
+  padding-inline: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.price-compare-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2.5px solid var(--border-hairline);
+  border-top-color: var(--brand-emerald);
+  animation: spin 750ms linear infinite;
+}
+.price-compare-hero {
+  background: var(--price-win-bg);
+  border: 1px solid var(--price-win-border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.5), 0 1px 3px 0 oklch(0.25 0.04 148 / 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.price-compare-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.price-compare-hero-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--price-win-fg);
+}
+.price-compare-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 8px;
+  padding-block: 4px;
+  border-radius: 8px;
+  border: 1px solid oklch(0 0 0 / 0.06);
+  background: oklch(1 0 0 / 0.55);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-compare-refresh-btn:active {
+  transform: scale(0.98);
+}
+.price-compare-hero-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.price-compare-winner-name {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.price-compare-hero-coverage {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-block-start: 2px;
+}
+.price-compare-winner-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--price-win-fg);
+  flex-shrink: 0;
+}
+.price-compare-currency {
+  font-size: 15px;
+  font-weight: 700;
+}
+.price-compare-savings-bar {
+  font-size: 12.5px;
+  color: var(--price-win-fg);
+  padding-block-start: 6px;
+  border-top: 1px solid oklch(0.65 0.08 148 / 0.25);
+}
+
+.price-compare-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.price-compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-compare-toggle:active {
+  transform: scale(0.98);
+}
+.price-compare-toggle.is-active {
+  background: var(--price-win-bg);
+  border-color: var(--price-win-border);
+  color: var(--price-win-fg);
+}
+
+.price-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.price-compare-branch-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.65), 0 1px 2px 0 oklch(0 0 0 / 0.04);
+}
+.price-compare-branch-card.is-winner {
+  background: var(--price-win-bg);
+  border-color: var(--price-win-border);
+}
+.price-compare-branch-rank {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.price-compare-branch-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.price-compare-branch-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-block-start: 2px;
+}
+.price-compare-branch-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.price-compare-branch-sub .is-best {
+  color: var(--price-win-fg);
+  font-weight: 700;
+}
+
+.price-compare-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+.price-compare-tab {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-compare-tab.is-active {
+  background: var(--surface-card);
+  color: var(--text-main);
+  box-shadow: 0 1px 2px 0 oklch(0 0 0 / 0.06);
+}
+
+.price-compare-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.price-compare-item-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.price-compare-item-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.price-compare-item-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.price-compare-item-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.price-compare-item-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.price-compare-item-metrics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.price-compare-best-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--price-win-fg);
+  background: var(--price-win-bg);
+  padding-inline: 8px;
+  padding-block: 2px;
+  border-radius: 999px;
+}
+.price-compare-gap-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--price-promo-fg);
+}
+
+.price-compare-item-branches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+}
+.price-compare-branch-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid oklch(0 0 0 / 0.04);
+}
+.price-compare-branch-line.is-cheapest {
+  border-color: var(--price-win-border);
+  background: var(--price-win-bg);
+}
+.price-compare-branch-line-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.price-compare-branch-line-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.price-compare-branch-line-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.price-compare-promo-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding-inline: 6px;
+  padding-block: 1px;
+  border-radius: 6px;
+  background: var(--price-promo-bg);
+  color: var(--price-promo-fg);
+}
+.price-compare-branch-line-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.price-compare-branch-line-promo {
+  font-size: 11px;
+  color: var(--price-promo-fg);
+  font-weight: 600;
+}
+.price-compare-branch-line-prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.price-compare-line-cost {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.price-compare-line-rate {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.price-compare-branch-line-missing {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.price-compare-unmatched {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+.price-compare-unmatched-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-block-end: 4px;
+}
+.price-compare-unmatched-list {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.price-compare-note,
+.price-compare-footnote {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+
 /* ---------- Unified Reduced-Motion Support ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

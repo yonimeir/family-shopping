@@ -57,8 +57,14 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin APIs (Firestore, Gemini, OpenAI, Anthropic, Fonts).
   if (url.origin !== self.location.origin) return;
 
-  // Always hit the network directly for Android app version and push configuration metadata.
-  if (url.pathname.endsWith('/android-version.json') || url.pathname.endsWith('/push-config.json')) return;
+  // Always hit the network directly for Android app version, push configuration, and live price snapshots.
+  if (
+    url.pathname.endsWith('/android-version.json') ||
+    url.pathname.endsWith('/push-config.json') ||
+    url.pathname.endsWith('/prices-snapshot.json')
+  ) {
+    return;
+  }
 
   // Navigation requests (HTML): Network-First with HTTP cache revalidation (`no-cache`)
   // so GitHub Pages updates appear immediately despite its 10m max-age header.
