@@ -196,7 +196,7 @@ export function compareShoppingList(
 ): BasketComparisonResult {
   const entries = Object.values(state.list).filter((e) => {
     if (!e || e.qty <= 0) return false;
-    if (opts.onlyRemaining && Boolean(e.purchasedAt)) return false;
+    if (opts.onlyRemaining && Boolean(e.isPurchased)) return false;
     return Boolean(state.catalog[e.itemId]);
   });
 

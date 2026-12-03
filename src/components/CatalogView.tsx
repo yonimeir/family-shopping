@@ -4,7 +4,7 @@ import type { AppState, CatalogItem } from '../types';
 import { groupBySub, matches, normalize, sortedCategories } from '../lib/util';
 import { ItemCard } from './ItemCard';
 import { RollingNumber } from './ui';
-import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck } from './Icons';
+import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag } from './Icons';
 
 type Filter = 'all' | 'core' | 'cart';
 
@@ -18,9 +18,10 @@ interface Props {
   onAddNew: (name: string) => void;
   onProgrammaticScroll?: (collapse: boolean) => void;
   voiceFilterCmd?: { id: number; filter?: Filter; query?: string } | null;
+  onOpenPriceCompare?: () => void;
 }
 
-export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdit, onAddNew, onProgrammaticScroll, voiceFilterCmd }: Props) {
+export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdit, onAddNew, onProgrammaticScroll, voiceFilterCmd, onOpenPriceCompare }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [coreSnapshot, setCoreSnapshot] = useState<Set<string>>(new Set());
@@ -225,6 +226,16 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                 <RollingNumber value={cartCount} />
               </span>
             </button>
+            {cartCount > 0 && onOpenPriceCompare && (
+              <button
+                type="button"
+                className="bento-chip bento-chip-prices"
+                onClick={onOpenPriceCompare}
+              >
+                <IconTag className="w-3.5 h-3.5" />
+                <span>איפה הכי זול?</span>
+              </button>
+            )}
           </div>
         </div>
 

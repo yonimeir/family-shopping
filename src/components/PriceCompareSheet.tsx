@@ -43,7 +43,7 @@ export function PriceCompareSheet({ state, onClose }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const hasPurchased = useMemo(
-    () => Object.values(state.list).some((e) => e.qty > 0 && Boolean(e.purchasedAt)),
+    () => Object.values(state.list).some((e) => e.qty > 0 && Boolean(e.isPurchased)),
     [state.list],
   );
 

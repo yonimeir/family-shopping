@@ -760,6 +760,7 @@ export default function App() {
               onAddNew={onAddNew}
               onProgrammaticScroll={onProgrammaticScroll}
               voiceFilterCmd={voiceCatalogCmd}
+              onOpenPriceCompare={() => setSheet({ kind: 'prices' })}
             />
           </>
         ) : (
@@ -771,7 +772,6 @@ export default function App() {
             onGoHome={() => setMode('home')}
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
             onToggleShopper={handleToggleShopper}
-            onOpenPriceCompare={() => setSheet({ kind: 'prices' })}
           />
         )}
       </div>

@@ -18,7 +18,6 @@ import {
   IconMessage,
   IconNote,
   IconSparkles,
-  IconTag,
 } from './Icons';
 
 interface Props {
@@ -29,7 +28,6 @@ interface Props {
   onGoHome: () => void;
   onAskItem?: (item: CatalogItem) => void;
   onToggleShopper?: (active: boolean) => void;
-  onOpenPriceCompare?: () => void;
 }
 
 interface PassedAlertItem {
@@ -82,7 +80,6 @@ export function SuperView({
   onGoHome,
   onAskItem,
   onToggleShopper,
-  onOpenPriceCompare,
 }: Props) {
   const [heldPhases, setHeldPhases] = useState<Record<string, StrikePhase>>({});
   const [showDone, setShowDone] = useState(false);
@@ -408,18 +405,6 @@ export function SuperView({
   return (
     <main className="super-view" ref={containerRef}>
       {checkinBar}
-      {onOpenPriceCompare && (
-        <div className="super-compare-bar">
-          <button
-            type="button"
-            className="super-compare-btn"
-            onClick={onOpenPriceCompare}
-          >
-            <IconTag width={16} height={16} />
-            <span>איפה הכי זול היום?</span>
-          </button>
-        </div>
-      )}
       <div
         className={`super-progress-card ${isComplete ? 'super-progress-complete' : ''}`}
         aria-label={`נאספו ${done} מתוך ${total}`}
