@@ -14,6 +14,8 @@ export interface CatalogItem {
   defaultUnit: string;
   defaultQty: number;
   isCore: boolean;
+  /** Temporary item that is removed from the catalog once purchased at checkout. */
+  isOneTime?: boolean;
   /** Stable display order inside a sub-category. */
   sortIndex: number;
 }
@@ -104,6 +106,7 @@ export interface Backend {
   registerPushToken(deviceId: string, record: PushTokenRecord): Promise<void>;
   removePushToken(deviceId: string): Promise<void>;
   getAuthIdToken(): Promise<string | null>;
+  refreshFromServer?(): Promise<void>;
 }
 
 export type SyncState = 'synced' | 'pending' | 'offline';

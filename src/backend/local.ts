@@ -119,10 +119,15 @@ export function createLocalBackend(familyId: string): Backend {
     checkout: (mode: CheckoutMode) =>
       commit((d) => {
         const list: Record<string, ListEntry> = {};
-        if (mode === 'keepRemaining') {
-          for (const e of Object.values(d.list)) if (!e.isPurchased) list[e.itemId] = e;
+        const catalog = { ...d.catalog };
+        for (const e of Object.values(d.list)) {
+          if (mode === 'keepRemaining' && !e.isPurchased) {
+            list[e.itemId] = e;
+          } else if (catalog[e.itemId]?.isOneTime) {
+            delete catalog[e.itemId];
+          }
         }
-        return { ...d, list, chat: [], shopper: null };
+        return { ...d, catalog, list, chat: [], shopper: null };
       }),
     sendChatMessage: (msg) => commit((d) => ({ ...d, chat: appendAndCapChat(d.chat, msg) })),
     clearChat: () => commit((d) => ({ ...d, chat: [] })),
@@ -131,5 +136,6 @@ export function createLocalBackend(familyId: string): Backend {
     registerPushToken: () => Promise.resolve(),
     removePushToken: () => Promise.resolve(),
     getAuthIdToken: () => Promise.resolve(null),
+    refreshFromServer: () => Promise.resolve(),
   };
 }

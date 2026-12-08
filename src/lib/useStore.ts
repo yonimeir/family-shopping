@@ -16,7 +16,7 @@ import type {
 } from '../types';
 import { isShopperActive, stripPhotosForLocalCache } from './chatHelpers';
 import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
-import { getDeviceId, getMyName, stepDown, stepUp } from './util';
+import { getDeviceId, getMyName, recordOneTimePurchase, stepDown, stepUp } from './util';
 
 function getInitialState(familyId: string | null): AppState {
   const baseCatalog: Record<string, CatalogItem> = Object.fromEntries(
@@ -211,7 +211,8 @@ export function useStore(familyId: string | null) {
         defaultUnit: string,
         defaultQty: number,
         subCategory = 'נוספו על ידינו',
-        notes = ''
+        notes = '',
+        isOneTime = true
       ) {
         const maxIdx = Math.max(0, ...Object.values(stateRef.current.catalog).map((i) => i.sortIndex));
         const item: CatalogItem = {
@@ -222,6 +223,7 @@ export function useStore(familyId: string | null) {
           defaultUnit,
           defaultQty,
           isCore: false,
+          ...(isOneTime ? { isOneTime: true } : {}),
           sortIndex: maxIdx + 1,
         };
         void b().upsertCatalogItem(item);
@@ -232,8 +234,18 @@ export function useStore(familyId: string | null) {
       deleteItem: (id: string) => b().deleteCatalogItem(id),
       saveCategories: (cats: Category[]) => b().saveCategories(cats),
       checkout(mode: CheckoutMode) {
-        const res = b().checkout(mode);
         const fid = familyIdRef.current;
+        if (fid) {
+          for (const e of Object.values(stateRef.current.list)) {
+            if (e.isPurchased) {
+              const catItem = stateRef.current.catalog[e.itemId];
+              if (catItem?.isOneTime) {
+                recordOneTimePurchase(fid, catItem.name);
+              }
+            }
+          }
+        }
+        const res = b().checkout(mode);
         if (backendRef.current?.kind === 'firebase' && fid) {
           dispatchPushEvent({
             familyId: fid,
@@ -327,6 +339,7 @@ export function useStore(familyId: string | null) {
         b().registerPushToken(deviceId, record),
       removePushToken: (deviceId: string) => b().removePushToken(deviceId),
       getAuthIdToken: () => b().getAuthIdToken(),
+      refreshSync: () => backendRef.current?.refreshFromServer?.() ?? Promise.resolve(),
     }),
     [addToList]
   );

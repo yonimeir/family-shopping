@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import type { AppState, CatalogItem, ListEntry } from '../types';
+import type { AppState, CatalogItem, ListEntry, SyncState } from '../types';
 import { formatQty, getDeviceId, playAlertChime, sortedCategories } from '../lib/util';
 import { isMyShopperActive, isShopperActive } from '../lib/chatHelpers';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
@@ -17,17 +17,20 @@ import {
   IconMapPin,
   IconMessage,
   IconNote,
+  IconRefresh,
   IconSparkles,
 } from './Icons';
 
 interface Props {
   state: AppState;
   enteredAt: number;
+  sync?: SyncState;
   onTogglePurchased: (itemId: string) => void;
   onCheckout: () => void;
   onGoHome: () => void;
   onAskItem?: (item: CatalogItem) => void;
   onToggleShopper?: (active: boolean) => void;
+  onRefreshSync?: () => Promise<void>;
 }
 
 interface PassedAlertItem {
@@ -75,12 +78,15 @@ function getPencilVariant(id: string): 0 | 1 | 2 {
 export function SuperView({
   state,
   enteredAt,
+  sync,
   onTogglePurchased,
   onCheckout,
   onGoHome,
   onAskItem,
   onToggleShopper,
+  onRefreshSync,
 }: Props) {
+  const [refreshing, setRefreshing] = useState(false);
   const [heldPhases, setHeldPhases] = useState<Record<string, StrikePhase>>({});
   const [showDone, setShowDone] = useState(false);
   const [passedAlerts, setPassedAlerts] = useState<PassedAlertItem[]>([]);
@@ -410,7 +416,27 @@ export function SuperView({
         aria-label={`נאספו ${done} מתוך ${total}`}
       >
         <div className="super-progress-info">
-          <span className="super-progress-label">בעגלה</span>
+          <div className="super-progress-label-row">
+            <span className="super-progress-label">בעגלה</span>
+            {onRefreshSync && (
+              <button
+                type="button"
+                className={`super-sync-btn ${sync === 'pending' || refreshing ? 'is-syncing' : ''}`}
+                onClick={() => {
+                  if (refreshing) return;
+                  setRefreshing(true);
+                  void onRefreshSync().finally(() => {
+                    window.setTimeout(() => setRefreshing(false), 350);
+                  });
+                }}
+                aria-label="רענן רשימה מסונכרנת"
+                title="רענן מהשרת"
+              >
+                <IconRefresh className="super-sync-icon" />
+                <span>{sync === 'pending' || refreshing ? 'מסנכרן...' : sync === 'offline' ? 'אופליין' : 'רענון'}</span>
+              </button>
+            )}
+          </div>
           <span className="super-progress-numbers tabular-nums">
             <b>
               <RollingNumber value={done} />

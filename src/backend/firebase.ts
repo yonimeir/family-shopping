@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDocFromServer,
+  getDocsFromServer,
   getFirestore,
   initializeFirestore,
   onSnapshot,
@@ -174,6 +175,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     sharedAiLoaded: false,
   };
 
+  let activeRefresh: ((force?: boolean) => Promise<void>) | null = null;
+
   return {
     kind: 'firebase',
     subscribe(cb, onSync) {
@@ -184,6 +187,9 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let shopper: ShopperPresence | null = null;
       let sharedAi: SharedAiConfig | null = null;
       let sharedAiLoaded = false;
+      let pendingFamily = false;
+      let pendingCatalog = false;
+      let pendingList = false;
       let triggeredInitialServerSync = false;
       let hiddenAt = 0;
       let lastWakeRefreshAt = 0;
@@ -195,8 +201,9 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let retryTimer: number | undefined;
       let unsubs: (() => void)[] = [];
 
-      const push = (pendingWrites = false) => {
+      const push = () => {
         if (disposed) return;
+        const hasPending = pendingFamily || pendingCatalog || pendingList;
         latest = {
           ready: true,
           categories,
@@ -208,7 +215,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           sharedAiLoaded,
         };
         cb(latest);
-        onSync?.(!navigator.onLine ? 'offline' : pendingWrites ? 'pending' : 'synced');
+        onSync?.(!navigator.onLine ? 'offline' : hasPending ? 'pending' : 'synced');
       };
 
       const detachListeners = () => {
@@ -223,7 +230,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         detachListeners();
         onSync?.('offline');
         if (err) {
-          logVoice('sync:error', `שגיאת סנכרון (${reason}) — מתחבר מחדש`, err, 'error');
+          logVoice('sync:error', `שגיאת סנכרון (${reason}) — מתחבר מחדש`, err, 'warn');
         }
         clearJoinedFlag(auth.currentUser?.uid);
 
@@ -239,6 +246,7 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
             await ensureMembership(true);
             recovering = false;
             attachListeners();
+            void refreshAllFromServer(true);
           } catch (recoverErr) {
             recovering = false;
             scheduleRecovery('retry', recoverErr);
@@ -254,6 +262,57 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           logVoice('sync:error', `שגיאת האזנה (${channel})`, err, 'warn');
         }
       };
+
+      const refreshAllFromServer = async (force = false) => {
+        if (disposed || !navigator.onLine) return;
+        const now = Date.now();
+        if (!force && now - lastWakeRefreshAt < 2000) return;
+        lastWakeRefreshAt = now;
+        try {
+          await ensureMembership(false);
+          const [famSnap, listSnap, catSnap] = await Promise.all([
+            getDocFromServer(familyRef),
+            getDocsFromServer(listCol),
+            getDocsFromServer(catalogCol),
+          ]);
+          if (disposed) return;
+          sharedAiLoaded = true;
+          const data = famSnap.exists() ? famSnap.data() : undefined;
+          if (data) {
+            if (data.categories) {
+              categories = data.categories as Category[];
+            }
+            if (Array.isArray(data.chat)) {
+              chat = [...(data.chat as ChatMessage[])].sort((a, b) => a.createdAt - b.createdAt);
+            } else if ('chat' in data) {
+              chat = [];
+            }
+            shopper = (data.shopper as ShopperPresence | null) ?? null;
+            sharedAi = parseSharedAi(data.sharedAi);
+          }
+
+          const nextList: Record<string, ListEntry> = {};
+          listSnap.forEach((d) => {
+            nextList[d.id] = d.data() as ListEntry;
+          });
+          currentList = nextList;
+
+          const nextCatalog: Record<string, CatalogItem> = {};
+          catSnap.forEach((d) => {
+            nextCatalog[d.id] = d.data() as CatalogItem;
+          });
+          customCatalog = nextCatalog;
+
+          pendingFamily = famSnap.metadata.hasPendingWrites;
+          pendingList = listSnap.metadata.hasPendingWrites;
+          pendingCatalog = catSnap.metadata.hasPendingWrites;
+          push();
+        } catch (err) {
+          logVoice('sync:wake', 'רענון שרת ברקע נכשל', err, 'warn');
+        }
+      };
+
+      activeRefresh = refreshAllFromServer;
 
       const attachListeners = () => {
         if (disposed || attached) return;
@@ -277,13 +336,14 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
               shopper = (data.shopper as ShopperPresence | null) ?? null;
               sharedAi = parseSharedAi(data.sharedAi);
             }
+            pendingFamily = snap.metadata.hasPendingWrites;
             if (!snap.metadata.fromCache) {
               sharedAiLoaded = true;
             } else if (!triggeredInitialServerSync && navigator.onLine) {
               triggeredInitialServerSync = true;
-              refreshFamilyOnWake();
+              void refreshAllFromServer(true);
             }
-            push(snap.metadata.hasPendingWrites);
+            push();
           },
           handleSnapshotError('family')
         );
@@ -298,7 +358,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
               items[d.id] = d.data() as CatalogItem;
             });
             customCatalog = items;
-            push(snap.metadata.hasPendingWrites);
+            pendingCatalog = snap.metadata.hasPendingWrites;
+            push();
           },
           handleSnapshotError('catalog')
         );
@@ -313,7 +374,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
               list[d.id] = d.data() as ListEntry;
             });
             currentList = list;
-            push(snap.metadata.hasPendingWrites);
+            pendingList = snap.metadata.hasPendingWrites;
+            push();
           },
           handleSnapshotError('list')
         );
@@ -330,55 +392,43 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         }
       });
 
-      const refreshFamilyOnWake = () => {
-        if (disposed || !attached || !navigator.onLine) return;
-        const now = Date.now();
-        if (now - lastWakeRefreshAt < 1500) return;
-        lastWakeRefreshAt = now;
-        void getDocFromServer(familyRef)
-          .then((snap) => {
-            if (disposed) return;
-            sharedAiLoaded = true;
-            const data = snap.exists() ? snap.data() : undefined;
-            if (data) {
-              if (data.categories) {
-                categories = data.categories as Category[];
-              }
-              if (Array.isArray(data.chat)) {
-                chat = [...(data.chat as ChatMessage[])].sort((a, b) => a.createdAt - b.createdAt);
-              } else if ('chat' in data) {
-                chat = [];
-              }
-              shopper = (data.shopper as ShopperPresence | null) ?? null;
-              sharedAi = parseSharedAi(data.sharedAi);
-            }
-            push(false);
-          })
-          .catch(() => {
-            /* Listener recovery handles disconnects if offline */
-          });
-      };
-
       const onOnlineOrVisible = () => {
         if (disposed) return;
         if (document.visibilityState === 'hidden') {
           hiddenAt = Date.now();
           return;
         }
-        const wasHidden = hiddenAt > 0 && Date.now() - hiddenAt >= 500;
+        const hiddenDuration = hiddenAt > 0 ? Date.now() - hiddenAt : 0;
+        const wasHidden = hiddenDuration >= 500;
+        const wasLongHidden = hiddenDuration >= 15000;
         hiddenAt = 0;
         if (!attached) {
           retryAttempt = 0;
           recovering = false;
           window.clearTimeout(retryTimer);
           void ensureMembership(true)
-            .then(() => attachListeners())
+            .then(() => {
+              attachListeners();
+              void refreshAllFromServer(true);
+            })
             .catch((err) => scheduleRecovery('resume', err));
+        } else if (wasLongHidden && navigator.onLine) {
+          // Force WebChannel stream re-subscribe after extended mobile screen sleep
+          detachListeners();
+          attachListeners();
+          void refreshAllFromServer(true);
         } else {
-          onSync?.(!navigator.onLine ? 'offline' : 'synced');
+          const hasPending = pendingFamily || pendingCatalog || pendingList;
+          onSync?.(!navigator.onLine ? 'offline' : hasPending ? 'pending' : 'synced');
           if (wasHidden) {
-            refreshFamilyOnWake();
+            void refreshAllFromServer(false);
           }
+        }
+      };
+
+      const onFocus = () => {
+        if (!disposed && navigator.onLine) {
+          void refreshAllFromServer(false);
         }
       };
 
@@ -387,14 +437,17 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       };
 
       window.addEventListener('online', onOnlineOrVisible);
+      window.addEventListener('focus', onFocus);
       window.addEventListener('offline', onOffline);
       document.addEventListener('visibilitychange', onOnlineOrVisible);
 
       return () => {
         disposed = true;
+        if (activeRefresh === refreshAllFromServer) activeRefresh = null;
         window.clearTimeout(retryTimer);
         detachListeners();
         window.removeEventListener('online', onOnlineOrVisible);
+        window.removeEventListener('focus', onFocus);
         window.removeEventListener('offline', onOffline);
         document.removeEventListener('visibilitychange', onOnlineOrVisible);
       };
@@ -437,6 +490,9 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
         for (const e of Object.values(latest.list)) {
           if (mode === 'resetAll' || e.isPurchased) {
             b.delete(doc(listCol, e.itemId));
+            if (latest.catalog[e.itemId]?.isOneTime) {
+              b.delete(doc(catalogCol, e.itemId));
+            }
           }
         }
         b.set(familyRef, { chat: [], shopper: null }, { merge: true });
@@ -496,6 +552,9 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       } catch {
         return null;
       }
+    },
+    refreshFromServer: async () => {
+      await activeRefresh?.(true);
     },
   };
 }

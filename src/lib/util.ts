@@ -347,3 +347,40 @@ export function playAlertChime(opts?: { forceWeb?: boolean }) {
     /* AudioContext not allowed or unsupported */
   }
 }
+
+// ---------- One-Time Item Purchase History (per home) ----------
+function oneTimeHistoryKey(familyId: string): string {
+  return `fs:oneTimeHistory:${familyId}`;
+}
+
+export function getOneTimeHistory(familyId: string): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(oneTimeHistoryKey(familyId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordOneTimePurchase(familyId: string, itemName: string): number {
+  const key = normalize(itemName);
+  if (!familyId || !key) return 0;
+  try {
+    const hist = getOneTimeHistory(familyId);
+    const next = (Number(hist[key]) || 0) + 1;
+    hist[key] = next;
+    localStorage.setItem(oneTimeHistoryKey(familyId), JSON.stringify(hist));
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
+export function hasBoughtOneTimeBefore(familyId: string | null, itemName: string): boolean {
+  if (!familyId) return false;
+  const key = normalize(itemName);
+  if (!key) return false;
+  return (Number(getOneTimeHistory(familyId)[key]) || 0) >= 1;
+}

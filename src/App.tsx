@@ -392,8 +392,8 @@ export default function App() {
     });
   }, [familyId, kind, actions]);
 
-  const showToast = useCallback((text: string, undo?: () => void) => {
-    setToast({ id: Date.now(), text, onAction: undo, actionLabel: undo ? 'בטל ↩' : undefined });
+  const showToast = useCallback((text: string, undo?: () => void, actionLabel?: string) => {
+    setToast({ id: Date.now(), text, onAction: undo, actionLabel: undo ? (actionLabel ?? 'בטל ↩') : undefined });
   }, []);
   const clearToast = useCallback(() => setToast(null), []);
 
@@ -767,11 +767,13 @@ export default function App() {
           <SuperView
             state={state}
             enteredAt={enteredAt}
+            sync={sync}
             onTogglePurchased={onTogglePurchased}
             onCheckout={() => setSheet({ kind: 'checkout' })}
             onGoHome={() => setMode('home')}
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
             onToggleShopper={handleToggleShopper}
+            onRefreshSync={() => actions.refreshSync()}
           />
         )}
       </div>
@@ -780,11 +782,12 @@ export default function App() {
         <AddItemSheet
           initialName={sheet.name}
           categories={state.categories}
+          familyId={familyId}
           onClose={() => setSheet(null)}
-          onSave={(name, cat, unit, qty) => {
-            actions.addNewItem(name, cat, unit, qty);
+          onSave={(name, cat, unit, qty, isOneTime) => {
+            actions.addNewItem(name, cat, unit, qty, undefined, '', isOneTime);
             setSheet(null);
-            showToast(`"${name}" נוסף לרשימה`);
+            showToast(isOneTime ? `"${name}" נוסף כחד-פעמי לרשימה` : `"${name}" נשמר בקטלוג ונוסף לרשימה`);
           }}
         />
       )}
@@ -883,6 +886,7 @@ export default function App() {
         <>
           <VoiceAssistant
             state={state}
+            familyId={familyId}
             mode={mode}
             actions={actions}
             setMode={setMode}

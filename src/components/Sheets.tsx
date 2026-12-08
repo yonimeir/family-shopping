@@ -10,6 +10,7 @@ import {
   familyLinkWithAi,
   getHomeName,
   getMyName,
+  hasBoughtOneTimeBefore,
   playAlertChime,
   setHomeName,
   setMyName,
@@ -76,19 +77,23 @@ import fridgeBadge from '../assets/fridge-retro-badge.png';
 export function AddItemSheet({
   initialName,
   categories,
+  familyId,
   onSave,
   onClose,
 }: {
   initialName: string;
   categories: Category[];
-  onSave: (name: string, categoryId: string, unit: string, qty: number) => void;
+  familyId: string | null;
+  onSave: (name: string, categoryId: string, unit: string, qty: number, isOneTime: boolean) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState(initialName);
   const [unit, setUnit] = useState("יח'");
   const [qty, setQty] = useState(1);
+  const [saveToCatalog, setSaveToCatalog] = useState(false);
+  const boughtBefore = hasBoughtOneTimeBefore(familyId, name);
   return (
-    <Sheet title="מוצר חדש למאגר" onClose={onClose}>
+    <Sheet title="הוספת מוצר חדש" onClose={onClose}>
       <label className="field">
         <span>שם המוצר</span>
         <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -115,8 +120,38 @@ export function AddItemSheet({
           />
         </div>
       </div>
+
+      <label className="onetime-toggle-card">
+        <div className="onetime-toggle-copy">
+          <span className="onetime-toggle-title">שמור בקטלוג הקבוע</span>
+          <span className="onetime-toggle-sub">
+            {saveToCatalog
+              ? 'יישאר בקטלוג הבית גם לקניות הבאות'
+              : 'מוצר חד-פעמי — יימחק אוטומטית בסיום הקנייה'}
+          </span>
+        </div>
+        <input
+          type="checkbox"
+          checked={saveToCatalog}
+          onChange={(e) => setSaveToCatalog(e.target.checked)}
+        />
+      </label>
+
+      {boughtBefore && !saveToCatalog && (
+        <div className="onetime-repeat-prompt" role="status">
+          <span>קנית את זה כבר בעבר — לשמור בקטלוג הקבוע?</span>
+          <button
+            type="button"
+            className="onetime-repeat-btn"
+            onClick={() => setSaveToCatalog(true)}
+          >
+            כן, שמור בקטלוג
+          </button>
+        </div>
+      )}
+
       <div className="field">
-        <span>באיזו מחלקה? (לחיצה שומרת)</span>
+        <span>באיזו מחלקה? (לחיצה מוסיפה)</span>
         <div className="cat-pick">
           {sortedCategories(categories).map((c) => (
             <button
@@ -124,7 +159,7 @@ export function AddItemSheet({
               key={c.id}
               className="cat-pick-btn"
               disabled={!name.trim()}
-              onClick={() => onSave(name, c.id, unit, qty)}
+              onClick={() => onSave(name, c.id, unit, qty, !saveToCatalog)}
             >
               <span className="cat-pick-icon">{c.icon}</span>
               <span className="cat-pick-name">{c.name}</span>
@@ -215,6 +250,16 @@ export function EditItemSheet({
         <input type="checkbox" checked={draft.isCore} onChange={(e) => set('isCore', e.target.checked)} />
         <span>⭐ מוצר קבוע (נקנה בתדירות גבוהה)</span>
       </label>
+      {(draft.isOneTime !== undefined || !draft.id.startsWith('item_')) && (
+        <label className="switch-row">
+          <input
+            type="checkbox"
+            checked={!draft.isOneTime}
+            onChange={(e) => set('isOneTime', !e.target.checked)}
+          />
+          <span>שמור בקטלוג הקבוע (ללא מחיקה בסיום הקנייה)</span>
+        </label>
+      )}
 
       <div className="sheet-actions">
         <button

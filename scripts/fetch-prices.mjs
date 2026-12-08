@@ -231,9 +231,9 @@ const CATALOG_RULES = [
     normMode: '100g',
     unitMult: 2.5, // סלסלה 250g
     minGrams: 150,
-    maxGrams: 500,
+    maxGrams: 1200,
     maxPer100: 14,
-    match: (n) => n.includes('פטריות') && hasAny(n, 'שמפיניון', 'פורטבלו') && hasNone(n, 'שימור', 'חתוכ', 'מיובש', 'פרוס', 'משומר', 'רוטב', 'מרק', ...EXCLUDE_ORGANIC),
+    match: (n) => n.includes('פטריות') && hasAny(n, 'שמפיניון', 'פורטבלו', 'בתפזורת', 'טריות') && hasNone(n, 'שימור', 'בלינצס', 'אבקה', 'אבקת', 'נמס', 'חתוכ', 'מיובש', 'פרוס', 'משומר', 'רוטב', 'מרק', ...EXCLUDE_ORGANIC),
     prefer: (n) => (n.includes('שמפיניון') ? 6 : 0) + (n.includes('לבן') || n.includes('ארוז') ? 2 : 0),
   },
 
@@ -284,7 +284,7 @@ const CATALOG_RULES = [
     unitMult: 10,
     minGrams: 400,
     maxPer100: 5,
-    match: (n) => n.includes('תפוח') && hasAny(n, 'גרנד', 'גרני סמית', 'ירוק') && hasNone(n, 'מיץ', 'רסק', 'חומץ', 'עוג', 'קפוא', ...EXCLUDE_ORGANIC),
+    match: (n) => hasAny(n, 'גרנד סמיט', 'גרני סמיט', 'תפוח גרנד', 'תפוח ירוק', 'תפו"ע גרנד', 'תפוע גרנד') && hasNone(n, 'מיץ', 'רסק', 'חומץ', 'עוג', 'קפוא', 'סיידר', ...EXCLUDE_ORGANIC),
     prefer: (n, it) => (it.isWeighted ? 8 : 0),
   },
   {
@@ -375,6 +375,7 @@ const CATALOG_RULES = [
     name: 'פיתות (10)',
     normMode: '100g',
     unitMult: 9, // ~900g שקית 10 פיתות
+    defaultGrams: 900,
     minGrams: 500,
     maxGrams: 1500,
     maxPer100: 3.5,
@@ -494,8 +495,8 @@ const CATALOG_RULES = [
       if (it.quantity === 12 || it.quantity === 18 || it.quantity === 30) return it.quantity;
       return null;
     },
-    match: (n) => (n.includes('ביצים') || n.includes('ביצי מאכל')) && hasAny(n, 'L', 'M', 'XL', 'לארג', 'מדיום') && hasNone(n, 'חופש', 'אורגנ', 'שוקולד', 'הפתעה', 'אומגה', 'ספארי'),
-    prefer: (n) => (n.includes('12') ? 6 : 0) + (/\bL\b/i.test(n) || n.includes('לארג') ? 5 : 0),
+    match: (n) => (n.includes('ביצים') || n.includes('ביצי מאכל')) && hasAny(n, 'L', 'M', 'XL', 'לארג', 'מדיום', 'גדול', 'בינוני') && hasNone(n, 'חופש', 'אורגנ', 'שוקולד', 'הפתעה', 'אומגה', 'ספארי', 'דג', 'פורס'),
+    prefer: (n) => (n.includes('12') ? 6 : 0) + (/\bL\b/i.test(n) || n.includes('לארג') || n.includes('גדול') ? 5 : 0),
   },
   {
     id: 'item_068',
@@ -788,21 +789,21 @@ const CATALOG_RULES = [
     name: 'זיתים ירוקים',
     normMode: '100g',
     unitMult: 5.4,
-    minGrams: 400,
+    minGrams: 300,
     maxGrams: 800,
     maxPer100: 5,
-    match: (n) => n.includes('זיתים') && n.includes('ירוקים') && hasNone(n, 'פרוס', 'שחור', 'קלמטה', 'שום', 'מתובל', 'חם', 'טבעות', 'ממולא'),
-    prefer: (n) => (n.includes('מגולענים') ? 5 : 0) + (n.includes('בית השיטה') || n.includes('חרוזית') ? 3 : 0),
+    match: (n) => n.includes('זיתים') && hasAny(n, 'ירוקים', 'בלי גלעין', 'מגולענים', 'מגולענ') && hasNone(n, 'פרוס', 'שחור', 'קלמטה', 'שום', 'מתובל', 'חם', 'טבעות', 'ממולא', 'שמנת', 'פיצה', 'נשנוש'),
+    prefer: (n) => (hasAny(n, 'מגולענים', 'בלי גלעין') ? 5 : 0) + (n.includes('בית השיטה') || n.includes('חרוזית') || n.includes('יכין') ? 3 : 0),
   },
   {
     id: 'item_104',
     name: 'טונה בשמן רביעייה',
     normMode: '100g',
     unitMult: 6.4, // 4 x 160g = 640g
-    minGrams: 500,
+    minGrams: 480,
     maxGrams: 800,
     maxPer100: 6,
-    match: (n) => n.includes('טונה') && n.includes('בשמן') && hasAny(n, 'רביע', '4 ', '4*', '4X', '4x') && hasNone(n, 'זית', 'פיקנט', 'מעושן', 'צ׳ילי'),
+    match: (n) => n.includes('טונה') && n.includes('בשמן') && (hasAny(n, 'רביע', '4 ', '4*', '4X', '4x', '672', '640', '560') || n.includes('4 יח')) && hasNone(n, 'זית', 'פיקנט', 'מעושן', 'צ׳ילי'),
     prefer: (n) => (n.includes('סטארקיסט') || n.includes('ריו') || n.includes('ויליגר') ? 5 : 0),
   },
   {
@@ -991,8 +992,8 @@ const CATALOG_RULES = [
     minGrams: 900,
     maxGrams: 1200,
     maxPer100: 1.8,
-    match: (n) => n.includes('סוכר') && n.includes('לבן') && hasNone(n, 'וניל', 'אבקת', 'קנים', 'אישי', 'צנצנת', 'חום', 'מארז', 'קוביות'),
-    prefer: (n) => (n.includes('סוגת') ? 6 : 0),
+    match: (n) => (n.includes('סוכר לבן') || (n.includes('סוכר') && n.includes('סוגת'))) && hasNone(n, 'וניל', 'אבקת', 'קנים', 'אישי', 'צנצנת', 'חום', 'דמררה', 'מארז', 'קוביות'),
+    prefer: (n) => (n.includes('סוגת') ? 6 : 0) + (n.includes('לבן') ? 3 : 0),
   },
   {
     id: 'item_134',
@@ -1013,8 +1014,8 @@ const CATALOG_RULES = [
     minGrams: 90,
     maxGrams: 500,
     maxPer100: 14,
-    match: (n) => n.includes('שוקולד') && n.includes('מריר') && hasAny(n, 'עילית', 'כרמית', 'מגדים', 'ורד הגליל') && hasNone(n, 'אגוז', 'מולא', 'שקדים', 'תפוז', '85%', '70%', 'ללא סוכר', 'מיני', 'בלונדי', 'אצבעות'),
-    prefer: (n) => (n.includes('שליש') || n.includes('3*') || n.includes('מארז') ? 5 : 0) + (n.includes('עילית') ? 4 : 0),
+    match: (n) => n.includes('שוקולד') && n.includes('מריר') && hasAny(n, 'עלית', 'עילית', 'כרמית', 'מגדים', 'ורד הגליל', 'מיה') && hasNone(n, 'אגוז', 'מולא', 'שקדים', 'תפוז', '85%', '70%', 'ללא סוכר', 'מיני', 'בלונדי', 'אצבעות'),
+    prefer: (n) => (n.includes('שליש') || n.includes('3*') || n.includes('מארז') ? 5 : 0) + (hasAny(n, 'עלית', 'עילית') ? 4 : 0),
   },
   {
     id: 'item_136',
@@ -1136,8 +1137,8 @@ const CATALOG_RULES = [
     minGrams: 150,
     maxGrams: 250,
     maxPer100: 25,
-    match: (n) => n.includes('קפה נמס') && hasAny(n, 'עילית', 'טסטרס', 'טייסטרס', 'ג׳ייקובס', 'גייקובס', 'נסקפה') && hasNone(n, 'ללא קפאין', 'מילוי', '2 ב-1', '3 ב-1', 'קפוצ׳ינו', 'אישי'),
-    prefer: (n) => (n.includes('עילית') && n.includes('200') ? 8 : n.includes('200') ? 4 : 0),
+    match: (n) => n.includes('קפה נמס') && hasAny(n, 'עלית', 'עילית', 'טסטרס', 'טייסטרס', 'ג׳ייקובס', 'גייקובס', 'נסקפה') && hasNone(n, 'ללא קפאין', 'מילוי', '2 ב-1', '3 ב-1', 'קפוצ׳ינו', 'אישי'),
+    prefer: (n) => (hasAny(n, 'עלית', 'עילית') && n.includes('200') ? 8 : n.includes('200') ? 4 : 0),
   },
   {
     id: 'item_172',
@@ -1217,7 +1218,7 @@ const CATALOG_RULES = [
     minGrams: 3500,
     maxGrams: 4500,
     maxPer100: 1.5,
-    match: (n) => n.includes('מרכך כביסה') && (n.includes('4 ליטר') || n.includes('4 ל')) && hasNone(n, 'מרוכז'),
+    match: (n, it) => n.includes('מרכך כביסה') && ((it.packGrams && it.packGrams >= 3800 && it.packGrams <= 4200) || n.includes('4 ליטר') || n.includes('4 ל')) && hasNone(n, 'מרוכז'),
     prefer: (n) => (n.includes('בדין') || n.includes('סנו מקסימה') ? 5 : 0),
   },
   {
@@ -1225,9 +1226,10 @@ const CATALOG_RULES = [
     name: 'טבליות למדיח',
     normMode: 'unit',
     unitMult: 40, // מנורמל לטבליה * 40
+    defaultUnits: 48,
     maxPrice: 120,
     extractUnits: (n) => {
-      const m = n.match(/(?:^|\s)(24|30|32|35|40|45|50|52|60|70|72|80|90|100)(?:\s|$|'|יח|טבליות|קפסולות)/);
+      const m = n.match(/(?:^|\s)(24|30|32|35|40|45|48|50|52|60|70|72|80|90|100)(?:\s|$|'|יח|טבליות|קפסולות)/);
       return m ? Number(m[1]) : null;
     },
     match: (n) => (n.includes('למדיח') || n.includes('מדיח')) && hasAny(n, 'טבליות', 'קפסולות') && hasNone(n, 'נוזל הברקה', 'מלח', 'מנקה מדיח'),
@@ -1285,11 +1287,11 @@ const CATALOG_RULES = [
     maxPrice: 35,
     extractUnits: (n) => {
       if (hasAny(n, 'רביע', '4*', '4 ', '4X')) return 4;
-      if (hasAny(n, 'שיש', '6*', '6 ')) return 6;
       if (hasAny(n, 'חמיש', '5*', '5 ')) return 5;
+      if (hasAny(n, 'שיש', '6*', '6 ')) return 6;
       return null;
     },
-    match: (n) => n.includes('מגבונים') && hasAny(n, 'תינוק', 'עדינים', 'האגיס', 'בייביסיטר', 'אוונט', 'לייף') && hasAny(n, 'רביע', '4', '5', '6') && hasNone(n, 'אישיים', 'פנים', 'ניקוי כללי'),
+    match: (n) => n.includes('מגבונים') && hasAny(n, 'תינוק', 'עדינים', 'האגיס', 'בייביסיטר', 'אוונט', 'לייף', 'ליטופים') && hasAny(n, 'רביע', 'חמיש', 'שיש', '4', '5', '6') && hasNone(n, 'אישיים', 'פנים', 'ניקוי כללי'),
     prefer: (n) => (n.includes('רביע') || n.includes('4') ? 6 : 0),
   },
 
@@ -1302,7 +1304,7 @@ const CATALOG_RULES = [
     minGrams: 500,
     maxGrams: 1000,
     maxPer100: 4.5,
-    match: (n) => n.includes('שעועית ירוקה') && hasAny(n, 'סנפרוסט', 'מוקפא', 'קפוא') && hasNone(n, 'אדממה'),
+    match: (n) => n.includes('שעועית ירוקה') && hasAny(n, 'סנפרוסט', 'מוקפא', 'קפוא', 'פרי גליל') && hasNone(n, 'אדממה'),
     prefer: (n) => (n.includes('סנפרוסט') ? 6 : 0) + (n.includes('חתוכה') ? 2 : 0),
   },
   {
@@ -1381,6 +1383,997 @@ const CATALOG_RULES = [
     maxPer100: 7,
     match: (n) => n.includes('שניצל תירס') && hasNone(n, 'מיני', 'דינוזאור', 'ללא גלוטן', 'לייט'),
     prefer: (n) => (n.includes('טבעול') ? 8 : 0) + (n.includes('700') || n.includes('750') ? 3 : 0),
+  },
+
+  // ---- Extended Catalog Coverage ----
+  {
+    id: 'item_006',
+    name: 'פלפל כתום',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 5,
+    match: (n) => n.includes('פלפל') && n.includes('כתום') && hasNone(n, 'חריף', 'קלוי', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_007',
+    name: 'פלפל חריף',
+    normMode: '100g',
+    unitMult: 2, // ~200g ליח'
+    minGrams: 100,
+    maxPer100: 8,
+    match: (n) => n.includes('פלפל חריף') && hasNone(n, 'שימור', 'ממולא', 'יבש', 'גרוס', 'רוטב', 'מטבל', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0) + (n.includes('ירוק') ? 3 : 0),
+  },
+  {
+    id: 'item_015',
+    name: 'כרוב לבן',
+    normMode: '100g',
+    unitMult: 12, // ראש ~1.2 ק"ג
+    minGrams: 400,
+    maxPer100: 3,
+    match: (n) => n.includes('כרוב לבן') && hasNone(n, 'חתוך', 'קצוץ', 'סלט', 'כבוש', 'חמוץ', 'ממולא', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_016',
+    name: 'כרוב אדום',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 3.5,
+    match: (n) => n.includes('כרוב אדום') && hasNone(n, 'חתוך', 'קצוץ', 'סלט', 'במיונז', 'חמוץ', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_021',
+    name: 'דלורית',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 4,
+    match: (n) => n.includes('דלורית') && hasNone(n, 'קלופ', 'קוביות', 'חתוכ', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_022',
+    name: 'קולורבי',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 4,
+    match: (n) => n.includes('קולורבי') && hasNone(n, 'מקלות', 'חתוך', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_023',
+    name: 'שומר',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 4,
+    match: (n) => (n === 'שומר' || n.includes('שומר ') || n.includes('פקעות שומר')) && hasNone(n, 'תה', 'זרעי', 'שמיר', 'במבה', 'מארז', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_024',
+    name: 'צנונית',
+    normMode: '100g',
+    unitMult: 3, // מארז ~300g
+    minGrams: 200,
+    maxGrams: 600,
+    maxPer100: 6,
+    match: (n) => n.includes('צנונית') && hasNone(n, 'פרוסה', ...EXCLUDE_ORGANIC),
+  },
+  {
+    id: 'item_025',
+    name: 'לוף (כרישה)',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxPer100: 5,
+    match: (n) => hasAny(n, 'כרישה', 'פרסה', 'לוף') && hasNone(n, 'קציצ', 'מיובש', 'מרק', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_029',
+    name: "ג'ינג'ר טרי",
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 100,
+    maxPer100: 10,
+    match: (n) => hasAny(n, "ג'ינג'ר", 'ג׳ינג׳ר', 'זנגביל') && hasNone(n, 'כבוש', 'סושי', 'טחון', 'תבלין', 'מסוכר', 'משקה', 'תה', 'סירופ', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_032',
+    name: 'סלרי עלים',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 18,
+    match: (n) => n.includes('סלרי') && hasNone(n, 'שורש', 'אבקת', 'מלח', 'קצוץ', ...EXCLUDE_ORGANIC),
+    prefer: (n) => (n.includes('עלים') || n.includes('גבעול') ? 5 : 0),
+  },
+  {
+    id: 'item_035',
+    name: 'שמיר',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 12,
+    match: (n) => (n === 'שמיר' || n.includes('שמיר ') || n.includes(' צרור שמיר')) && hasNone(n, 'שום שמיר', 'מלפפון', 'גבינ', 'רוטב', 'יבש', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (!it.isWeighted ? 6 : 0),
+  },
+  {
+    id: 'item_036',
+    name: 'מנגולד',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 14,
+    match: (n) => hasAny(n, 'מנגולד', 'סלק עלים') && hasNone(n, ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (!it.isWeighted ? 6 : 0),
+  },
+  {
+    id: 'item_041',
+    name: 'תפוח עץ מוזהב',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 5,
+    match: (n) => n.includes('תפוח') && hasAny(n, 'זהוב', 'מוזהב', 'יונתן', 'אנה') && hasNone(n, 'מיץ', 'רסק', 'סיידר', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_045',
+    name: 'פומלה / פומלית',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 4,
+    match: (n) => hasAny(n, 'פומלה', 'פומלית') && hasNone(n, 'תה', 'מיץ', 'חליט', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_046',
+    name: 'אשכולית אדומה',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 4,
+    match: (n) => n.includes('אשכולית') && hasNone(n, 'מיץ', 'סחוט', 'פריגת', 'משקה', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (n.includes('אדום') || n.includes('אדומה') ? 5 : 0) + (it.isWeighted ? 5 : 0),
+  },
+  {
+    id: 'item_049',
+    name: 'רימון',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 6,
+    match: (n) => (n === 'רימון' || n.includes('רימון ') || n.includes('רימונים')) && hasNone(n, 'מיץ', 'גרגיר', 'קפוא', 'רכז', 'תרכיז', 'יין', 'סבון', 'תה', ...EXCLUDE_ORGANIC),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0),
+  },
+  {
+    id: 'item_055',
+    name: 'לחמניות (10)',
+    normMode: '100g',
+    unitMult: 8, // ~800g
+    defaultGrams: 750,
+    minGrams: 400,
+    maxGrams: 1200,
+    maxPer100: 5,
+    match: (n) => n.includes('לחמניות') && hasAny(n, '10', 'אצבע', 'המבורגר', 'קלאסי', 'מתוקות') && hasNone(n, 'קפוא', 'כוסמין', 'ללא גלוטן', 'מיני', 'פרצל', 'בריוש'),
+    prefer: (n) => (n.includes('10') ? 6 : 0),
+  },
+  {
+    id: 'item_063',
+    name: 'מארז יוגורט ביו שמינייה',
+    normMode: '100g',
+    unitMult: 12, // 8 x 150g
+    minGrams: 900,
+    maxGrams: 1600,
+    maxPer100: 4.5,
+    match: (n) => n.includes('יוגורט') && hasAny(n, 'שמיני', '8*', '8 ', '8X') && hasNone(n, 'עיזים', 'פרו', 'PRO', 'טעם'),
+    prefer: (n) => (n.includes('ביו') || n.includes('דנונה') ? 6 : 0),
+  },
+  {
+    id: 'item_071',
+    name: 'גבינת חלומי',
+    normMode: '100g',
+    unitMult: 2, // 200g
+    minGrams: 150,
+    maxGrams: 350,
+    maxPer100: 18,
+    match: (n) => n.includes('חלומי') && hasNone(n, 'צמחי', 'טבעוני', 'סלט'),
+    prefer: (n) => (n.includes('גד') || n.includes('משק') ? 4 : 0),
+  },
+  {
+    id: 'item_073',
+    name: 'מוצרלה פרוסות',
+    normMode: '100g',
+    unitMult: 2, // ~200g
+    minGrams: 120,
+    maxGrams: 350,
+    maxPer100: 18,
+    match: (n) => n.includes('מוצרלה') && hasAny(n, 'פרוס', 'פרוסה', 'פרוסות') && hasNone(n, 'מגורד', 'קפוא', 'פיצה', 'טבעוני'),
+  },
+  {
+    id: 'item_075',
+    name: "יוגורט פרי / קראנץ'",
+    normMode: '100g',
+    unitMult: 1.5, // ~150g
+    minGrams: 120,
+    maxGrams: 220,
+    maxPer100: 8,
+    match: (n) => (n.includes('מולר') || (n.includes('יוגורט') && hasAny(n, 'תות', 'אפרסק', 'קראנץ', 'פרי'))) && hasNone(n, 'שמיני', 'רביע', 'מארז', 'משקה'),
+    prefer: (n) => (n.includes('מולר') ? 6 : 0),
+  },
+  {
+    id: 'item_077',
+    name: 'רביולי מצונן',
+    normMode: '100g',
+    unitMult: 4, // 400g
+    minGrams: 250,
+    maxGrams: 600,
+    maxPer100: 9,
+    match: (n) => n.includes('רביולי') && hasNone(n, 'קפוא', 'יבש', 'שימור'),
+    prefer: (n) => (n.includes('שטראוס') || n.includes('פסטה נונה') || n.includes('תנובה') ? 5 : 0),
+  },
+  {
+    id: 'item_084',
+    name: 'הודו טחון',
+    normMode: '100g',
+    unitMult: 5, // מארז ~500g
+    minGrams: 400,
+    maxGrams: 1500,
+    maxPer100: 9,
+    match: (n) => n.includes('הודו') && n.includes('טחון') && hasNone(n, 'מתובל', 'קפוא'),
+  },
+  {
+    id: 'item_086',
+    name: 'ירכיים עוף',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 7,
+    match: (n) => n.includes('ירכיים') && n.includes('עוף') && hasNone(n, 'קפוא', 'מתובל', 'צלוי'),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0) + (n.includes('טרי') ? 3 : 0),
+  },
+  {
+    id: 'item_087',
+    name: 'עוף שלם',
+    normMode: '100g',
+    unitMult: 15, // ~1.5 ק"ג
+    minGrams: 500,
+    maxPer100: 5,
+    match: (n) => n.includes('עוף שלם') && hasNone(n, 'קפוא', 'צלוי', 'גריל', 'מעושן', 'אורגני'),
+    prefer: (n, it) => (it.isWeighted ? 8 : 0) + (n.includes('טרי') ? 4 : 0),
+  },
+  {
+    id: 'item_088',
+    name: 'אסאדו / חזה בקר',
+    normMode: '100g',
+    unitMult: 10,
+    minGrams: 400,
+    maxPer100: 14,
+    match: (n) => hasAny(n, 'אסאדו', 'שפונדרה', 'חזה בקר') && hasNone(n, 'מעושן', 'צלוי', 'קפוא', 'נקניק'),
+    prefer: (n, it) => (it.isWeighted ? 6 : 0) + (n.includes('אסאדו') ? 4 : 0),
+  },
+  {
+    id: 'item_101',
+    name: 'תירס גמדי בשימורים',
+    normMode: '100g',
+    unitMult: 4,
+    minGrams: 250,
+    maxGrams: 600,
+    maxPer100: 6,
+    match: (n) => n.includes('תירס גמדי') && hasNone(n, 'קפוא'),
+  },
+  {
+    id: 'item_107',
+    name: 'חומוס גרגרים בשימורים',
+    normMode: '100g',
+    unitMult: 5.4,
+    minGrams: 350,
+    maxGrams: 700,
+    maxPer100: 4,
+    match: (n) => n.includes('חומוס') && hasAny(n, 'גרגירים', 'גרגרים', 'גרגיר') && hasNone(n, 'קפוא', 'יבש', 'שקית', 'סלט', 'תבלין', 'קלוי', '500', '1 ק'),
+    prefer: (n) => (n.includes('יכין') || n.includes('פרי גליל') || n.includes('טל') ? 5 : 0),
+  },
+  {
+    id: 'item_108',
+    name: 'רסק תפוחי עץ',
+    normMode: '100g',
+    unitMult: 4,
+    minGrams: 200,
+    maxGrams: 800,
+    maxPer100: 5,
+    match: (n) => hasAny(n, 'רסק תפוח', 'מחית תפוח') && hasNone(n, 'תינוק', 'גרבר', 'אורגנ'),
+  },
+  {
+    id: 'item_114',
+    name: 'עדשים ירוקות',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxGrams: 1100,
+    maxPer100: 4,
+    match: (n) => n.includes('עדשים') && hasAny(n, 'ירוקות', 'ירוקים', 'חומות') && hasNone(n, 'קמח', 'פסטה', 'מבושל', 'מרק', 'קפוא', 'אורגני', 'שימור'),
+    prefer: (n) => (n.includes('סוגת') || n.includes('מיה') ? 5 : 0),
+  },
+  {
+    id: 'item_116',
+    name: 'בורגול / גרישה',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxGrams: 1000,
+    maxPer100: 4,
+    match: (n) => hasAny(n, 'בורגול', 'גרישה') && hasNone(n, 'סלט', 'קובה', 'מוכן', 'אורגני'),
+    prefer: (n) => (n.includes('סוגת') || n.includes('מיה') ? 5 : 0),
+  },
+  {
+    id: 'item_120',
+    name: 'אטריות דקות למרק',
+    normMode: '100g',
+    unitMult: 2.5,
+    minGrams: 200,
+    maxGrams: 500,
+    maxPer100: 5,
+    match: (n) => n.includes('אטריות') && hasAny(n, 'דקות', 'דקיקות', 'למרק', 'ביצים') && hasNone(n, 'אורז', 'קפוא', 'נמס', 'מנה חמה', 'כוסמין', 'ללא גלוטן'),
+    prefer: (n) => (n.includes('אסם') ? 6 : 0),
+  },
+  {
+    id: 'item_121',
+    name: 'אטריות אורז / נודלס',
+    normMode: '100g',
+    unitMult: 4,
+    minGrams: 200,
+    maxGrams: 500,
+    maxPer100: 6,
+    match: (n) => (n.includes('נודלס') || n.includes('אטריות אורז') || n.includes('אטריות ביצים')) && hasNone(n, 'מנה חמה', 'נמס', 'קארי', 'כוס'),
+  },
+  {
+    id: 'item_123',
+    name: 'סולת חיטה',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxGrams: 1000,
+    maxPer100: 3,
+    match: (n) => n.includes('סולת') && hasNone(n, 'דייס', 'תינוק', 'כוסמין', 'אורגני'),
+    prefer: (n) => (n.includes('סוגת') || n.includes('אסם') ? 5 : 0),
+  },
+  {
+    id: 'item_124',
+    name: 'אפונה יבשה',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxGrams: 1000,
+    maxPer100: 3.5,
+    match: (n) => n.includes('אפונה') && hasAny(n, 'יבשה', 'ירוקה חצויה', 'סוגת', 'מיה') && hasNone(n, 'קפוא', 'שימור', 'מבושל', 'חטיף'),
+  },
+  {
+    id: 'item_125',
+    name: 'חומוס יבש',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 400,
+    maxGrams: 1000,
+    maxPer100: 4,
+    match: (n) => n.includes('חומוס') && hasAny(n, 'סוגת', 'מיה', 'ענק', 'קטן', 'מקסיקני', 'יבש') && hasNone(n, 'שימור', 'קפוא', 'מבושל', 'סלט', 'ממרח', 'קלוי', 'גרגירים'),
+    prefer: (n) => (n.includes('סוגת') ? 6 : 0),
+  },
+  {
+    id: 'item_126',
+    name: 'כוסמת / קינואה',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 350,
+    maxGrams: 1000,
+    maxPer100: 6,
+    match: (n) => (n.includes('קינואה') || n.includes('כוסמת')) && hasNone(n, 'פריכיות', 'פסטה', 'חלב', 'לחם', 'קמח', 'מוכן', 'חטיף', 'אורגני'),
+    prefer: (n) => (n.includes('סוגת') ? 5 : 0),
+  },
+  {
+    id: 'item_127',
+    name: 'גרגירי פופקורן',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 300,
+    maxGrams: 1000,
+    maxPer100: 4,
+    match: (n) => n.includes('פופקורן') && hasAny(n, 'גרגיר', 'גרעינ', 'תירס', 'סוגת', 'מיה') && hasNone(n, 'מיקרו', 'מוכן', 'מלוח', 'מתוק', 'חמאה'),
+  },
+  {
+    id: 'item_128',
+    name: 'קרוטונים',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 120,
+    maxGrams: 400,
+    maxPer100: 9,
+    match: (n) => n.includes('קרוטונים') && hasNone(n, 'מרק כוס', 'אורגני'),
+    prefer: (n) => (n.includes('אסם') ? 6 : 0),
+  },
+  {
+    id: 'item_137',
+    name: 'אבקת אפייה',
+    normMode: '100g',
+    unitMult: 1, // ~100g מארז 10 שקיות
+    minGrams: 80,
+    maxGrams: 250,
+    maxPer100: 10,
+    match: (n) => n.includes('אבקת אפייה') || n.includes('אבקת אפיה'),
+    prefer: (n) => (n.includes('10') || n.includes('אסם') || n.includes('מיה') ? 5 : 0),
+  },
+  {
+    id: 'item_138',
+    name: 'סודה לשתייה',
+    normMode: '100g',
+    unitMult: 2.5,
+    minGrams: 100,
+    maxGrams: 600,
+    maxPer100: 6,
+    match: (n) => n.includes('סודה לשתייה') || n.includes('סודה לשתיה'),
+  },
+  {
+    id: 'item_139',
+    name: 'סוכר וניל',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 80,
+    maxGrams: 200,
+    maxPer100: 10,
+    match: (n) => n.includes('סוכר וניל'),
+  },
+  {
+    id: 'item_140',
+    name: 'תמצית וניל',
+    normMode: '100ml',
+    unitMult: 0.5, // ~50ml
+    minGrams: 40,
+    maxGrams: 120,
+    maxPer100: 25,
+    match: (n) => n.includes('תמצית וניל') && hasNone(n, 'מדגסקר יוקרה', 'מקלות'),
+  },
+  {
+    id: 'item_141',
+    name: 'אבקת סוכר',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 80,
+    maxGrams: 250,
+    maxPer100: 7,
+    match: (n) => n.includes('אבקת סוכר'),
+  },
+  {
+    id: 'item_142',
+    name: 'אבקת קקאו',
+    normMode: '100g',
+    unitMult: 1.5, // ~150g
+    minGrams: 100,
+    maxGrams: 500,
+    maxPer100: 18,
+    match: (n) => (n.includes('קקאו') || n.includes('אבקת קקאו')) && hasNone(n, 'שוקולית', 'משקה', 'חלב', 'מעדן', 'פולי', 'שברי', 'חמאת'),
+    prefer: (n) => (n.includes('150') || hasAny(n, 'עלית', 'עילית', 'מיה') ? 5 : 0),
+  },
+  {
+    id: 'item_144',
+    name: 'קוקוס טחון',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 80,
+    maxGrams: 300,
+    maxPer100: 8,
+    match: (n) => n.includes('קוקוס') && hasAny(n, 'טחון', 'שבבים', 'מיה', 'הנמל', 'שופרסל') && hasNone(n, 'חלב', 'קרם', 'מי', 'שמן', 'חטיף', 'גלידה', 'עוגי', 'שמפו'),
+  },
+  {
+    id: 'item_145',
+    name: 'אגוזי מלך',
+    normMode: '100g',
+    unitMult: 1.5,
+    minGrams: 80,
+    maxGrams: 500,
+    maxPer100: 14,
+    match: (n) => n.includes('אגוזי מלך') && hasNone(n, 'שוקולד', 'עוג', 'גלידה', 'דבש'),
+  },
+  {
+    id: 'item_146',
+    name: 'צימוקים',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 100,
+    maxGrams: 500,
+    maxPer100: 9,
+    match: (n) => n.includes('צימוקים') && hasNone(n, 'שוקולד', 'עוג'),
+  },
+  {
+    id: 'item_148',
+    name: 'שומשום',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 80,
+    maxGrams: 500,
+    maxPer100: 8,
+    match: (n) => (n.includes('שומשום') || n.includes('זרעי שומשום')) && hasNone(n, 'שמן', 'בייגלה', 'קרקר', 'לחמני', 'חטיף', 'ממתק', 'גריסיני', 'טחינה'),
+    prefer: (n) => (n.includes('100') || n.includes('מיה') || n.includes('טעם') ? 5 : 0),
+  },
+  {
+    id: 'item_149',
+    name: 'פפריקה מתוקה',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 18,
+    match: (n) => n.includes('פפריקה') && n.includes('מתוקה') && hasNone(n, 'שמן', 'קריספי', 'ציפס'),
+  },
+  {
+    id: 'item_150',
+    name: 'כמון טחון',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 22,
+    match: (n) => n.includes('כמון') && hasNone(n, 'שלם', 'גרגיר', 'בשר', 'זיתים'),
+  },
+  {
+    id: 'item_151',
+    name: 'כורכום',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 20,
+    match: (n) => n.includes('כורכום') && hasNone(n, 'שורש', 'קפסול', 'טבליות', 'תה', 'חליט'),
+  },
+  {
+    id: 'item_152',
+    name: 'שום גבישי',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 20,
+    match: (n) => n.includes('שום') && hasAny(n, 'גבישי', 'אבקת', 'גרוס'),
+  },
+  {
+    id: 'item_153',
+    name: 'פלפל שחור גרוס',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 40,
+    maxGrams: 250,
+    maxPer100: 25,
+    match: (n) => n.includes('פלפל שחור') && hasAny(n, 'גרוס', 'טחון') && hasNone(n, 'מטחנה', 'מלח'),
+    prefer: (n) => (n.includes('גרוס') ? 5 : 0),
+  },
+  {
+    id: 'item_154',
+    name: 'זעתר',
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 18,
+    match: (n) => n.includes('זעתר') && hasNone(n, 'בייגלה', 'מקלות', 'פיתה', 'לחם', 'גבינ', 'קרקר', 'שמן'),
+  },
+  {
+    id: 'item_155',
+    name: "חוויג' למרק",
+    normMode: '100g',
+    unitMult: 1,
+    minGrams: 50,
+    maxGrams: 250,
+    maxPer100: 20,
+    match: (n) => hasAny(n, "חוויג'", 'חוויג׳', 'חוואיג', 'חוואג') && n.includes('מרק'),
+  },
+  {
+    id: 'item_158',
+    name: 'פתית שוודי',
+    normMode: '100g',
+    unitMult: 2.5,
+    minGrams: 180,
+    maxGrams: 350,
+    maxPer100: 10,
+    match: (n) => n.includes('פתית') && hasAny(n, 'שוודי', 'שודי', 'בצל', 'שום', 'שיפון'),
+  },
+  {
+    id: 'item_159',
+    name: 'דקדקים / כעכים',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 120,
+    maxGrams: 450,
+    maxPer100: 10,
+    match: (n) => hasAny(n, 'דקדקים', 'עבאדי', 'כעכים מלוחים', 'כעכי שומשום') && hasNone(n, 'מתוק'),
+  },
+  {
+    id: 'item_160',
+    name: 'קרקרים',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 150,
+    maxGrams: 450,
+    maxPer100: 9,
+    match: (n) => (n.includes('קרקר') || n.includes('קרקרים')) && hasAny(n, 'זהב', 'אסם', 'קלוגס', 'לחמית', 'מלוח') && hasNone(n, 'שוקולד', 'אורז'),
+  },
+  {
+    id: 'item_162',
+    name: 'חטיפי גרנולה / גרנולה',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 150,
+    maxGrams: 600,
+    maxPer100: 14,
+    match: (n) => (n.includes('נייטשר ואלי') || (n.includes('גרנולה') && hasAny(n, 'חטיף', 'חטיפי', 'דבש', 'תלמה'))) && hasNone(n, 'מארז גדול 12'),
+  },
+  {
+    id: 'item_164',
+    name: 'בייגלה',
+    normMode: '100g',
+    unitMult: 3, // ~300g שקית
+    minGrams: 200,
+    maxGrams: 600,
+    maxPer100: 6,
+    match: (n) => n.includes('בייגלה') && hasAny(n, 'אסם', 'בייגל בייגל', 'שמיניות', 'מקלות', 'מלח') && hasNone(n, 'שוקולד', 'קמח', 'לחם'),
+  },
+  {
+    id: 'item_168',
+    name: "צ'יטוס / דגדג / עבאדי",
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 60,
+    maxGrams: 400,
+    maxPer100: 12,
+    match: (n) => hasAny(n, "צ'יטוס", 'ציטוס', 'דגדג', 'אפרופו', 'טבעות בצל') && hasNone(n, 'קפוא'),
+  },
+  {
+    id: 'item_169',
+    name: 'ופלים',
+    normMode: '100g',
+    unitMult: 2.5,
+    minGrams: 150,
+    maxGrams: 600,
+    maxPer100: 9,
+    match: (n) => (n.includes('ופל') || n.includes('בפלות') || n.includes('וופל')) && hasAny(n, 'לימון', 'שוקולד', 'אגוזים', 'עלית', 'עילית', 'מן') && hasNone(n, 'ללא סוכר', 'מיני', 'גליד'),
+  },
+  {
+    id: 'item_170',
+    name: 'מיקס חטיפי שוקולד',
+    normMode: '100g',
+    unitMult: 2,
+    minGrams: 120,
+    maxGrams: 450,
+    maxPer100: 16,
+    match: (n) => hasAny(n, 'מיני פסק זמן', 'מארז חטיפי שוקולד', 'כיף כף מיני', 'מיני טעמי', 'מיקס עלית') && hasNone(n, 'גליד'),
+  },
+  {
+    id: 'item_174',
+    name: 'תרכיז תפוחים / שתייה קלה',
+    normMode: '100ml',
+    unitMult: 15, // בקבוק 1.5 ליטר
+    minGrams: 900,
+    maxGrams: 2000,
+    maxPer100: 2.5,
+    match: (n) => (n.includes('קוקה קולה') || n.includes('ספרייט') || n.includes('פאנטה') || n.includes('פיוז טי') || (n.includes('תרכיז') && n.includes('תפוח'))) && hasNone(n, 'פחית', 'שישי', '6*', '8*', '330'),
+  },
+  {
+    id: 'item_178',
+    name: 'שקיות אוכל שלישייה',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => n.includes('שקיות אוכל') && hasAny(n, 'שליש', '3 ', '3*', 'ניקול', 'סנו'),
+  },
+  {
+    id: 'item_179',
+    name: 'שקיות זיפר',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 28,
+    match: (n) => n.includes('שקיות') && hasAny(n, 'זיפר', 'רוכסן', 'סגירה חוזרת'),
+  },
+  {
+    id: 'item_180',
+    name: 'שקיות גופייה',
+    normMode: 'unit',
+    unitMult: 1,
+    minPrice: 2,
+    maxPrice: 25,
+    match: (n) => n.includes('שקיות') && n.includes('גופי') && hasNone(n, 'קופה', 'בבודד'),
+  },
+  {
+    id: 'item_181',
+    name: 'ניילון נצמד',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => n.includes('ניילון נצמד'),
+  },
+  {
+    id: 'item_182',
+    name: 'רדיד אלומיניום',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 30,
+    match: (n) => hasAny(n, 'רדיד אלומיניום', 'נייר כסף') && hasNone(n, 'תבנית', 'אינגליש'),
+  },
+  {
+    id: 'item_183',
+    name: 'שקיות אשפה',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 35,
+    match: (n) => n.includes('שקיות אשפה') && hasNone(n, 'קטנות', '20 ליטר'),
+  },
+  {
+    id: 'item_184',
+    name: 'צלחות חד"פ גדולות',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => n.includes('צלחות') && hasAny(n, 'גדול', '9', '10', 'למנה עיקרית') && hasNone(n, 'מגש'),
+  },
+  {
+    id: 'item_185',
+    name: 'צלחות חד"פ בינוניות',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 22,
+    match: (n) => n.includes('צלחות') && hasAny(n, 'בינונ', '7', 'עוגה', 'קטנ'),
+  },
+  {
+    id: 'item_186',
+    name: 'מרקיות חד"פ',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => hasAny(n, 'מרקיות', 'קערות מרק', 'לפתניות') && hasNone(n, 'מכסה'),
+  },
+  {
+    id: 'item_187',
+    name: 'כוסות חד"פ קרה',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 22,
+    match: (n) => n.includes('כוסות') && hasAny(n, 'שתייה קרה', 'שתיה קרה', 'שקופ') && hasNone(n, 'יין', 'אספרסו', 'מכסה'),
+  },
+  {
+    id: 'item_188',
+    name: 'כוסות נייר חמה',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 22,
+    match: (n) => n.includes('כוסות') && hasAny(n, 'שתייה חמה', 'שתיה חמה', 'קרטון', 'נייר') && hasNone(n, 'מכסה', 'קרה'),
+  },
+  {
+    id: 'item_189',
+    name: 'סכו"ם חד-פעמי',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 22,
+    match: (n) => hasAny(n, 'מזלגות', 'כפות', 'כפיות', 'סכו"ם') && hasAny(n, 'פלסטיק', 'חד פעמ', '100', '50'),
+  },
+  {
+    id: 'item_190',
+    name: 'תבניות אלומיניום',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => hasAny(n, 'תבניות אלומיניום', 'תבנית אלומיניום', 'אינגליש קייק'),
+  },
+  {
+    id: 'item_191',
+    name: 'מפיות שולחן',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 20,
+    match: (n) => n.includes('מפיות') && hasAny(n, 'שולחן', 'אירוח', 'לבן', 'לילי', 'ניקול'),
+  },
+  {
+    id: 'item_192',
+    name: 'מפות שולחן חד"פ',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 25,
+    match: (n) => hasAny(n, 'מפת שולחן', 'מפות שולחן', 'מפה חד') && hasNone(n, 'גליל 25 מ'),
+  },
+  {
+    id: 'item_193',
+    name: 'שמן זית למאור',
+    normMode: '100ml',
+    unitMult: 10,
+    minGrams: 700,
+    maxGrams: 1200,
+    maxPer100: 4,
+    match: (n) => n.includes('שמן') && n.includes('למאור'),
+  },
+  {
+    id: 'item_194',
+    name: 'פתילים צפים',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 20,
+    match: (n) => hasAny(n, 'פתילים צפים', 'פתילות צפות', 'פתיליות'),
+  },
+  {
+    id: 'item_195',
+    name: 'נר נשמה / נר תמיד',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 15,
+    match: (n) => hasAny(n, 'נר נשמה', 'נר זכרון', 'נרות שבת') && hasNone(n, '100 יח'),
+  },
+  {
+    id: 'item_196',
+    name: 'גפרורים',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 15,
+    match: (n) => n.includes('גפרורים') && hasNone(n, 'ארוכים במיוחד'),
+  },
+  {
+    id: 'item_199',
+    name: "תרסיס מסיר כתמים (אוקסיג'ן)",
+    normMode: '100ml',
+    unitMult: 7.5,
+    minGrams: 400,
+    maxGrams: 1100,
+    maxPer100: 6,
+    match: (n) => hasAny(n, "אוקסיג'ן", 'אוקסיגן', 'מסיר כתמים') && hasNone(n, 'אבקה', 'מילוי'),
+  },
+  {
+    id: 'item_200',
+    name: 'מבשם כביסה',
+    normMode: '100ml',
+    unitMult: 7.5,
+    minGrams: 400,
+    maxGrams: 1100,
+    maxPer100: 6,
+    match: (n) => n.includes('מבשם') && hasAny(n, 'כביסה', 'אריגים', 'מקסימה', 'בדין'),
+  },
+  {
+    id: 'item_202',
+    name: 'נוזל הברקה למדיח',
+    normMode: '100ml',
+    unitMult: 5,
+    minGrams: 350,
+    maxGrams: 1000,
+    maxPer100: 6,
+    match: (n) => n.includes('נוזל הברקה') && n.includes('מדיח'),
+  },
+  {
+    id: 'item_204',
+    name: 'כריות ניקוי',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 20,
+    match: (n) => hasAny(n, 'כריות קרצוף', 'כריות ניקוי', 'נקי לשבת', 'סקוטש'),
+  },
+  {
+    id: 'item_205',
+    name: 'ברזלית',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 18,
+    match: (n) => hasAny(n, 'ברזלית', 'צמר פלדה'),
+  },
+  {
+    id: 'item_207',
+    name: 'תרסיס ניקוי כללי',
+    normMode: '100ml',
+    unitMult: 7.5,
+    minGrams: 500,
+    maxGrams: 1100,
+    maxPer100: 5,
+    match: (n) => hasAny(n, 'סנו ג׳ט', 'אנטי קאלק', 'סיליט', 'רסס ונגב', 'ניקוי כללי') && hasNone(n, 'מילוי', 'מגבונים'),
+  },
+  {
+    id: 'item_209',
+    name: 'מטליות לחות ניקוי',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 22,
+    match: (n) => hasAny(n, 'מטליות לחות', 'מגבונים לניקוי') && hasNone(n, 'תינוק'),
+  },
+  {
+    id: 'item_210',
+    name: 'כפפות חד"פ',
+    normMode: 'unit',
+    unitMult: 1,
+    minPrice: 8,
+    maxPrice: 35,
+    match: (n) => n.includes('כפפות') && hasAny(n, 'ניטריל', 'ויניל', 'לטקס', 'חד פעמ', '100') && hasNone(n, 'זוג', '10 יח', 'בישול'),
+  },
+  {
+    id: 'item_213',
+    name: 'שמפו לילדים ותינוקות',
+    normMode: '100ml',
+    unitMult: 5,
+    minGrams: 350,
+    maxGrams: 1100,
+    maxPer100: 6,
+    match: (n) => hasAny(n, 'שמפו', 'אל דמע') && hasAny(n, 'תינוק', 'בייבי', 'ילדים', 'דר פישר', 'ג׳ונסונס', 'סרקל'),
+  },
+  {
+    id: 'item_214',
+    name: 'שמפו / מרכך מבוגרים',
+    normMode: '100ml',
+    unitMult: 5,
+    minGrams: 350,
+    maxGrams: 1000,
+    maxPer100: 6,
+    match: (n) => n.includes('שמפו') && hasAny(n, 'הוואי', 'פנטן', 'פינוק', 'דאב', 'הד אנד שולדרס') && hasNone(n, 'תינוק', 'בייבי'),
+  },
+  {
+    id: 'item_215',
+    name: 'תחליב רחצה',
+    normMode: '100ml',
+    unitMult: 7,
+    minGrams: 400,
+    maxGrams: 1100,
+    maxPer100: 5,
+    match: (n) => hasAny(n, 'תחליב רחצה', 'אל סבון נוזלי', 'ג׳ל רחצה') && hasAny(n, 'פינוק', 'דאב', 'כיף', 'נקה 7', 'הוואי'),
+  },
+  {
+    id: 'item_216',
+    name: 'מברשות שיניים',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 30,
+    match: (n) => n.includes('מברשת שיניים') && hasAny(n, 'קולגייט', 'אורל בי', 'אקוופרש') && hasNone(n, 'חשמלי', 'ראשים'),
+  },
+  {
+    id: 'item_222',
+    name: 'אדממה קפוא',
+    normMode: '100g',
+    unitMult: 4,
+    minGrams: 300,
+    maxGrams: 800,
+    maxPer100: 8,
+    match: (n) => n.includes('אדממה') && hasAny(n, 'קפוא', 'סנפרוסט', 'בתרמיל', 'מוקפא', 'פרי גליל'),
+  },
+  {
+    id: 'item_223',
+    name: 'גזר גמדי קפוא',
+    normMode: '100g',
+    unitMult: 8,
+    minGrams: 400,
+    maxGrams: 1000,
+    maxPer100: 5,
+    match: (n) => n.includes('גזר גמדי') && hasAny(n, 'קפוא', 'סנפרוסט', 'מוקפא', 'פרי גליל'),
+  },
+  {
+    id: 'item_227',
+    name: 'אצבעות דג / טבעות בצל',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 350,
+    maxGrams: 1000,
+    maxPer100: 9,
+    match: (n) => hasAny(n, 'אצבעות דג', 'טבעות בצל') && hasNone(n, 'גולמי'),
+  },
+  {
+    id: 'item_228',
+    name: 'שערות קדאיף',
+    normMode: '100g',
+    unitMult: 5,
+    minGrams: 300,
+    maxGrams: 700,
+    maxPer100: 8,
+    match: (n) => n.includes('קדאיף'),
+  },
+  {
+    id: 'item_229',
+    name: 'שלוקים / איגלו קרח',
+    normMode: 'unit',
+    unitMult: 1,
+    maxPrice: 35,
+    match: (n) => hasAny(n, 'שלוקים', 'איגלו', 'קרחונים') && hasNone(n, 'קירור'),
   },
 ];
 
@@ -1493,7 +2486,8 @@ async function downloadGzXml(session, fname) {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${fname}`);
   const arrBuf = await res.arrayBuffer();
-  const raw = zlib.gunzipSync(Buffer.from(arrBuf));
+  const buf = Buffer.from(arrBuf);
+  const raw = buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf) : buf;
   if (raw.length >= 2 && ((raw[0] === 0xff && raw[1] === 0xfe) || raw[1] === 0x00)) {
     return raw.toString('utf16le');
   }
@@ -1584,9 +2578,11 @@ function parsePriceXml(xml) {
 
     const code = tagVal(block, 'ItemCode');
     const name = tagVal(block, 'ItemName');
+    const mfr = tagVal(block, 'ManufacturerName');
     const price = parseFloat(tagVal(block, 'ItemPrice'));
     if (!code || !name || !Number.isFinite(price) || price <= 0) continue;
 
+    const haystack = mfr ? `${name} ${mfr}` : name;
     const unitQty = tagVal(block, 'UnitQty');
     const quantity = parseFloat(tagVal(block, 'Quantity')) || 0;
     const unitOfMeasure = tagVal(block, 'UnitOfMeasure');
@@ -1604,6 +2600,8 @@ function parsePriceXml(xml) {
     items.push({
       code,
       name,
+      mfr,
+      haystack,
       unitPrice: price,
       unitQty,
       quantity,
@@ -1747,17 +2745,24 @@ function formatPackLabel(item) {
 }
 
 function scoreCandidate(rule, item, branchItems) {
-  const n = item.name;
+  const n = item.haystack || item.name;
   if (!rule.match(n, item)) return null;
 
   let baseNorm = null;
   if (rule.normMode === 'unit') {
-    const units = rule.extractUnits ? rule.extractUnits(n, item) : 1;
+    let units = rule.extractUnits ? rule.extractUnits(n, item) : 1;
+    if ((!units || units <= 0) && rule.defaultUnits) {
+      units = rule.defaultUnits;
+    }
     if (!units || units <= 0) return null;
     if (rule.maxPrice && item.unitPrice > rule.maxPrice) return null;
+    if (rule.minPrice && item.unitPrice < rule.minPrice) return null;
     baseNorm = item.unitPrice / units;
   } else {
     let per100 = item.computedPer100 ?? item.uomPer100;
+    if ((!per100 || per100 <= 0) && rule.defaultGrams && rule.defaultGrams > 0) {
+      per100 = (item.unitPrice / rule.defaultGrams) * 100;
+    }
     if (!per100 || per100 <= 0) return null;
     if (rule.minGrams && item.packGrams && item.packGrams < rule.minGrams) return null;
     if (rule.maxGrams && item.packGrams && item.packGrams > rule.maxGrams) return null;
@@ -1775,34 +2780,52 @@ async function main() {
   const sessions = new Map();
   const branchData = new Map();
 
+  let prevSnapshot = null;
+  try {
+    if (fs.existsSync(OUT_PATH)) {
+      prevSnapshot = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8'));
+    }
+  } catch {
+    prevSnapshot = null;
+  }
+
   for (const br of BRANCHES) {
-    let sess = sessions.get(br.user);
-    if (!sess) {
-      console.log(`Logging in to publishedprices.co.il as ${br.user}...`);
-      sess = await loginCerberus(br.user);
-      sessions.set(br.user, sess);
+    try {
+      let sess = sessions.get(br.user);
+      if (!sess) {
+        console.log(`Logging in to publishedprices.co.il as ${br.user}...`);
+        sess = await loginCerberus(br.user);
+        sessions.set(br.user, sess);
+      }
+
+      const priceFiles = await listCerberusFiles(sess, `PriceFull${br.chain}-${br.store}-`);
+      const promoFiles = await listCerberusFiles(sess, `PromoFull${br.chain}-${br.store}-`);
+
+      if (priceFiles.length === 0) {
+        console.warn(`[WARN] No PriceFull file right now for ${br.name} (${br.chain}-${br.store}) — keeping previous quotes if available`);
+        continue;
+      }
+
+      const priceFile = priceFiles[0];
+      const promoFile = promoFiles[0] || null;
+      console.log(`Fetching ${br.name}: ${priceFile}${promoFile ? ' + ' + promoFile : ''}`);
+
+      const [priceXml, promoXml] = await Promise.all([
+        downloadGzXml(sess, priceFile),
+        promoFile ? downloadGzXml(sess, promoFile) : Promise.resolve(''),
+      ]);
+
+      const items = parsePriceXml(priceXml);
+      const promos = promoXml ? parsePromoXml(promoXml, todayStr) : new Map();
+      console.log(`  -> ${items.length} prices, ${promos.size} promo-linked barcodes`);
+      branchData.set(br.id, { items, promos, priceFile });
+    } catch (err) {
+      console.warn(`[WARN] Failed fetching ${br.name}: ${err?.message || err} — keeping previous quotes`);
     }
+  }
 
-    const priceFiles = await listCerberusFiles(sess, `PriceFull${br.chain}-${br.store}-`);
-    const promoFiles = await listCerberusFiles(sess, `PromoFull${br.chain}-${br.store}-`);
-
-    if (priceFiles.length === 0) {
-      throw new Error(`No PriceFull file found for ${br.name} (${br.chain}-${br.store})`);
-    }
-
-    const priceFile = priceFiles[0];
-    const promoFile = promoFiles[0] || null;
-    console.log(`Fetching ${br.name}: ${priceFile}${promoFile ? ' + ' + promoFile : ''}`);
-
-    const [priceXml, promoXml] = await Promise.all([
-      downloadGzXml(sess, priceFile),
-      promoFile ? downloadGzXml(sess, promoFile) : Promise.resolve(''),
-    ]);
-
-    const items = parsePriceXml(priceXml);
-    const promos = promoXml ? parsePromoXml(promoXml, todayStr) : new Map();
-    console.log(`  -> ${items.length} prices, ${promos.size} promo-linked barcodes`);
-    branchData.set(br.id, { items, promos, priceFile });
+  if (branchData.size === 0) {
+    throw new Error('Failed to fetch live prices from any branch');
   }
 
   // Match every rule across all branches and protect against XML typo outliers
@@ -1816,7 +2839,9 @@ async function main() {
     const initialPicks = new Map();
 
     for (const br of BRANCHES) {
-      const { items } = branchData.get(br.id);
+      const liveBranch = branchData.get(br.id);
+      if (!liveBranch) continue;
+      const { items } = liveBranch;
       const scored = [];
       for (const it of items) {
         const res = scoreCandidate(rule, it, items);
@@ -1830,14 +2855,32 @@ async function main() {
       }
     }
 
-    if (initialPicks.size === 0) continue;
+    // Include cached quotes from previous snapshot for any temporarily rotating branch in median calculation
+    const prevQuotes = {};
+    for (const br of BRANCHES) {
+      if (!branchData.has(br.id)) {
+        const prevQ = prevSnapshot?.items?.[rule.id]?.branches?.[br.id];
+        if (prevQ && Number.isFinite(prevQ.b) && prevQ.b > 0) {
+          prevQuotes[br.id] = prevQ;
+        }
+      }
+    }
+
+    if (initialPicks.size === 0 && Object.keys(prevQuotes).length === 0) continue;
 
     // Cross-branch median outlier protection (catches Osher Ad 500L vs 500ml typos)
-    const norms = [...initialPicks.values()].map((p) => p.baseNorm);
+    const norms = [
+      ...[...initialPicks.values()].map((p) => p.baseNorm),
+      ...Object.values(prevQuotes).map((q) => q.b),
+    ];
     const med = median(norms);
 
     const finalBranches = {};
     for (const br of BRANCHES) {
+      if (!branchData.has(br.id)) {
+        if (prevQuotes[br.id]) finalBranches[br.id] = prevQuotes[br.id];
+        continue;
+      }
       const scored = candidatesByBranch.get(br.id) || [];
       if (scored.length === 0) continue;
 

@@ -140,6 +140,12 @@ function getSeedIndex() {
   return seedIndexCache;
 }
 
+function stemHeToken(t: string): string {
+  if (t.length >= 5 && t.endsWith('יות')) return t.slice(0, -3);
+  if (t.length >= 4 && (t.endsWith('ים') || t.endsWith('ות'))) return t.slice(0, -2);
+  return t;
+}
+
 function resolveSnapshotKey(
   itemId: string,
   catalogItem: CatalogItem | undefined,
@@ -152,28 +158,49 @@ function resolveSnapshotKey(
   if (!qNorm) return null;
 
   const index = getSeedIndex();
-  // 1. Exact normalized match against a seed item that exists in snapshot
+  // 1. Exact normalized match against a seed item or snapshot item name
   for (const entry of index) {
     if (snapshot.items[entry.id] && entry.norm === qNorm) {
       return entry.id;
     }
   }
-  // 2. High-confidence token match (e.g. user added "מלפפונים" or "חלב 3%" as custom item)
-  const qTokens = qNorm.split(' ').filter((t) => t.length >= 2);
-  if (qTokens.length === 0) return null;
+  const snapKeys = Object.keys(snapshot.items);
+  for (const sid of snapKeys) {
+    if (normalize(snapshot.items[sid].name) === qNorm) return sid;
+  }
+
+  // 2. Hebrew plural/singular stem + token-overlap match
+  const qStems = qNorm
+    .split(' ')
+    .filter((t) => t.length >= 2)
+    .map(stemHeToken);
+  if (qStems.length === 0) return null;
 
   let bestId: string | null = null;
   let bestScore = 0;
+
   for (const entry of index) {
-    if (!snapshot.items[entry.id]) continue;
-    const snapNameNorm = normalize(snapshot.items[entry.id].name);
-    if (snapNameNorm === qNorm) return entry.id;
-    if (qNorm.length >= 3 && (snapNameNorm.includes(qNorm) || qNorm.includes(snapNameNorm))) {
-      const score = Math.min(qNorm.length, snapNameNorm.length) / Math.max(qNorm.length, snapNameNorm.length);
-      if (score > 0.55 && score > bestScore) {
-        bestScore = score;
-        bestId = entry.id;
-      }
+    const snapEntry = snapshot.items[entry.id];
+    if (!snapEntry) continue;
+    const snapNameNorm = normalize(snapEntry.name);
+    const eStems = new Set([
+      ...entry.tokens.map(stemHeToken),
+      ...snapNameNorm.split(' ').filter((t) => t.length >= 2).map(stemHeToken),
+    ]);
+
+    let shared = 0;
+    for (const st of qStems) {
+      if (eStems.has(st)) shared++;
+    }
+    const tokenScore = shared / Math.max(qStems.length, 1);
+    const subScore =
+      qNorm.length >= 3 && (snapNameNorm.includes(qNorm) || qNorm.includes(snapNameNorm) || entry.norm.includes(qNorm))
+        ? Math.min(qNorm.length, snapNameNorm.length) / Math.max(qNorm.length, snapNameNorm.length)
+        : 0;
+    const score = Math.max(tokenScore, subScore);
+    if (score >= 0.6 && score > bestScore) {
+      bestScore = score;
+      bestId = entry.id;
     }
   }
   return bestId;

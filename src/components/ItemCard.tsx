@@ -82,6 +82,7 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
             <span className="clean-card-title">
               {item.name}
               {item.isCore && <IconStar className="clean-card-star" title="מוצר קבוע" />}
+              {item.isOneTime && <span className="onetime-badge">חד-פעמי</span>}
             </span>
           </div>
         </div>

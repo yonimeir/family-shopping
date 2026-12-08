@@ -12,16 +12,19 @@ import {
   shouldRequireConfirmation,
   type VoiceAction,
   type VoiceAiResult,
+  type VoiceSessionMessage,
 } from '../lib/voiceAi';
-import { formatQty, normalize } from '../lib/util';
+import { formatQty, hasBoughtOneTimeBefore, normalize } from '../lib/util';
 import { logVoice } from '../lib/voiceLog';
-import type { AppState, ListEntry } from '../types';
+import type { AppState, CatalogItem, ListEntry } from '../types';
 import {
   IconCheck,
   IconChevronUp,
   IconClose,
+  IconKeyboard,
   IconLock,
   IconMic,
+  IconSend,
   IconSparkles,
   IconStop,
   IconUndo,
@@ -52,16 +55,18 @@ interface VoiceOutcome {
   reply: string;
   chips: string[];
   undo?: () => void;
+  repeatPromptItems?: CatalogItem[];
   error?: string;
 }
 
 interface Props {
   state: AppState;
+  familyId: string | null;
   mode: 'home' | 'super';
   actions: Actions;
   setMode: (m: 'home' | 'super') => void;
   onCatalogCommand: (cmd: { filter?: 'all' | 'core' | 'cart'; query?: string }) => void;
-  onToast: (text: string, undo?: () => void) => void;
+  onToast: (text: string, undo?: () => void, actionLabel?: string) => void;
   onOpenAiSettings: () => void;
   autoOpenTrigger: number;
   externalTranscript?: { id: number; text: string } | null;
@@ -135,6 +140,7 @@ function LiveWaveform({
 
 export function VoiceAssistant({
   state,
+  familyId,
   mode,
   actions,
   setMode,
@@ -154,6 +160,9 @@ export function VoiceAssistant({
   const [outcome, setOutcome] = useState<VoiceOutcome | null>(null);
   const [pendingPlan, setPendingPlan] = useState<PendingPlan | null>(null);
   const [thinkingLabel, setThinkingLabel] = useState('מקשיב ומפענח...');
+  const [textInput, setTextInput] = useState('');
+  const [chatHistory, setChatHistory] = useState<VoiceSessionMessage[]>([]);
+  const textInputRef = useRef<HTMLInputElement>(null);
 
   const hudRef = useRef<HTMLDivElement>(null);
   const lockPillRef = useRef<HTMLDivElement>(null);
@@ -210,7 +219,22 @@ export function VoiceAssistant({
     setSheetOpen(false);
     setPendingPlan(null);
     setOutcome(null);
+    setTextInput('');
+    setChatHistory([]);
   }, [cancelRecorder, setSheetOpen, updateHoldPhase]);
+
+  const openTextAssistant = useCallback(() => {
+    if (holdPhaseRef.current === 'thinking' || holdPhaseRef.current === 'locked') return;
+    if (!hasActiveAiKey()) {
+      onToast('הדביקו מפתח API בהגדרות כדי לשוחח עם ה-AI');
+      onOpenAiSettings();
+      return;
+    }
+    setOutcome(null);
+    setPendingPlan(null);
+    setSheetOpen(true);
+    window.setTimeout(() => textInputRef.current?.focus(), 140);
+  }, [onOpenAiSettings, onToast, setSheetOpen]);
 
   const startHandsFreeOnDock = useCallback(async () => {
     if (holdPhaseRef.current === 'thinking' || holdPhaseRef.current === 'locked') return;
@@ -346,10 +370,12 @@ export function VoiceAssistant({
       chips: string[];
       undo: (() => void) | null;
       appliedCount: number;
+      repeatItems: CatalogItem[];
     } => {
       const beforeList: Record<string, ListEntry> = { ...state.list };
       const affectedIds: string[] = [];
       const createdCatalogIds: string[] = [];
+      const repeatItems: CatalogItem[] = [];
       const chips: string[] = [];
       let didClearAll = false;
       let appliedCount = 0;
@@ -372,10 +398,13 @@ export function VoiceAssistant({
               : state.categories[0]?.id || 'pantry';
           const unit = act.unit || "יח'";
           const qty = typeof act.qty === 'number' && act.qty > 0 ? act.qty : 1;
-          const created = actions.addNewItem(itemName, validCatId, unit, qty, act.subCategory, act.note);
+          const created = actions.addNewItem(itemName, validCatId, unit, qty, act.subCategory, act.note, true);
           createdCatalogIds.push(created.id);
           affectedIds.push(created.id);
-          chips.push(`${created.name} · ${formatQty(qty, unit)}`);
+          if (hasBoughtOneTimeBefore(familyId, created.name)) {
+            repeatItems.push(created);
+          }
+          chips.push(`${created.name} · ${formatQty(qty, unit)} (חד-פעמי)`);
           appliedCount++;
           continue;
         }
@@ -427,9 +456,9 @@ export function VoiceAssistant({
           ? null
           : () => actions.restoreVoiceUndo(beforeList, affectedIds, createdCatalogIds);
 
-      return { chips, undo, appliedCount };
+      return { chips, undo, appliedCount, repeatItems };
     },
-    [actions, resolveCatalogItem, state.categories, state.list]
+    [actions, familyId, resolveCatalogItem, state.categories, state.list]
   );
 
   const applyUiCommand = useCallback(
@@ -467,12 +496,19 @@ export function VoiceAssistant({
           currentMode: mode,
           audio,
           text,
-          history: [],
+          history: chatHistory,
           providerOverride: currentProv,
         });
 
         applyUiCommand(result.uiCommand);
         const transcript = result.transcript || text?.trim() || '';
+        setChatHistory((prev) =>
+          [
+            ...prev,
+            ...(transcript ? [{ role: 'user' as const, text: transcript }] : []),
+            ...(result.reply ? [{ role: 'assistant' as const, text: result.reply }] : []),
+          ].slice(-10)
+        );
         const needsConfirm = shouldRequireConfirmation(result);
 
         if (!needsConfirm && result.actions.length === 0) {
@@ -496,7 +532,7 @@ export function VoiceAssistant({
         }
 
         if (!needsConfirm) {
-          const { chips, undo, appliedCount } = executeActionsBatch(result.actions);
+          const { chips, undo, appliedCount, repeatItems } = executeActionsBatch(result.actions);
           logVoice('voice:result', 'בוצעו עדכונים ברשימה', {
             transcript: transcript.slice(0, 60),
             reply: result.reply.slice(0, 60),
@@ -511,6 +547,7 @@ export function VoiceAssistant({
             reply: result.reply,
             chips,
             undo: undo ?? undefined,
+            repeatPromptItems: repeatItems.length > 0 ? repeatItems : undefined,
           });
           updateHoldPhase('idle');
           setSheetOpen(true);
@@ -556,6 +593,7 @@ export function VoiceAssistant({
     [
       applyUiCommand,
       buildChecklistItems,
+      chatHistory,
       executeActionsBatch,
       mode,
       onOpenAiSettings,
@@ -787,9 +825,19 @@ export function VoiceAssistant({
     if (!pendingPlan) return;
     const selected = pendingPlan.items.filter((i) => i.checked).map((i) => i.action);
     if (selected.length === 0) return;
-    const { undo, appliedCount } = executeActionsBatch(selected);
+    const { undo, appliedCount, repeatItems } = executeActionsBatch(selected);
     closeSheet();
-    if (undo) {
+    if (repeatItems.length === 1) {
+      const target = repeatItems[0];
+      onToast(
+        `בוצעו ${appliedCount} עדכונים · "${target.name}" נקנה כבר בעבר`,
+        () => {
+          void actions.updateItem({ ...target, isOneTime: false });
+          onToast(`"${target.name}" נשמר בקטלוג הקבוע`);
+        },
+        'שמור בקטלוג'
+      );
+    } else if (undo) {
       onToast(`בוצעו ${appliedCount} עדכונים`, () => {
         undo();
         onToast('העדכון בוטל ↩');
@@ -797,6 +845,13 @@ export function VoiceAssistant({
     } else if (appliedCount > 0) {
       onToast(`בוצעו ${appliedCount} עדכונים`);
     }
+  };
+
+  const handleTextSubmit = (rawText: string) => {
+    const clean = rawText.trim();
+    if (!clean || holdPhaseRef.current === 'thinking') return;
+    setTextInput('');
+    void runCommand({ text: clean });
   };
 
   const checkedCount = pendingPlan ? pendingPlan.items.filter((i) => i.checked).length : 0;
@@ -868,13 +923,91 @@ export function VoiceAssistant({
           >
             {holdPhase === 'locked' ? <IconStop className="w-5 h-5" /> : <IconMic className="w-6 h-6" />}
           </button>
+
+          {holdPhase === 'idle' && (
+            <button
+              type="button"
+              className="voice-kbd-btn"
+              onClick={openTextAssistant}
+              aria-label="כתיבת פקודה ל-AI במקלדת"
+              title="דברו עם ה-AI בטקסט"
+            >
+              <IconKeyboard className="w-4 h-4" />
+            </button>
+          )}
         </div>
       )}
 
-      {/* 2. Post-Recording Result Sheet (Only opens after recording finishes) */}
+      {/* 2. AI Assistant Sheet (Voice result + direct text input) */}
       {sheetOpen && (
-        <Sheet title="תוצאת העוזר הקולי" onClose={closeSheet}>
+        <Sheet title="העוזר החכם" onClose={closeSheet}>
           <div className="voice-sheet-wrap">
+            <form
+              className="voice-text-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleTextSubmit(textInput);
+              }}
+            >
+              <input
+                ref={textInputRef}
+                type="text"
+                className="voice-text-input"
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                placeholder="כתבו מה להוסיף, או מתכון ל-X סועדים..."
+                enterKeyHint="send"
+                disabled={holdPhase === 'thinking'}
+                aria-label="פקודה בטקסט לעוזר החכם"
+              />
+              <button
+                type="button"
+                className="voice-text-mic"
+                onClick={() => void startHandsFreeOnDock()}
+                disabled={holdPhase === 'thinking'}
+                aria-label="הקלטה קולית"
+                title="מעבר לדיבור"
+              >
+                <IconMic className="w-4 h-4" />
+              </button>
+              <button
+                type="submit"
+                className="voice-text-send"
+                disabled={!textInput.trim() || holdPhase === 'thinking'}
+                aria-label="שלח"
+              >
+                <IconSend className="w-4 h-4" />
+              </button>
+            </form>
+
+            {holdPhase === 'thinking' && (
+              <div className="voice-inline-thinking" role="status">
+                <IconSparkles className="w-4 h-4 text-emerald-600 animate-spin" />
+                <span>{thinkingLabel}</span>
+              </div>
+            )}
+
+            {!outcome && !pendingPlan && holdPhase !== 'thinking' && (
+              <div className="voice-suggest-wrap">
+                <span className="voice-out-label">דוגמאות מהירות</span>
+                <div className="voice-suggest-chips">
+                  {[
+                    'תוסיף 2 חלב ולחם פרוס',
+                    'מרק ירקות ל-8 סועדים',
+                    'תוריד בצל מהרשימה',
+                  ].map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      className="voice-suggest-chip"
+                      onClick={() => handleTextSubmit(sample)}
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {outcome?.error ? (
               <div className="voice-bubble is-error">{outcome.error}</div>
             ) : (
@@ -954,6 +1087,27 @@ export function VoiceAssistant({
                               {c}
                             </span>
                           ))}
+                        </div>
+                      )}
+                      {outcome.repeatPromptItems && outcome.repeatPromptItems.length > 0 && (
+                        <div className="onetime-repeat-prompt">
+                          <span>
+                            קנית את <strong>{outcome.repeatPromptItems[0].name}</strong> כבר בעבר — לשמור בקטלוג הקבוע?
+                          </span>
+                          <button
+                            type="button"
+                            className="onetime-repeat-btn"
+                            onClick={() => {
+                              const itemsToSave = outcome.repeatPromptItems || [];
+                              for (const it of itemsToSave) {
+                                void actions.updateItem({ ...it, isOneTime: false });
+                              }
+                              setOutcome((prev) => (prev ? { ...prev, repeatPromptItems: undefined } : prev));
+                              onToast('נשמר בקטלוג הקבוע');
+                            }}
+                          >
+                            שמור בקטלוג
+                          </button>
                         </div>
                       )}
                       {outcome.undo && (
