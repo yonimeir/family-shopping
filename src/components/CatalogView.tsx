@@ -49,7 +49,16 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const sections = useMemo(
     () =>
       cats
-        .map((c) => ({ cat: c, groups: groupBySub(visible.filter((i) => i.categoryId === c.id)) }))
+        .map((c) => {
+          const catItems = visible
+            .filter((i) => i.categoryId === c.id)
+            .map((i) =>
+              c.id === 'dairy_eggs' && i.subCategory === 'מעדנים ומצוננים'
+                ? { ...i, subCategory: 'חלב וביצים' }
+                : i
+            );
+          return { cat: c, groups: groupBySub(catItems) };
+        })
         .filter((s) => s.groups.length > 0),
     [cats, visible]
   );

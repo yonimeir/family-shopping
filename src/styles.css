@@ -1869,8 +1869,8 @@ html.is-mode-transitioning .topbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px;
-  min-height: 52px;
+  padding: 8px 10px;
+  min-height: 46px;
   border-radius: 12px;
   border: 1px solid var(--border-hairline);
   text-align: start;
@@ -1887,8 +1887,8 @@ html.is-mode-transitioning .topbar {
   transform: scale(0.97);
 }
 .cat-pick.compact .cat-pick-btn { justify-content: center; padding: 6px; min-height: 46px; }
-.cat-pick-icon { font-size: 24px; }
-.cat-pick-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.cat-pick-icon { font-size: 20px; flex-shrink: 0; }
+.cat-pick-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .switch-row { display: flex; align-items: center; gap: 10px; margin-block-start: 16px; font-weight: 600; min-height: 44px; }
 .switch-row input { width: 22px; height: 22px; accent-color: var(--brand-emerald); }
 .dialog-text { font-size: 16px; line-height: 1.6; margin-block: 8px; }

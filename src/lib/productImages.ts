@@ -76,7 +76,7 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "גבינה בולגרית / חמד / צפתית": "./products/pencil/item_070.webp",
   "גבינת חלומי": "./products/pencil/item_071.webp",
   "גבינה מגורדת (מוצרלה / צהובה / מיקס)": "./products/pencil/item_072.webp",
-  "גבינת מוצרלה פרוסות": "./products/pencil/item_073.webp",
+  "גבינת מוצרלה פרוסות": "./products/pencil/item_073.webp?v=2",
   "אשל / גיל": "./products/pencil/item_074.webp",
   "יוגורט פרי / קראנצ' (מולר / דנונה)": "./products/pencil/item_075.webp",
   "מעדני שוקולד (הגולן / YOLO)": "./products/pencil/item_076.webp",
@@ -93,7 +93,7 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "עוף שלם": "./products/pencil/item_087.webp",
   "אסאדו / חזה בקר": "./products/pencil/item_088.webp",
   "פילה אמנון (מושט) קפוא": "./products/pencil/item_089.webp",
-  "שמן קנולה": "./products/pencil/item_090.webp",
+  "שמן קנולה": "./products/pencil/item_090.webp?v=2",
   "שמן זית כתית מעולה": "./products/pencil/item_091.webp",
   "קטשופ לחיץ": "./products/pencil/item_092.webp",
   "טחינה גולמית": "./products/pencil/item_093.webp",
@@ -102,7 +102,7 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "סילאן טבעי לחיץ": "./products/pencil/item_096.webp",
   "חמאת בוטנים טבעית": "./products/pencil/item_097.webp",
   "ממרח שוקולד / אגוזי לוז / ריבת חלב": "./products/pencil/item_098.webp",
-  "חומץ 5%": "./products/pencil/item_099.webp",
+  "חומץ 5%": "./products/pencil/item_099.webp?v=2",
   "שימורי תירס (רגיל / לייט)": "./products/pencil/item_100.webp",
   "תירס גמדי בשימורים": "./products/pencil/item_101.webp",
   "מלפפונים חמוצים במלח": "./products/pencil/item_102.webp",
@@ -120,8 +120,8 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "עדשים ירוקות": "./products/pencil/item_114.webp",
   "קוסקוס דק": "./products/pencil/item_115.webp",
   "בורגול / גרישה": "./products/pencil/item_116.webp",
-  "שקדי מרק": "./products/pencil/item_117.webp",
-  "פירורי לחם (מוזהבים / פנקו)": "./products/pencil/item_118.webp",
+  "שקדי מרק": "./products/pencil/item_117.webp?v=2",
+  "פירורי לחם (מוזהבים / פנקו)": "./products/pencil/item_118.webp?v=2",
   "פתיתים (אורז / חישוקים / כוכבים)": "./products/pencil/item_119.webp",
   "אטריות דקות למרק": "./products/pencil/item_120.webp",
   "אטריות אורז / נודלס מוקפץ": "./products/pencil/item_121.webp",
@@ -200,7 +200,7 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "פתילים צפים": "./products/pencil/item_194.webp",
   "נר תמיד / נר נשמה": "./products/pencil/item_195.webp",
   "גפרורים": "./products/pencil/item_196.webp",
-  "אבקת / ג'ל כביסה": "./products/pencil/item_197.webp",
+  "אבקת / ג'ל כביסה": "./products/pencil/item_197.webp?v=2",
   "מרכך כביסה (4 ליטר)": "./products/pencil/item_198.webp",
   "תרסיס מסיר כתמים (אוקסיג'ן)": "./products/pencil/item_199.webp",
   "מבשם כביסה": "./products/pencil/item_200.webp",
@@ -232,7 +232,8 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "שניצל תירס / נקניקיות מן הצומח": "./products/pencil/item_226.webp",
   "אצבעות דג / טבעות בצל": "./products/pencil/item_227.webp",
   "שערות קדאיף": "./products/pencil/item_228.webp",
-  "שלוקים / איגלו קרח": "./products/pencil/item_229.webp"
+  "שלוקים / איגלו קרח": "./products/pencil/item_229.webp",
+  "מינוט סטייק": "./products/pencil/item_230.webp"
 };
 export const CATEGORY_EMOJIS: Record<string, string> = {
   veg_fruit: '🥦',
@@ -253,11 +254,11 @@ export const CATEGORY_FALLBACKS: Record<string, string> = {
   bakery: './products/pencil/item_055.webp',
   dairy_eggs: './products/pencil/item_058.webp',
   meat_fish: './products/pencil/item_079.webp',
-  pantry_cooking: './products/pencil/item_090.webp',
+  pantry_cooking: './products/pencil/item_090.webp?v=2',
   baking_spices: './products/pencil/item_130.webp',
   snacks_drinks: './products/pencil/item_156.webp',
   paper_disposable: './products/pencil/item_175.webp',
-  cleaning_laundry: './products/pencil/item_197.webp',
+  cleaning_laundry: './products/pencil/item_197.webp?v=2',
   baby_pharm: './products/pencil/item_211.webp',
   frozen: './products/pencil/item_217.webp',
 };
@@ -326,6 +327,123 @@ export function getItemEmoji(itemName: string, categoryId: string): string {
   return CATEGORY_EMOJIS[categoryId] || '🛒';
 }
 
+const PACKSHOT_ALIASES: Record<string, string> = {
+  'מינוט סטייק בקר': 'מינוט סטייק',
+  'סטייק מינוט': 'מינוט סטייק',
+  'גבינה צהובה': 'גבינה צהובה פרוסה 28%',
+  'צהובה פרוסה': 'גבינה צהובה פרוסה 28%',
+  'מוצרלה פרוסה': 'גבינת מוצרלה פרוסות',
+  'גבינת מוצרלה': 'גבינת מוצרלה פרוסות',
+  'חלב': 'חלב 3%',
+  'חלב 1%': 'חלב 3%',
+  'חלב טרי': 'חלב 3%',
+  "קוטג'": "קוטג' 9%",
+  'קוטג': "קוטג' 9%",
+  "קוטג' 5%": "קוטג' 9%",
+  'קוטג 5%': "קוטג' 9%",
+  'גבינה לבנה': 'גבינה לבנה 5%',
+  'גבינה לבנה 9%': 'גבינה לבנה 5%',
+  'שמנת חמוצה': 'שמנת חמוצה 15%',
+  'שמנת מתוקה': 'שמנת מתוקה להקצפה (32% / 38%)',
+  'שמנת להקצפה': 'שמנת מתוקה להקצפה (32% / 38%)',
+  'חמאה': 'חמאה 200 גרם',
+  'יוגורט': 'מארז יוגורט ביו / פרוביוטי (שמינייה)',
+  'יוגורט ביו': 'מארז יוגורט ביו / פרוביוטי (שמינייה)',
+  'יוגורט פרי': "יוגורט פרי / קראנצ' (מולר / דנונה)",
+  'מולר': "יוגורט פרי / קראנצ' (מולר / דנונה)",
+  'דנונה': "יוגורט פרי / קראנצ' (מולר / דנונה)",
+  'מעדן שוקולד': 'מעדני שוקולד (הגולן / YOLO)',
+  'מעדני שוקולד': 'מעדני שוקולד (הגולן / YOLO)',
+  'מילקי': 'מעדני שוקולד (הגולן / YOLO)',
+  'שמן זית': 'שמן זית כתית מעולה',
+  'שמן': 'שמן קנולה',
+  'חומץ': 'חומץ 5%',
+  'פירורי לחם': 'פירורי לחם (מוזהבים / פנקו)',
+  'פנקו': 'פירורי לחם (מוזהבים / פנקו)',
+  'אבקת כביסה': "אבקת / ג'ל כביסה",
+  "ג'ל כביסה": "אבקת / ג'ל כביסה",
+  'כביסה': "אבקת / ג'ל כביסה",
+  'לחם': 'לחם פרוס (אחיד / מלא)',
+  'לחם פרוס': 'לחם פרוס (אחיד / מלא)',
+  'לחם מלא': 'לחם פרוס (אחיד / מלא)',
+  'לחם אחיד': 'לחם פרוס (אחיד / מלא)',
+  'לחמניות': 'לחמניות (מארז 10)',
+  'לחמנייה': 'לחמניות (מארז 10)',
+  'פיתות': 'פיתות (מארז 10)',
+  'פיתה': 'פיתות (מארז 10)',
+  'מלפפונים': 'מלפפון',
+  'עגבניות': 'עגבנייה',
+  'תפוחי אדמה': 'תפוח אדמה לבן',
+  'תפוח אדמה': 'תפוח אדמה לבן',
+  'גזר': 'גזר ארוז',
+  'גזרים': 'גזר ארוז',
+  'בצל': 'בצל יבש',
+  'בצלים': 'בצל יבש',
+  'שום': 'שום (מארז רביעייה)',
+  'בננה': 'בננות',
+  'תפוח': 'תפוח עץ אדום (חרמון / סטרקינג)',
+  'תפוחים': 'תפוח עץ אדום (חרמון / סטרקינג)',
+  'תפוח עץ': 'תפוח עץ אדום (חרמון / סטרקינג)',
+  'תפוז': 'תפוזים',
+  'לימונים': 'לימון',
+  'ביצה': 'ביצים',
+  'שניצל': 'חזה עוף',
+  'שניצל עוף': 'חזה עוף',
+  'בשר טחון': 'בקר / עגל טחון',
+  'טונה': 'טונה בשמן (מארז רביעייה)',
+  'חומוס': 'חומוס גרגרים בשימורים',
+  'טחינה': 'טחינה גולמית',
+  'קטשופ': 'קטשופ לחיץ',
+  'פסטה': 'פסטה (פוזילי / פנה / צדפים / קרניים)',
+  'אורז': 'אורז פרסי',
+  'קמח': 'קמח לבן מנופה',
+  'קמח לבן': 'קמח לבן מנופה',
+  'סוכר': 'סוכר לבן (1 ק"ג)',
+  'מלח': 'מלח שולחן (1 ק"ג)',
+  'נייר טואלט': 'נייר טואלט (מארז 30-48 גלילים)',
+  'חיתולים': 'חיתולים (טיטולים / האגיס)',
+  'טיטולים': 'חיתולים (טיטולים / האגיס)',
+  'מגבונים': 'מגבונים לחים (מארז רביעייה)',
+};
+
+function normalizePackshotName(raw: string): string {
+  return raw
+    .replace(/\s*\([^)]*\)/g, ' ')
+    .replace(/(?:^|\s)\d+(?:\.\d+)?\s*(?:%|אחוז|גרם|ג['׳]?|ק["״']?ג|ליטר|ל['׳]?|מ["״']?ל|יח['׳]?|יחידות)(?=\s|$)/g, ' ')
+    .replace(/\d+(?:\.\d+)?%/g, ' ')
+    .replace(/['׳"״]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+let normalizedPackshotMap: Map<string, string> | null = null;
+
+function getNormalizedPackshotMap(): Map<string, string> {
+  if (normalizedPackshotMap) return normalizedPackshotMap;
+  const map = new Map<string, string>();
+  const register = (key: string, url: string) => {
+    const norm = normalizePackshotName(key);
+    if (norm.length >= 2 && !map.has(norm)) {
+      map.set(norm, url);
+    }
+  };
+  for (const [alias, canonical] of Object.entries(PACKSHOT_ALIASES)) {
+    const url = RAMI_LEVY_PACKSHOTS[canonical];
+    if (url) register(alias, url);
+  }
+  for (const [name, url] of Object.entries(RAMI_LEVY_PACKSHOTS)) {
+    register(name, url);
+    const noParens = name.replace(/\s*\([^)]*\)/g, '');
+    if (noParens.includes('/')) {
+      for (const part of noParens.split('/')) {
+        if (normalizePackshotName(part).length >= 3) register(part, url);
+      }
+    }
+  }
+  normalizedPackshotMap = map;
+  return map;
+}
+
 export function getProductPackshot(itemName: string, _categoryId?: string): string | null {
   if (RAMI_LEVY_PACKSHOTS[itemName]) {
     return RAMI_LEVY_PACKSHOTS[itemName];
@@ -333,6 +451,25 @@ export function getProductPackshot(itemName: string, _categoryId?: string): stri
   const clean = itemName.replace(/\s*\([^)]*\)/g, '').replace(/\s*\/\s*.*/g, '').trim();
   if (RAMI_LEVY_PACKSHOTS[clean]) {
     return RAMI_LEVY_PACKSHOTS[clean];
+  }
+  const norm = normalizePackshotName(itemName);
+  if (!norm) return null;
+  const map = getNormalizedPackshotMap();
+  const direct = map.get(norm);
+  if (direct) return direct;
+  if (norm.includes('/')) {
+    for (const part of norm.split('/')) {
+      const pNorm = normalizePackshotName(part);
+      if (pNorm.length >= 3 && map.has(pNorm)) return map.get(pNorm)!;
+    }
+  }
+  // Safe Hebrew singular/plural fallback for >= 3 char stems
+  const stem = norm.replace(/(?:יים|ים|ות)$/u, '').trim();
+  if (stem.length >= 3 && stem !== norm) {
+    if (map.has(stem)) return map.get(stem)!;
+    for (const suffix of ['ים', 'ות', 'ה']) {
+      if (map.has(stem + suffix)) return map.get(stem + suffix)!;
+    }
   }
   // Return null so unmatched and newly added items show their clean emoji instead of an unrelated image!
   return null;

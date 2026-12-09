@@ -201,16 +201,18 @@ export function EditItemSheet({
       </label>
       <div className="field">
         <span>מחלקה</span>
-        <div className="cat-pick compact">
+        <div className="cat-pick">
           {sortedCategories(state.categories).map((c) => (
             <button
               type="button"
               key={c.id}
+              aria-pressed={draft.categoryId === c.id}
               className={`cat-pick-btn ${draft.categoryId === c.id ? 'cat-pick-on' : ''}`}
               onClick={() => set('categoryId', c.id)}
               title={c.name}
             >
               <span className="cat-pick-icon">{c.icon}</span>
+              <span className="cat-pick-name">{c.name}</span>
             </button>
           ))}
         </div>

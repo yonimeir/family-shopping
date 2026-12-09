@@ -435,7 +435,7 @@
     "id": "item_073",
     "name": "גבינת מוצרלה פרוסות",
     "categoryId": "dairy_eggs",
-    "subject": "Neat overlapping round snowy-white soft mozzarella slices arranged cleanly on a plain ceramic dish"
+    "subject": "Thin overlapping rectangular/square flat sandwich slices of smooth pale creamy-ivory/soft-yellow semi-hard sliced mozzarella cheese neatly fanned beside an open shallow clear plastic deli tray, Polychromos colored-pencil style on pure white paper, zero text or logos."
   },
   {
     "id": "item_074",
@@ -537,7 +537,7 @@
     "id": "item_090",
     "name": "שמן קנולה",
     "categoryId": "pantry_cooking",
-    "subject": "Tall clear bottle filled with golden-yellow canola oil, blank cream label bearing a tiny minimalist yellow rapeseed flower"
+    "subject": "Standard 1-liter clear ribbed PET plastic cooking oil bottle filled with bright golden-yellow canola oil, classic horizontal molded plastic grip ridges around the waist, bright yellow plastic cap, blank cream wraparound label with a tiny minimal yellow canola blossom silhouette, zero text or logos."
   },
   {
     "id": "item_091",
@@ -591,7 +591,7 @@
     "id": "item_099",
     "name": "חומץ 5%",
     "categoryId": "pantry_cooking",
-    "subject": "Clear tall plastic bottle of crystal-clear white vinegar with crisp sky-blue cap and blank white label"
+    "subject": "Classic tall slim Israeli 5% vinegar bottle made of distinctive bright sunny yellow translucent plastic, matching white ribbed plastic cap, blank plain white wraparound label band, zero text or logos."
   },
   {
     "id": "item_100",
@@ -699,13 +699,13 @@
     "id": "item_117",
     "name": "שקדי מרק",
     "categoryId": "pantry_cooking",
-    "subject": "Small simple cream ceramic bowl filled with tiny crispy golden square pillow-shaped soup croutons (shkedei marak)"
+    "subject": "Simple shallow cream ceramic bowl brimming with many very tiny miniature crispy golden-yellow square soup croutons (5-6mm bite-sized mini-squares), with a small scatter of tiny golden mini-squares beside the bowl, zero text or logos."
   },
   {
     "id": "item_118",
     "name": "פירורי לחם (מוזהבים / פנקו)",
     "categoryId": "pantry_cooking",
-    "subject": "Simple ceramic bowl heaped with crisp golden-orange toasted breadcrumbs beside a plain kraft cylinder"
+    "subject": "Standing unbranded matte warm kraft-tan soft pouch bag of breadcrumbs with a small neat loose mound of crisp golden-orange toasted breadcrumbs resting directly beside the bag on white paper, no bowl or plate, zero text or logos."
   },
   {
     "id": "item_119",
@@ -1179,7 +1179,7 @@
     "id": "item_197",
     "name": "אבקת / ג'ל כביסה",
     "categoryId": "cleaning_laundry",
-    "subject": "Tall ergonomic vibrant cobalt-blue plastic laundry detergent jug with pouring spout cap and blank clean white label"
+    "subject": "Large heavy-duty standing flexible plastic sack of laundry washing powder with cut-out top carry handle, crisp cobalt-blue and white color blocking, blank front panel with tiny water-bubble accents and a small light-blue scoop of white powder beside it, zero text or logos."
   },
   {
     "id": "item_198",
@@ -1372,5 +1372,11 @@
     "name": "שלוקים / איגלו קרח",
     "categoryId": "frozen",
     "subject": "Colorful fan of translucent fruity ice-pop freeze tubes (red, orange, lime, purple) sealed cleanly without any text"
+  },
+  {
+    "id": "item_230",
+    "name": "מינוט סטייק",
+    "categoryId": "meat_fish",
+    "subject": "Paper-thin shaved folded slices of fresh raw crimson-red marbled beef minute steak neatly fanned out on a small folded sheet of plain cream butcher paper, zero text or logos."
   }
 ]
