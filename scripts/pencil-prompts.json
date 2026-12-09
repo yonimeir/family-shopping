@@ -1,0 +1,1376 @@
+[
+  {
+    "id": "item_001",
+    "name": "מלפפון",
+    "categoryId": "veg_fruit",
+    "subject": "Two fresh dark-green textured Persian cucumbers with subtle ridges resting together"
+  },
+  {
+    "id": "item_002",
+    "name": "עגבנייה",
+    "categoryId": "veg_fruit",
+    "subject": "Two ripe glossy red vine tomatoes with fresh green stems and calyxes"
+  },
+  {
+    "id": "item_003",
+    "name": "עגבניות שרי",
+    "categoryId": "veg_fruit",
+    "subject": "Cluster of bright glossy red cherry tomatoes on the vine inside an open clear punnet tray"
+  },
+  {
+    "id": "item_004",
+    "name": "פלפל אדום",
+    "categoryId": "veg_fruit",
+    "subject": "One plump glossy bright red bell pepper with a short fresh green stem"
+  },
+  {
+    "id": "item_005",
+    "name": "פלפל צהוב",
+    "categoryId": "veg_fruit",
+    "subject": "One plump glossy sunny yellow bell pepper with a short fresh green stem"
+  },
+  {
+    "id": "item_006",
+    "name": "פלפל כתום",
+    "categoryId": "veg_fruit",
+    "subject": "One plump glossy vibrant orange bell pepper with a short fresh green stem"
+  },
+  {
+    "id": "item_007",
+    "name": "פלפל חריף",
+    "categoryId": "veg_fruit",
+    "subject": "Three slender glossy bright-green fresh hot chili peppers resting diagonally"
+  },
+  {
+    "id": "item_008",
+    "name": "בצל יבש",
+    "categoryId": "veg_fruit",
+    "subject": "Two golden-brown papery-skinned yellow cooking onions resting together"
+  },
+  {
+    "id": "item_009",
+    "name": "בצל אדום",
+    "categoryId": "veg_fruit",
+    "subject": "Two deep purplish-magenta papery-skinned red onions resting together"
+  },
+  {
+    "id": "item_010",
+    "name": "תפוח אדמה לבן",
+    "categoryId": "veg_fruit",
+    "subject": "Three smooth pale golden-tan white potatoes dusted lightly with earth"
+  },
+  {
+    "id": "item_011",
+    "name": "תפוח אדמה אדום / לאפייה",
+    "categoryId": "veg_fruit",
+    "subject": "Three smooth rosy red-skinned baking potatoes resting neatly together"
+  },
+  {
+    "id": "item_012",
+    "name": "בטטה",
+    "categoryId": "veg_fruit",
+    "subject": "Two tapered warm copper-orange sweet potatoes resting together"
+  },
+  {
+    "id": "item_013",
+    "name": "גזר ארוז",
+    "categoryId": "veg_fruit",
+    "subject": "Neat bunch of four crisp bright-orange washed carrots packed in a plain transparent sleeve"
+  },
+  {
+    "id": "item_014",
+    "name": "קישוא",
+    "categoryId": "veg_fruit",
+    "subject": "Two smooth pale-green cylindrical zucchini squash with short trimmed stems"
+  },
+  {
+    "id": "item_015",
+    "name": "כרוב לבן",
+    "categoryId": "veg_fruit",
+    "subject": "One crisp round pale green-white head of green cabbage with layered outer leaves"
+  },
+  {
+    "id": "item_016",
+    "name": "כרוב אדום",
+    "categoryId": "veg_fruit",
+    "subject": "One compact glossy deep magenta-purple head of red cabbage showing pale leaf veins"
+  },
+  {
+    "id": "item_017",
+    "name": "סלק אדום",
+    "categoryId": "veg_fruit",
+    "subject": "Two deep crimson-magenta round red beetroots with short trimmed leafy stems"
+  },
+  {
+    "id": "item_018",
+    "name": "שום (מארז רביעייה)",
+    "categoryId": "veg_fruit",
+    "subject": "Four whole papery white garlic bulbs packed snugly inside a clean white mesh sleeve"
+  },
+  {
+    "id": "item_019",
+    "name": "אבוקדו",
+    "categoryId": "veg_fruit",
+    "subject": "One dark-green pebbly whole avocado alongside a halved avocado showing its round brown pit and creamy green flesh"
+  },
+  {
+    "id": "item_020",
+    "name": "חציל",
+    "categoryId": "veg_fruit",
+    "subject": "One glossy deep purple-black teardrop eggplant with a fresh green calyx cap"
+  },
+  {
+    "id": "item_021",
+    "name": "דלורית",
+    "categoryId": "veg_fruit",
+    "subject": "One smooth warm buff-beige pear-shaped whole butternut squash"
+  },
+  {
+    "id": "item_022",
+    "name": "קולורבי",
+    "categoryId": "veg_fruit",
+    "subject": "Two pale celadon-green bulbous kohlrabi stems with short trimmed leafy shoots"
+  },
+  {
+    "id": "item_023",
+    "name": "שומר",
+    "categoryId": "veg_fruit",
+    "subject": "Two crisp pale-ivory and light-green ribbed fennel bulbs with feathery green fronds"
+  },
+  {
+    "id": "item_024",
+    "name": "צנונית",
+    "categoryId": "veg_fruit",
+    "subject": "Small bunch of five crisp crimson-red round radishes with vibrant fresh green leaves"
+  },
+  {
+    "id": "item_025",
+    "name": "לוף (כרישה)",
+    "categoryId": "veg_fruit",
+    "subject": "Two tall cylindrical leeks with crisp white stalks transitioning to flat green leaves"
+  },
+  {
+    "id": "item_026",
+    "name": "לוביה",
+    "categoryId": "veg_fruit",
+    "subject": "Loose bundle of slender pale-green yardlong black-eyed pea pods (lubia green beans)"
+  },
+  {
+    "id": "item_027",
+    "name": "תירס מתוק (קלחים)",
+    "categoryId": "veg_fruit",
+    "subject": "Two bright golden-yellow sweet corn cobs partially peeled back from crisp green husks"
+  },
+  {
+    "id": "item_028",
+    "name": "פטריות טריות",
+    "categoryId": "veg_fruit",
+    "subject": "Fresh white button champignon mushrooms clustered in a clean open blue-gray supermarket punnet tray"
+  },
+  {
+    "id": "item_029",
+    "name": "ג'ינג'ר טרי",
+    "categoryId": "veg_fruit",
+    "subject": "One knobby fresh pale-tan ginger root rhizome with a small sliced end revealing juicy pale-yellow flesh"
+  },
+  {
+    "id": "item_030",
+    "name": "נבטי אלפלפא",
+    "categoryId": "veg_fruit",
+    "subject": "Light airy tangle of crisp pale-green and white alfalfa sprouts inside a simple clear round plastic tub"
+  },
+  {
+    "id": "item_031",
+    "name": "כוסברה",
+    "categoryId": "veg_fruit",
+    "subject": "Lush tied bunch of fresh bright-green ruffled cilantro (coriander) stems"
+  },
+  {
+    "id": "item_032",
+    "name": "סלרי עלים",
+    "categoryId": "veg_fruit",
+    "subject": "Tall crisp bunch of pale-green ribbed celery stalks topped with fresh leaves"
+  },
+  {
+    "id": "item_033",
+    "name": "חסה ערבית / לבבות חסה",
+    "categoryId": "veg_fruit",
+    "subject": "Upright head of crisp leafy green romaine lettuce showing pale crunchy central ribs"
+  },
+  {
+    "id": "item_034",
+    "name": "פטרוזיליה",
+    "categoryId": "veg_fruit",
+    "subject": "Tied fresh bunch of vibrant dark-green flat-leaf parsley stems"
+  },
+  {
+    "id": "item_035",
+    "name": "שמיר",
+    "categoryId": "veg_fruit",
+    "subject": "Delicate airy tied bunch of feathery bright-green fresh dill sprigs"
+  },
+  {
+    "id": "item_036",
+    "name": "סלק עלים (מנגולד)",
+    "categoryId": "veg_fruit",
+    "subject": "Lush bunch of glossy dark-green Swiss chard leaves with crisp pale-white stalks"
+  },
+  {
+    "id": "item_037",
+    "name": "בננות",
+    "categoryId": "veg_fruit",
+    "subject": "Curved hand of four ripe sunny yellow bananas with tiny natural brown tips"
+  },
+  {
+    "id": "item_038",
+    "name": "תפוח עץ ירוק (גרנד סמיט)",
+    "categoryId": "veg_fruit",
+    "subject": "Two crisp bright lime-green Granny Smith apples with short brown stems"
+  },
+  {
+    "id": "item_039",
+    "name": "תפוח עץ אדום (חרמון / סטרקינג)",
+    "categoryId": "veg_fruit",
+    "subject": "Two deep glossy crimson Red Delicious apples resting together"
+  },
+  {
+    "id": "item_040",
+    "name": "תפוח עץ פינק ליידי",
+    "categoryId": "veg_fruit",
+    "subject": "Two blushed rosy-pink over creamy-yellow Pink Lady apples with one green leaf"
+  },
+  {
+    "id": "item_041",
+    "name": "תפוח עץ מוזהב / יונתן / אנה",
+    "categoryId": "veg_fruit",
+    "subject": "Two crisp golden-yellow apples with a subtle warm peach blush"
+  },
+  {
+    "id": "item_042",
+    "name": "לימון",
+    "categoryId": "veg_fruit",
+    "subject": "Two bright sunny yellow textured oval lemons with one fresh green leaf"
+  },
+  {
+    "id": "item_043",
+    "name": "תפוזים",
+    "categoryId": "veg_fruit",
+    "subject": "Two vibrant orange dimpled navel oranges resting together"
+  },
+  {
+    "id": "item_044",
+    "name": "קלמנטינה",
+    "categoryId": "veg_fruit",
+    "subject": "Three small bright tangerine-orange clementines, one topped with two small green leaves"
+  },
+  {
+    "id": "item_045",
+    "name": "פומלה / פומלית",
+    "categoryId": "veg_fruit",
+    "subject": "One large round-pear pale yellow-green pomelo citrus fruit"
+  },
+  {
+    "id": "item_046",
+    "name": "אשכולית אדומה",
+    "categoryId": "veg_fruit",
+    "subject": "One round golden-pink blushed grapefruit next to a juicy ruby-red halved slice"
+  },
+  {
+    "id": "item_047",
+    "name": "אגס",
+    "categoryId": "veg_fruit",
+    "subject": "Two smooth golden-green Bartlett pears with slim curved brown stems"
+  },
+  {
+    "id": "item_048",
+    "name": "אפרסמון",
+    "categoryId": "veg_fruit",
+    "subject": "Two glossy bright orange-vermilion flat-bottomed persimmons with dark green star calyxes"
+  },
+  {
+    "id": "item_049",
+    "name": "רימון",
+    "categoryId": "veg_fruit",
+    "subject": "One deep ruby-red crowned pomegranate beside an open wedge revealing glistening crimson seeds"
+  },
+  {
+    "id": "item_050",
+    "name": "נקטרינה / אפרסק",
+    "categoryId": "veg_fruit",
+    "subject": "Two warm sunset-red and golden blushed ripe peaches/nectarines"
+  },
+  {
+    "id": "item_051",
+    "name": "מנגו",
+    "categoryId": "veg_fruit",
+    "subject": "Two plump tropical crimson-green-amber blushed mangoes"
+  },
+  {
+    "id": "item_052",
+    "name": "אבטיח",
+    "categoryId": "veg_fruit",
+    "subject": "One large striped dark-and-light-green watermelon beside a crisp triangular red seeded slice"
+  },
+  {
+    "id": "item_053",
+    "name": "חבוש",
+    "categoryId": "veg_fruit",
+    "subject": "Two fuzzy golden-yellow pear-shaped quince fruits resting with one small green leaf"
+  },
+  {
+    "id": "item_054",
+    "name": "תמר מג'הול",
+    "categoryId": "veg_fruit",
+    "subject": "Five plump glossy dark-mahogany wrinkled Medjool dates beside a plain open kraft tray box"
+  },
+  {
+    "id": "item_055",
+    "name": "לחמניות (מארז 10)",
+    "categoryId": "bakery",
+    "subject": "Soft golden-brown sesame-topped bakery rolls packed neatly inside a clear unbranded sleeve"
+  },
+  {
+    "id": "item_056",
+    "name": "פיתות (מארז 10)",
+    "categoryId": "bakery",
+    "subject": "Neat stack of round pale golden-cream pita breads partially inside an open clear sleeve"
+  },
+  {
+    "id": "item_057",
+    "name": "לחם פרוס (אחיד / מלא)",
+    "categoryId": "bakery",
+    "subject": "Classic warm golden-crust rectangular sliced sandwich bread loaf with two tilted front slices"
+  },
+  {
+    "id": "item_058",
+    "name": "חמאה 200 גרם",
+    "categoryId": "dairy_eggs",
+    "subject": "Neat rectangular block of rich pale-yellow butter resting half-unwrapped on crisp white parchment paper"
+  },
+  {
+    "id": "item_059",
+    "name": "קוטג' 9%",
+    "categoryId": "dairy_eggs",
+    "subject": "Open plain unbranded white dairy tub filled with creamy white cottage cheese curds and a silver spoon"
+  },
+  {
+    "id": "item_060",
+    "name": "גבינה לבנה 5%",
+    "categoryId": "dairy_eggs",
+    "subject": "Open plain unbranded white dairy tub filled with velvety smooth pure-white spreadable white cheese (gvina levana) and a small spoon"
+  },
+  {
+    "id": "item_061",
+    "name": "שמנת חמוצה 15%",
+    "categoryId": "dairy_eggs",
+    "subject": "Open plain white sour cream tub showing thick glossy cream-white sour cream inside with a small spoon"
+  },
+  {
+    "id": "item_062",
+    "name": "שמנת חמוצה 27%",
+    "categoryId": "dairy_eggs",
+    "subject": "Traditional ivory-white dairy tub of extra-thick rich 27% sour cream showing a dense creamy swirl and small silver spoon"
+  },
+  {
+    "id": "item_063",
+    "name": "מארז יוגורט ביו / פרוביוטי (שמינייה)",
+    "categoryId": "dairy_eggs",
+    "subject": "Neat 4x2 multi-pack cluster of clean white-and-sage-green unbranded bio yogurt cups"
+  },
+  {
+    "id": "item_064",
+    "name": "גבינה צהובה פרוסה 28%",
+    "categoryId": "dairy_eggs",
+    "subject": "Neat overlapping slices of smooth pale golden-yellow semi-hard yellow cheese beside an open clear unbranded tray"
+  },
+  {
+    "id": "item_065",
+    "name": "שמנת מתוקה להקצפה (32% / 38%)",
+    "categoryId": "dairy_eggs",
+    "subject": "Small classic gable-top whipping cream carton in warm ivory-cream and gold band with tiny minimalist swirl icon only"
+  },
+  {
+    "id": "item_066",
+    "name": "חלב 3%",
+    "categoryId": "dairy_eggs",
+    "subject": "Classic gable-top 1-liter milk carton in clean matte cream-white and sky-blue panels with a single tiny blue droplet icon"
+  },
+  {
+    "id": "item_067",
+    "name": "ביצים",
+    "categoryId": "dairy_eggs",
+    "subject": "Open matte pale-gray molded pulp egg carton holding twelve clean light-brown and cream eggs"
+  },
+  {
+    "id": "item_068",
+    "name": "גבינת שמנת טבעי (נפוליאון / יעקבס)",
+    "categoryId": "dairy_eggs",
+    "subject": "Open oval unbranded white spread tub filled with smooth whipped pure-white cream cheese and a small butter knife"
+  },
+  {
+    "id": "item_069",
+    "name": "גבינת שמנת שום שמיר",
+    "categoryId": "dairy_eggs",
+    "subject": "Open oval unbranded white tub filled with creamy white cream cheese speckled with green chopped dill and garlic flecks"
+  },
+  {
+    "id": "item_070",
+    "name": "גבינה בולגרית / חמד / צפתית",
+    "categoryId": "dairy_eggs",
+    "subject": "Crisp rectangular snowy-white block of brined feta / Bulgarian cheese with slight crumbly edges on a plain small plate"
+  },
+  {
+    "id": "item_071",
+    "name": "גבינת חלומי",
+    "categoryId": "dairy_eggs",
+    "subject": "Thick pale-ivory rectangular block of halloumi cheese beside two golden grill-seared slices on a simple plate"
+  },
+  {
+    "id": "item_072",
+    "name": "גבינה מגורדת (מוצרלה / צהובה / מיקס)",
+    "categoryId": "dairy_eggs",
+    "subject": "Small mound of feathery shredded pale-yellow and white cheese spilling neatly in front of an open unbranded clear pouch"
+  },
+  {
+    "id": "item_073",
+    "name": "גבינת מוצרלה פרוסות",
+    "categoryId": "dairy_eggs",
+    "subject": "Neat overlapping round snowy-white soft mozzarella slices arranged cleanly on a plain ceramic dish"
+  },
+  {
+    "id": "item_074",
+    "name": "אשל / גיל",
+    "categoryId": "dairy_eggs",
+    "subject": "Small plain white traditional cultured dairy cup with crisp foil lid and clean blue-gray stripe, unbranded"
+  },
+  {
+    "id": "item_075",
+    "name": "יוגורט פרי / קראנצ' (מולר / דנונה)",
+    "categoryId": "dairy_eggs",
+    "subject": "Open plain rounded yogurt cup with creamy white yogurt on one side and strawberry puree / crunchy granola clusters in side tray"
+  },
+  {
+    "id": "item_076",
+    "name": "מעדני שוקולד (הגולן / YOLO)",
+    "categoryId": "dairy_eggs",
+    "subject": "Open small round glossy dark-chocolate pudding cup topped with a smooth swirl of white whipped cream and spoon"
+  },
+  {
+    "id": "item_077",
+    "name": "רביולי מצונן (גבינות / בטטה)",
+    "categoryId": "dairy_eggs",
+    "subject": "Neat cluster of six plump pillow-shaped fresh pasta ravioli with crimped scalloped edges"
+  },
+  {
+    "id": "item_078",
+    "name": "טופו",
+    "categoryId": "dairy_eggs",
+    "subject": "Two firm ivory-white square blocks of pressed tofu sitting neatly on a shallow plain dish"
+  },
+  {
+    "id": "item_079",
+    "name": "כרעיים עוף",
+    "categoryId": "meat_fish",
+    "subject": "Two fresh raw pale-pink chicken leg quarters neatly arranged cleanly"
+  },
+  {
+    "id": "item_080",
+    "name": "חזה עוף",
+    "categoryId": "meat_fish",
+    "subject": "Two clean trimmed raw pale-pink boneless chicken breast fillets side by side"
+  },
+  {
+    "id": "item_081",
+    "name": "כנפיים עוף",
+    "categoryId": "meat_fish",
+    "subject": "Four fresh raw trimmed pale chicken wings arranged neatly together"
+  },
+  {
+    "id": "item_082",
+    "name": "נקניקיות עוף",
+    "categoryId": "meat_fish",
+    "subject": "Neat row of smooth pale golden-tan chicken sausages beside a clear unbranded vacuum pack"
+  },
+  {
+    "id": "item_083",
+    "name": "בקר / עגל טחון",
+    "categoryId": "meat_fish",
+    "subject": "Fresh neatly shaped mound of rich red raw ground beef strands on plain white parchment"
+  },
+  {
+    "id": "item_084",
+    "name": "הודו טחון",
+    "categoryId": "meat_fish",
+    "subject": "Fresh neatly shaped mound of pale rosy-pink raw ground turkey strands"
+  },
+  {
+    "id": "item_085",
+    "name": "פרגיות עוף",
+    "categoryId": "meat_fish",
+    "subject": "Three fresh raw boneless skinless rosy chicken thighs laid flat neatly"
+  },
+  {
+    "id": "item_086",
+    "name": "ירכיים עוף",
+    "categoryId": "meat_fish",
+    "subject": "Three fresh raw bone-in pale chicken thighs arranged cleanly together"
+  },
+  {
+    "id": "item_087",
+    "name": "עוף שלם",
+    "categoryId": "meat_fish",
+    "subject": "One clean plucked fresh raw whole chicken neatly trussed"
+  },
+  {
+    "id": "item_088",
+    "name": "אסאדו / חזה בקר",
+    "categoryId": "meat_fish",
+    "subject": "Thick well-marbled cut of rich red bone-in beef short ribs (asado) with creamy fat layers"
+  },
+  {
+    "id": "item_089",
+    "name": "פילה אמנון (מושט) קפוא",
+    "categoryId": "meat_fish",
+    "subject": "Two silvery-pink frozen tilapia fish fillets with subtle frost sheen"
+  },
+  {
+    "id": "item_090",
+    "name": "שמן קנולה",
+    "categoryId": "pantry_cooking",
+    "subject": "Tall clear bottle filled with golden-yellow canola oil, blank cream label bearing a tiny minimalist yellow rapeseed flower"
+  },
+  {
+    "id": "item_091",
+    "name": "שמן זית כתית מעולה",
+    "categoryId": "pantry_cooking",
+    "subject": "Tall dark-emerald glass bottle of olive oil with kraft label bearing only a minimalist olive twig"
+  },
+  {
+    "id": "item_092",
+    "name": "קטשופ לחיץ",
+    "categoryId": "pantry_cooking",
+    "subject": "Classic bright-red glossy squeeze bottle of ketchup with clean flip cap and minimalist red tomato silhouette on blank label"
+  },
+  {
+    "id": "item_093",
+    "name": "טחינה גולמית",
+    "categoryId": "pantry_cooking",
+    "subject": "Clear cylindrical glass jar filled with creamy warm-beige raw sesame tahini paste beside a wooden spoon"
+  },
+  {
+    "id": "item_094",
+    "name": "דבש",
+    "categoryId": "pantry_cooking",
+    "subject": "Clear glass jar filled with glowing golden amber honey beside a small wooden honey dipper"
+  },
+  {
+    "id": "item_095",
+    "name": "רוטב צ'ילי מתוק",
+    "categoryId": "pantry_cooking",
+    "subject": "Slender clear glass bottle filled with glossy vibrant orange-red sweet chili sauce flecked with tiny red chili seeds"
+  },
+  {
+    "id": "item_096",
+    "name": "סילאן טבעי לחיץ",
+    "categoryId": "pantry_cooking",
+    "subject": "Amber-brown squeeze bottle filled with dark rich date syrup (silan) and blank cream label showing one tiny date fruit"
+  },
+  {
+    "id": "item_097",
+    "name": "חמאת בוטנים טבעית",
+    "categoryId": "pantry_cooking",
+    "subject": "Clear wide jar filled with smooth warm caramel-tan peanut butter alongside two whole roasted peanuts"
+  },
+  {
+    "id": "item_098",
+    "name": "ממרח שוקולד / אגוזי לוז / ריבת חלב",
+    "categoryId": "pantry_cooking",
+    "subject": "Clear glass jar filled with velvety dark chocolate-hazelnut spread beside two roasted brown hazelnuts"
+  },
+  {
+    "id": "item_099",
+    "name": "חומץ 5%",
+    "categoryId": "pantry_cooking",
+    "subject": "Clear tall plastic bottle of crystal-clear white vinegar with crisp sky-blue cap and blank white label"
+  },
+  {
+    "id": "item_100",
+    "name": "שימורי תירס (רגיל / לייט)",
+    "categoryId": "pantry_cooking",
+    "subject": "Open ribbed silver tin can overflowing with bright golden sweet corn kernels"
+  },
+  {
+    "id": "item_101",
+    "name": "תירס גמדי בשימורים",
+    "categoryId": "pantry_cooking",
+    "subject": "Open tall clear glass jar packed neatly upright with tiny pale-yellow baby corn cobs"
+  },
+  {
+    "id": "item_102",
+    "name": "מלפפונים חמוצים במלח",
+    "categoryId": "pantry_cooking",
+    "subject": "Open clear glass jar filled with crisp bumpy green brined pickled cucumbers"
+  },
+  {
+    "id": "item_103",
+    "name": "זיתים ירוקים (ללא גלעין / טבעות)",
+    "categoryId": "pantry_cooking",
+    "subject": "Open clear glass jar filled with pitted olive-green olives alongside a few sliced green olive rings"
+  },
+  {
+    "id": "item_104",
+    "name": "טונה בשמן (מארז רביעייה)",
+    "categoryId": "pantry_cooking",
+    "subject": "Neat stack of three silver flat tuna cans, top can slightly opened showing tender flaky tuna in oil"
+  },
+  {
+    "id": "item_105",
+    "name": "עגבניות חתוכות דק / מרוסקות (שלישייה)",
+    "categoryId": "pantry_cooking",
+    "subject": "Cluster of three ribbed classic unbranded tomato tins with red band, one open revealing rich crushed red tomatoes"
+  },
+  {
+    "id": "item_106",
+    "name": "רסק עגבניות מרוכז",
+    "categoryId": "pantry_cooking",
+    "subject": "Two compact small tubs/tins of thick deep-crimson concentrated tomato paste beside a spoonful"
+  },
+  {
+    "id": "item_107",
+    "name": "חומוס גרגרים בשימורים",
+    "categoryId": "pantry_cooking",
+    "subject": "Open silver tin can filled cleanly with plump creamy-beige cooked chickpeas"
+  },
+  {
+    "id": "item_108",
+    "name": "רסק תפוחי עץ / מחית פירות",
+    "categoryId": "pantry_cooking",
+    "subject": "Open small clear glass jar filled with smooth warm golden-tan applesauce beside a crisp apple wedge"
+  },
+  {
+    "id": "item_109",
+    "name": "אורז פרסי",
+    "categoryId": "pantry_cooking",
+    "subject": "Open simple kraft-and-clear pouch showing long slender snowy-white Persian rice grains spilling neatly"
+  },
+  {
+    "id": "item_110",
+    "name": "אורז בסמטי / יסמין / עגול",
+    "categoryId": "pantry_cooking",
+    "subject": "Simple burlap-and-clear pantry bag open at top with long fragrant ivory basmati rice grains and wooden scoop"
+  },
+  {
+    "id": "item_111",
+    "name": "פסטה ספגטי",
+    "categoryId": "pantry_cooking",
+    "subject": "Bundle of long straight golden dry spaghetti pasta poking neatly out of a pale-blue unbranded sleeve"
+  },
+  {
+    "id": "item_112",
+    "name": "פסטה (פוזילי / פנה / צדפים / קרניים)",
+    "categoryId": "pantry_cooking",
+    "subject": "Small neat pile of dry golden spiral fusilli and angled penne pasta in front of an open cream pouch"
+  },
+  {
+    "id": "item_113",
+    "name": "עדשים אדומות",
+    "categoryId": "pantry_cooking",
+    "subject": "Small bright mound of salmon-coral split red lentils spilling from a clean open clear pantry bag"
+  },
+  {
+    "id": "item_114",
+    "name": "עדשים ירוקות",
+    "categoryId": "pantry_cooking",
+    "subject": "Small earthy mound of olive-brown green lentils beside an open clear pantry bag"
+  },
+  {
+    "id": "item_115",
+    "name": "קוסקוס דק",
+    "categoryId": "pantry_cooking",
+    "subject": "Simple small cream ceramic bowl filled with fluffy golden fine semolina couscous grains"
+  },
+  {
+    "id": "item_116",
+    "name": "בורגול / גרישה",
+    "categoryId": "pantry_cooking",
+    "subject": "Small cream ceramic bowl filled with nutty golden-amber cracked bulgur wheat grains"
+  },
+  {
+    "id": "item_117",
+    "name": "שקדי מרק",
+    "categoryId": "pantry_cooking",
+    "subject": "Small simple cream ceramic bowl filled with tiny crispy golden square pillow-shaped soup croutons (shkedei marak)"
+  },
+  {
+    "id": "item_118",
+    "name": "פירורי לחם (מוזהבים / פנקו)",
+    "categoryId": "pantry_cooking",
+    "subject": "Simple ceramic bowl heaped with crisp golden-orange toasted breadcrumbs beside a plain kraft cylinder"
+  },
+  {
+    "id": "item_119",
+    "name": "פתיתים (אורז / חישוקים / כוכבים)",
+    "categoryId": "pantry_cooking",
+    "subject": "Neat pile of tiny round toasted pearl Israeli couscous (ptitim) in front of an open unbranded cream pouch"
+  },
+  {
+    "id": "item_120",
+    "name": "אטריות דקות למרק",
+    "categoryId": "pantry_cooking",
+    "subject": "Light nest of short delicate golden vermicelli soup noodles inside an open clear cellophane pouch"
+  },
+  {
+    "id": "item_121",
+    "name": "אטריות אורז / נודלס מוקפץ",
+    "categoryId": "pantry_cooking",
+    "subject": "Coiled dry ivory-white rice noodle nests arranged neatly beside a folded kraft tie"
+  },
+  {
+    "id": "item_122",
+    "name": "שיבולת שועל (דקה / עבה)",
+    "categoryId": "pantry_cooking",
+    "subject": "Open cylindrical matte paper oat canister beside a small pile of flat flaky rolled oats"
+  },
+  {
+    "id": "item_123",
+    "name": "סולת חיטה",
+    "categoryId": "pantry_cooking",
+    "subject": "Small ceramic scoop overflowing cleanly with fine pale-yellow wheat semolina granules"
+  },
+  {
+    "id": "item_124",
+    "name": "אפונה יבשה",
+    "categoryId": "pantry_cooking",
+    "subject": "Open clear pantry bag spilling bright matte sage-green dried split peas gently"
+  },
+  {
+    "id": "item_125",
+    "name": "חומוס יבש",
+    "categoryId": "pantry_cooking",
+    "subject": "Open clear pantry bag spilling smooth round pale-ochre dried raw chickpeas"
+  },
+  {
+    "id": "item_126",
+    "name": "כוסמת / קינואה",
+    "categoryId": "pantry_cooking",
+    "subject": "Small divided ceramic bowl showing tiny ivory quinoa seeds alongside toasted brown triangular buckwheat groats"
+  },
+  {
+    "id": "item_127",
+    "name": "גרגירי פופקורן",
+    "categoryId": "pantry_cooking",
+    "subject": "Small clear pantry jar filled with shiny warm amber popping corn kernels and a few loose kernels"
+  },
+  {
+    "id": "item_128",
+    "name": "קרוטונים",
+    "categoryId": "pantry_cooking",
+    "subject": "Small simple bowl filled with crunchy golden herb-speckled toasted cube salad croutons"
+  },
+  {
+    "id": "item_129",
+    "name": "מנה חמה / נודלס מהיר",
+    "categoryId": "pantry_cooking",
+    "subject": "Tall plain unbranded cream instant noodle cup with foil lid peeled slightly showing curly dried noodles inside"
+  },
+  {
+    "id": "item_130",
+    "name": "קמח לבן מנופה",
+    "categoryId": "baking_spices",
+    "subject": "Classic folded paper flour bag with soft blue trim (tiny minimalist wheat stalk only, no text) and pile of fine white flour"
+  },
+  {
+    "id": "item_131",
+    "name": "קמח חיטה מלאה 80% מנופה",
+    "categoryId": "baking_spices",
+    "subject": "Rustic tan paper 80% whole-wheat flour sack with earthy brown trim (minimalist wheat stalk only) and speckled tan flour"
+  },
+  {
+    "id": "item_132",
+    "name": "קמח כוסמין מלא",
+    "categoryId": "baking_spices",
+    "subject": "Warm sage-trimmed rustic paper spelt flour bag (minimalist wheat stalk only) beside a scoop of nutty spelt flour"
+  },
+  {
+    "id": "item_133",
+    "name": "סוכר לבן (1 ק\"ג)",
+    "categoryId": "baking_spices",
+    "subject": "Crisp white-and-blue unbranded paper 1kg sugar bag beside a silver spoon heaped with sparkling white sugar crystals"
+  },
+  {
+    "id": "item_134",
+    "name": "שוקולד מריר 80%",
+    "categoryId": "baking_spices",
+    "subject": "Rich dark espresso-brown matte chocolate bar half-unwrapped from silver foil showing neat square pieces"
+  },
+  {
+    "id": "item_135",
+    "name": "שוקולד מריר לאפייה (מארז / 400 גרם)",
+    "categoryId": "baking_spices",
+    "subject": "Stack of three foil-wrapped dark baking chocolate bars tied neatly, top bar unwrapped showing glossy dark squares"
+  },
+  {
+    "id": "item_136",
+    "name": "מלח שולחן (1 ק\"ג)",
+    "categoryId": "baking_spices",
+    "subject": "Simple crisp white-and-teal salt shaker canister beside a neat pyramid pinch of snowy table salt crystals"
+  },
+  {
+    "id": "item_137",
+    "name": "אבקת אפייה",
+    "categoryId": "baking_spices",
+    "subject": "Three small neat pastel-blue unbranded rectangular baking paper sachets fanned gently beside a half-teaspoon of white baking powder"
+  },
+  {
+    "id": "item_138",
+    "name": "סודה לשתייה",
+    "categoryId": "baking_spices",
+    "subject": "Compact warm orange-tan unbranded cardboard baking soda box open slightly with a small teaspoon of white powder"
+  },
+  {
+    "id": "item_139",
+    "name": "סוכר וניל",
+    "categoryId": "baking_spices",
+    "subject": "Three neat warm-cream and pastel-yellow unbranded sachets fanned beside a dark whole vanilla bean pod"
+  },
+  {
+    "id": "item_140",
+    "name": "תמצית וניל",
+    "categoryId": "baking_spices",
+    "subject": "Small dark-amber dropper glass bottle of vanilla extract resting next to a dark vanilla bean pod"
+  },
+  {
+    "id": "item_141",
+    "name": "אבקת סוכר",
+    "categoryId": "baking_spices",
+    "subject": "Neat soft pastel-pink bag beside a fluffy powdery mound of snowy icing sugar"
+  },
+  {
+    "id": "item_142",
+    "name": "אבקת קקאו",
+    "categoryId": "baking_spices",
+    "subject": "Round matte cocoa-brown metal tin with lid off showing rich dark cocoa powder and tiny wooden scoop"
+  },
+  {
+    "id": "item_143",
+    "name": "פודינג אינסטנט וניל",
+    "categoryId": "baking_spices",
+    "subject": "Unbranded pale-yellow pudding pouch beside a small glass dish of smooth creamy vanilla pudding"
+  },
+  {
+    "id": "item_144",
+    "name": "קוקוס טחון",
+    "categoryId": "baking_spices",
+    "subject": "Small wooden bowl overflowing with snowy shredded desiccated coconut flakes"
+  },
+  {
+    "id": "item_145",
+    "name": "אגוזי מלך טחונים",
+    "categoryId": "baking_spices",
+    "subject": "Small shallow ceramic dish filled with finely ground walnut meal beside two whole walnut halves"
+  },
+  {
+    "id": "item_146",
+    "name": "צימוקים",
+    "categoryId": "baking_spices",
+    "subject": "Open small clear pouch spilling dark glossy amber-mahogany dried raisins"
+  },
+  {
+    "id": "item_147",
+    "name": "ערמונים קלופים בוואקום",
+    "categoryId": "baking_spices",
+    "subject": "Warm gold-toned sealed pouch beside three glossy roasted peeled golden-brown chestnuts"
+  },
+  {
+    "id": "item_148",
+    "name": "שומשום",
+    "categoryId": "baking_spices",
+    "subject": "Small ceramic pinch dish overflowing with tiny creamy ivory sesame seeds"
+  },
+  {
+    "id": "item_149",
+    "name": "פפריקה מתוקה",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar beside a bright brick-red neat mound of sweet paprika powder"
+  },
+  {
+    "id": "item_150",
+    "name": "כמון טחון",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar beside a warm earthy golden-brown mound of ground cumin"
+  },
+  {
+    "id": "item_151",
+    "name": "כורכום",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar beside a vivid saffron-yellow mound of turmeric powder"
+  },
+  {
+    "id": "item_152",
+    "name": "שום גבישי",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar filled with pale-cream granulated garlic and a tiny pinch pile"
+  },
+  {
+    "id": "item_153",
+    "name": "פלפל שחור גרוס",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar filled with coarse cracked dark charcoal black peppercorn grains"
+  },
+  {
+    "id": "item_154",
+    "name": "זעתר",
+    "categoryId": "baking_spices",
+    "subject": "Small ceramic pinch bowl heaped with fragrant sage-green dried zaatar herb blend and sesame seeds"
+  },
+  {
+    "id": "item_155",
+    "name": "חוויג' למרק",
+    "categoryId": "baking_spices",
+    "subject": "Small clear glass spice jar filled with warm golden-mustard Yemeni hawaij soup spice blend"
+  },
+  {
+    "id": "item_156",
+    "name": "קורנפלקס (אלופים / קלוגס)",
+    "categoryId": "snacks_drinks",
+    "subject": "Tall sunny-yellow unbranded cardboard cereal box (tiny minimalist sunburst only) beside a ceramic bowl of crisp golden cornflakes"
+  },
+  {
+    "id": "item_157",
+    "name": "פריכיות אורז מלא",
+    "categoryId": "snacks_drinks",
+    "subject": "Clear cylindrical sleeve packed with crisp round puffy popped brown-rice cakes, two leaning cleanly in front"
+  },
+  {
+    "id": "item_158",
+    "name": "פתית שוודי",
+    "categoryId": "snacks_drinks",
+    "subject": "Crisp rectangular stack of thin pale-tan Swedish rye crispbreads beside an unbranded tan carton"
+  },
+  {
+    "id": "item_159",
+    "name": "דקדקים / כעכים (שומשום / קצח / מלח)",
+    "categoryId": "snacks_drinks",
+    "subject": "Cluster of crunchy golden-baked sesame-seeded mini ring crackers beside a simple cream bag"
+  },
+  {
+    "id": "item_160",
+    "name": "קרקרים (זהב / מלח / בצל)",
+    "categoryId": "snacks_drinks",
+    "subject": "Neat stack of golden flaky square and round salted crackers beside an unbranded cream sleeve"
+  },
+  {
+    "id": "item_161",
+    "name": "דגני בוקר מתוקים (צ'יריוס / קראנץ' / כריות)",
+    "categoryId": "snacks_drinks",
+    "subject": "Round breakfast bowl filled with crunchy chocolate-filled cereal pillows and golden toasted O-rings"
+  },
+  {
+    "id": "item_162",
+    "name": "גרנולה / חטיפי גרנולה (נייטשר ואלי)",
+    "categoryId": "snacks_drinks",
+    "subject": "Two crunchy golden honey-oat granola bars beside an unbranded green-and-cream wrapper"
+  },
+  {
+    "id": "item_163",
+    "name": "דוריטוס (מארז חמוץ חריף / גריל)",
+    "categoryId": "snacks_drinks",
+    "subject": "Crisp orange-dusted triangular corn tortilla chips arranged in front of an unbranded terracotta-red snack pouch"
+  },
+  {
+    "id": "item_164",
+    "name": "בייגלה (שמיניות / מקלות)",
+    "categoryId": "snacks_drinks",
+    "subject": "Shiny salted mahogany-brown baked pretzel figure-eights and crunchy sticks spilling from a plain sky-blue snack pouch"
+  },
+  {
+    "id": "item_165",
+    "name": "תפוצ'יפס (מארז / פופס אפוי)",
+    "categoryId": "snacks_drinks",
+    "subject": "Thin wavy golden potato crisps arranged cleanly in front of an unbranded sunny-yellow snack pouch"
+  },
+  {
+    "id": "item_166",
+    "name": "במבה (מארז)",
+    "categoryId": "snacks_drinks",
+    "subject": "Small cluster of curved porous golden peanut butter corn puffs arranged in front of a plain cream snack pouch"
+  },
+  {
+    "id": "item_167",
+    "name": "ביסלי (ברביקיו / פיצה)",
+    "categoryId": "snacks_drinks",
+    "subject": "Small pile of crisp ridged barbecue-seasoned twisted wheat snacks in front of a plain warm-amber snack pouch"
+  },
+  {
+    "id": "item_168",
+    "name": "צ'יטוס / תן צ'אפ / עבאדי / דגדג",
+    "categoryId": "snacks_drinks",
+    "subject": "Crunchy miniature golden baked fish crackers and puffy cheese-corn curls in front of a clean pastel snack bag"
+  },
+  {
+    "id": "item_169",
+    "name": "ופלים / אובלטים",
+    "categoryId": "snacks_drinks",
+    "subject": "Neatly fanned stack of crisp multi-layered vanilla and chocolate cream wafer biscuits"
+  },
+  {
+    "id": "item_170",
+    "name": "מיקס חטיפי שוקולד",
+    "categoryId": "snacks_drinks",
+    "subject": "Small neat cluster of colorful glossy unbranded miniature chocolate snack bars"
+  },
+  {
+    "id": "item_171",
+    "name": "קפה נמס (טייסטרס צ'ויס)",
+    "categoryId": "snacks_drinks",
+    "subject": "Tall clear faceted glass coffee jar filled with rich brown freeze-dried instant coffee granules and gold lid, blank label"
+  },
+  {
+    "id": "item_172",
+    "name": "שוקולית",
+    "categoryId": "snacks_drinks",
+    "subject": "Rounded sunny-yellow unbranded cocoa drink canister with brown lid beside a spoon overflowing with chocolate drink powder"
+  },
+  {
+    "id": "item_173",
+    "name": "תירוש ענבים",
+    "categoryId": "snacks_drinks",
+    "subject": "Tall elegant clear glass bottle filled with deep jewel-purple sweet grape juice (tirosh) with blank cream label showing grapes"
+  },
+  {
+    "id": "item_174",
+    "name": "תרכיז תפוחים טבעי / שתייה קלה",
+    "categoryId": "snacks_drinks",
+    "subject": "Clean clear bottle of glowing amber natural apple juice / beverage with blank label bearing a single crisp green apple icon"
+  },
+  {
+    "id": "item_175",
+    "name": "נייר טואלט (מארז 30-48 גלילים)",
+    "categoryId": "paper_disposable",
+    "subject": "Neatly stacked plump soft white toilet paper rolls inside a clean sky-blue transparent multipack wrap"
+  },
+  {
+    "id": "item_176",
+    "name": "מגבות נייר למטבח",
+    "categoryId": "paper_disposable",
+    "subject": "Pair of tall crisp white quilted paper towel rolls standing upright together"
+  },
+  {
+    "id": "item_177",
+    "name": "נייר אפייה",
+    "categoryId": "paper_disposable",
+    "subject": "Compact warm kraft-and-cream rectangular dispenser box with a roll of pale-tan parchment baking paper partially unrolled"
+  },
+  {
+    "id": "item_178",
+    "name": "שקיות אוכל (מארז שלישייה)",
+    "categoryId": "paper_disposable",
+    "subject": "Three neat rolls of translucent sky-blue plastic sandwich bags bundled cleanly side by side"
+  },
+  {
+    "id": "item_179",
+    "name": "שקיות זיפר",
+    "categoryId": "paper_disposable",
+    "subject": "Simple pastel-mint unbranded dispenser box with two crisp clear resealable zip-lock storage bags resting cleanly in front"
+  },
+  {
+    "id": "item_180",
+    "name": "שקיות גופייה",
+    "categoryId": "paper_disposable",
+    "subject": "Compact neat bundled roll of crisp translucent white t-shirt handle carrier bags"
+  },
+  {
+    "id": "item_181",
+    "name": "ניילון נצמד",
+    "categoryId": "paper_disposable",
+    "subject": "Slim pale-blue dispenser box holding a glossy clear roll of plastic cling wrap partially pulled out"
+  },
+  {
+    "id": "item_182",
+    "name": "רדיד אלומיניום (נייר כסף)",
+    "categoryId": "paper_disposable",
+    "subject": "Sleek metallic-gray dispenser box holding a gleaming silver roll of aluminum foil partially unrolled"
+  },
+  {
+    "id": "item_183",
+    "name": "שקיות אשפה (75×90 / עם ידיות)",
+    "categoryId": "paper_disposable",
+    "subject": "Matte neat roll of dark charcoal heavy-duty drawstring trash bags tied cleanly with a paper band"
+  },
+  {
+    "id": "item_184",
+    "name": "צלחות חד-פעמיות גדולות",
+    "categoryId": "paper_disposable",
+    "subject": "Crisp snowy-white neat stack of large round glossy disposable dinner plates wrapped cleanly in clear sleeve"
+  },
+  {
+    "id": "item_185",
+    "name": "צלחות חד-פעמיות בינוניות",
+    "categoryId": "paper_disposable",
+    "subject": "Neat crisp stack of medium snowy-white round disposable dessert plates"
+  },
+  {
+    "id": "item_186",
+    "name": "מרקיות חד-פעמיות",
+    "categoryId": "paper_disposable",
+    "subject": "Clean stack of glossy white deep disposable soup bowls"
+  },
+  {
+    "id": "item_187",
+    "name": "כוסות חד-פעמיות לשתייה קרה",
+    "categoryId": "paper_disposable",
+    "subject": "Tall neat sleeve stack of crystal-clear cold-drink disposable plastic cups"
+  },
+  {
+    "id": "item_188",
+    "name": "כוסות נייר לשתייה חמה",
+    "categoryId": "paper_disposable",
+    "subject": "Neat crisp stack of warm-kraft rippled disposable paper hot coffee cups"
+  },
+  {
+    "id": "item_189",
+    "name": "סכו\"ם חד-פעמי (מזלגות / כפות / סכינים / כפיות)",
+    "categoryId": "paper_disposable",
+    "subject": "Clean white disposable plastic fork, spoon, and knife arranged neatly together"
+  },
+  {
+    "id": "item_190",
+    "name": "תבניות אלומיניום חד-פעמיות / אינגליש קייק",
+    "categoryId": "paper_disposable",
+    "subject": "Nested stack of three shiny ribbed disposable rectangular aluminum baking loaf pans"
+  },
+  {
+    "id": "item_191",
+    "name": "מפיות שולחן",
+    "categoryId": "paper_disposable",
+    "subject": "Crisp neat square stack of folded snowy-white soft paper table napkins"
+  },
+  {
+    "id": "item_192",
+    "name": "מפות שולחן חד-פעמיות",
+    "categoryId": "paper_disposable",
+    "subject": "Compact neatly folded roll of snowy-white embossed disposable tablecloth"
+  },
+  {
+    "id": "item_193",
+    "name": "שמן זית למאור",
+    "categoryId": "paper_disposable",
+    "subject": "Tall clear bottle filled with clear golden lamp olive oil with tiny golden flame icon on blank label"
+  },
+  {
+    "id": "item_194",
+    "name": "פתילים צפים",
+    "categoryId": "paper_disposable",
+    "subject": "Small clear round box filled with tiny cork floats and crisp white cotton floating candle wicks"
+  },
+  {
+    "id": "item_195",
+    "name": "נר תמיד / נר נשמה",
+    "categoryId": "paper_disposable",
+    "subject": "Two tall crystal-clear glass memorial candles filled with pure white wax and simple small flame emblem"
+  },
+  {
+    "id": "item_196",
+    "name": "גפרורים",
+    "categoryId": "paper_disposable",
+    "subject": "Three small neat wooden matchboxes stacked slightly staggered with one drawer partly open showing red-tipped matches"
+  },
+  {
+    "id": "item_197",
+    "name": "אבקת / ג'ל כביסה",
+    "categoryId": "cleaning_laundry",
+    "subject": "Tall ergonomic vibrant cobalt-blue plastic laundry detergent jug with pouring spout cap and blank clean white label"
+  },
+  {
+    "id": "item_198",
+    "name": "מרכך כביסה (4 ליטר)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Large 4-liter pastel lavender-blue plastic fabric softener jug with handle and blank white label showing one tiny flower"
+  },
+  {
+    "id": "item_199",
+    "name": "תרסיס מסיר כתמים (אוקסיג'ן)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Crisp magenta-pink stain-remover trigger spray bottle with white nozzle and blank bubbly icon label"
+  },
+  {
+    "id": "item_200",
+    "name": "מבשם כביסה",
+    "categoryId": "cleaning_laundry",
+    "subject": "Tall slender pastel aqua-and-white fine-mist fabric refresher spray bottle with trigger nozzle"
+  },
+  {
+    "id": "item_201",
+    "name": "טבליות למדיח כלים",
+    "categoryId": "cleaning_laundry",
+    "subject": "Open matte charcoal-blue plastic tub revealing crisp colorful multi-chamber dishwasher detergent tablets inside"
+  },
+  {
+    "id": "item_202",
+    "name": "נוזל הברקה למדיח",
+    "categoryId": "cleaning_laundry",
+    "subject": "Slender clear azure-blue angled-neck dishwasher rinse-aid bottle with blank glistening glass icon"
+  },
+  {
+    "id": "item_203",
+    "name": "נוזל כלים",
+    "categoryId": "cleaning_laundry",
+    "subject": "Translucent emerald-green dish soap squeeze bottle with small bubbles inside and clean white flip cap"
+  },
+  {
+    "id": "item_204",
+    "name": "כריות ניקוי (נקי לשבת)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Neat pack of four two-tone yellow-and-green scrubbing kitchen dish sponges stacked cleanly"
+  },
+  {
+    "id": "item_205",
+    "name": "ברזלית (צמר פלדה)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Coiled pack of three gleaming silver stainless-steel wool scouring pads"
+  },
+  {
+    "id": "item_206",
+    "name": "נוזל לניקוי רצפות",
+    "categoryId": "cleaning_laundry",
+    "subject": "Tall clean teal-green 2-liter floor cleaner bottle with side handle and blank sparkling tile emblem"
+  },
+  {
+    "id": "item_207",
+    "name": "תרסיס ניקוי כללי / אנטי-קאלק / סיליט",
+    "categoryId": "cleaning_laundry",
+    "subject": "Sleek crisp white-and-cobalt bathroom multipurpose trigger spray bottle with clean nozzle"
+  },
+  {
+    "id": "item_208",
+    "name": "אקונומיקה (נוזל / תרסיס)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Tall sturdy milky-white heavy plastic bleach bottle with bright lemon-yellow safety cap and blank label"
+  },
+  {
+    "id": "item_209",
+    "name": "מטליות לחות לניקוי כללי",
+    "categoryId": "cleaning_laundry",
+    "subject": "Rectangular soft pastel mint-white flip-top pack of wet household cleaning wipes"
+  },
+  {
+    "id": "item_210",
+    "name": "כפפות חד-פעמיות (ניטריל / לטקס)",
+    "categoryId": "cleaning_laundry",
+    "subject": "Clean light-blue rectangular dispenser box with two crisp sky-blue disposable nitrile gloves peeking from top slot"
+  },
+  {
+    "id": "item_211",
+    "name": "חיתולים (טיטולים / האגיס)",
+    "categoryId": "baby_pharm",
+    "subject": "Two neatly stacked soft white quilted baby diapers with sky-blue fastening tabs"
+  },
+  {
+    "id": "item_212",
+    "name": "מגבונים לחים (מארז רביעייה)",
+    "categoryId": "baby_pharm",
+    "subject": "Four neatly stacked pastel aqua-and-white unbranded baby wet wipes packs with crisp white flip lids"
+  },
+  {
+    "id": "item_213",
+    "name": "שמפו / אל-דמע לילדים ותינוקות",
+    "categoryId": "baby_pharm",
+    "subject": "Rounded golden-amber gentle baby shampoo bottle with clean white flip cap and blank teardrop label"
+  },
+  {
+    "id": "item_214",
+    "name": "שמפו ומרכך למבוגרים",
+    "categoryId": "baby_pharm",
+    "subject": "Pair of sleek matching matte sage-green and ivory pump shampoo and conditioner bottles"
+  },
+  {
+    "id": "item_215",
+    "name": "תחליב רחצה / אל-סבון",
+    "categoryId": "baby_pharm",
+    "subject": "Rounded translucent pearl-white moisturizing body wash pump bottle with soft seafoam pastel label"
+  },
+  {
+    "id": "item_216",
+    "name": "מברשות שיניים",
+    "categoryId": "baby_pharm",
+    "subject": "Two sleek minimalist toothbrushes with sage-green and sky-blue bristles resting neatly side by side"
+  },
+  {
+    "id": "item_217",
+    "name": "שעועית ירוקה קפואה (שלמה / עדינה)",
+    "categoryId": "frozen",
+    "subject": "Open matte forest-green freezer pouch with crisp frosted whole tender green beans spilling gently out"
+  },
+  {
+    "id": "item_218",
+    "name": "גרעיני תירס קפואים",
+    "categoryId": "frozen",
+    "subject": "Open matte sunny-yellow-accented freezer pouch with bright frosted golden sweet corn kernels spilling out"
+  },
+  {
+    "id": "item_219",
+    "name": "אפונת גינה קפואה (או אפונה וגזר)",
+    "categoryId": "frozen",
+    "subject": "Small frosted bowl beside an open matte freezer pouch showing vibrant frosted green peas and tiny diced carrots"
+  },
+  {
+    "id": "item_220",
+    "name": "פרחי ברוקולי קפואים",
+    "categoryId": "frozen",
+    "subject": "Neat cluster of frosted deep-green broccoli florets in front of a crisp matte freezer pouch"
+  },
+  {
+    "id": "item_221",
+    "name": "פרחי כרובית קפואים",
+    "categoryId": "frozen",
+    "subject": "Neat cluster of frosted creamy-white cauliflower florets in front of a crisp matte freezer pouch"
+  },
+  {
+    "id": "item_222",
+    "name": "אדממה (פולי סויה מוקפאים)",
+    "categoryId": "frozen",
+    "subject": "Vibrant frosted emerald-green edamame pods arranged neatly beside three glossy shelled edamame beans"
+  },
+  {
+    "id": "item_223",
+    "name": "גזר גמדי קפוא",
+    "categoryId": "frozen",
+    "subject": "Crisp frosted plump bright-orange miniature baby carrots spilling beside an open matte freezer pouch"
+  },
+  {
+    "id": "item_224",
+    "name": "צ'יפס קפוא",
+    "categoryId": "frozen",
+    "subject": "Crisp mound of pale golden frosted French fry potato sticks in front of a simple cream freezer pouch"
+  },
+  {
+    "id": "item_225",
+    "name": "מלאווח",
+    "categoryId": "frozen",
+    "subject": "Neat stack of round laminated ivory raw malawach pastry sheets separated by translucent parchment paper"
+  },
+  {
+    "id": "item_226",
+    "name": "שניצל תירס / נקניקיות מן הצומח",
+    "categoryId": "frozen",
+    "subject": "Two crispy golden breadcrumb-coated baked corn schnitzels, one sliced neatly revealing yellow corn inside"
+  },
+  {
+    "id": "item_227",
+    "name": "אצבעות דג / טבעות בצל",
+    "categoryId": "frozen",
+    "subject": "Small neat pile of crispy golden breaded fish fingers alongside two golden fried onion rings"
+  },
+  {
+    "id": "item_228",
+    "name": "שערות קדאיף",
+    "categoryId": "frozen",
+    "subject": "Light airy nest of silky pale-ivory shredded kataifi pastry threads on parchment paper"
+  },
+  {
+    "id": "item_229",
+    "name": "שלוקים / איגלו קרח",
+    "categoryId": "frozen",
+    "subject": "Colorful fan of translucent fruity ice-pop freeze tubes (red, orange, lime, purple) sealed cleanly without any text"
+  }
+]
