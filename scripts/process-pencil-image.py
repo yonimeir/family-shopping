@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageStat
@@ -136,11 +137,23 @@ def slice_grid(cols: int, rows: int, src_path: str, ids_csv: str, out_dir: str) 
             print(f"SLICE_OK {item_id} ({kb} KB, ink={ink}%)")
 
 
+def load_slug_map() -> dict[str, str]:
+    manifest_path = Path(__file__).with_name("pencil-prompts.json")
+    if not manifest_path.exists():
+        return {}
+    try:
+        items = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return {it["id"]: it["slug"] for it in items if it.get("id") and it.get("slug")}
+    except Exception:
+        return {}
+
+
 def make_contact_sheet(start: int, end: int, out_path: str, src_dir: str) -> None:
     cols = 6
     tile = 200
     label_h = 26
     pad = 8
+    slug_map = load_slug_map()
     ids = [f"item_{i:03d}" for i in range(start, end + 1)]
     rows = (len(ids) + cols - 1) // cols
     sheet = Image.new(
@@ -156,14 +169,17 @@ def make_contact_sheet(start: int, end: int, out_path: str, src_dir: str) -> Non
         c = idx % cols
         x = pad + c * (tile + pad)
         y = pad + r * (tile + label_h + pad)
-        p = Path(src_dir) / f"{item_id}.webp"
+        slug = slug_map.get(item_id, item_id)
+        p = Path(src_dir) / f"{slug}.webp"
+        if not p.exists():
+            p = Path(src_dir) / f"{item_id}.webp"
         if p.exists():
             im = Image.open(p).convert("RGB").resize((tile, tile), Image.Resampling.LANCZOS)
             sheet.paste(im, (x, y))
             draw.rectangle([x, y, x + tile - 1, y + tile - 1], outline=(220, 215, 205))
         else:
             draw.rectangle([x, y, x + tile - 1, y + tile - 1], fill=(255, 230, 230), outline=(200, 80, 80))
-        draw.text((x + 6, y + tile + 4), item_id, fill=(40, 40, 40), font=font)
+        draw.text((x + 6, y + tile + 4), slug, fill=(40, 40, 40), font=font)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     sheet.save(out_path, "JPEG", quality=88)
