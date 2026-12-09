@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>איך אפליקציה חושבת — קורס לוגיקה וארכיטקטורה דרך ״אין כלום בבית״</title>
+  <meta name="description" content="קורס אינטראקטיבי מעשי להבנת הלוגיקה, הארכיטקטורה ומאחורי הקלעים של עולם התוכנה וה-AI, דרך פירוק מלא של האפליקציה שבנינו יחד: אין כלום בבית." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Floating Header -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-start">
+        <button type="button" id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="פתיחת תפריט פרקים" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h10" />
+          </svg>
+        </button>
+        <a href="#overview" class="brand-link" id="brandHomeLink">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
+              <line x1="5" y1="10" x2="19" y2="10" />
+              <line x1="8.5" y1="6" x2="8.5" y2="7.5" />
+              <line x1="8.5" y1="13" x2="8.5" y2="16" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-title">איך אפליקציה חושבת</span>
+            <span class="brand-sub">קורס ארכיטקטורה ולוגיקה · אין כלום בבית</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="topbar-search">
+        <svg class="search-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          id="globalSearchInput"
+          placeholder="חיפוש מושג או נושא (למשל: Cache, סנכרון, API, אבטחה)..."
+          aria-label="חיפוש בקורס ובמילון המושגים"
+          autocomplete="off"
+        />
+        <button type="button" id="clearSearchBtn" class="search-clear-btn" hidden aria-label="ניקוי חיפוש">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar-end">
+        <div class="progress-pill tabular-nums" id="topProgressPill" title="התקדמות בקורס">
+          <span class="progress-pill-dot" aria-hidden="true"></span>
+          <span id="topProgressText">0 / 8 פרקים</span>
+        </div>
+        <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="החלפת מצב תצוגה בהיר או כהה" title="מצב כהה / בהיר">
+          <svg id="themeIconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-bar-track" aria-hidden="true">
+      <div class="reading-bar-fill" id="readingBarFill"></div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Overlay -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+
+  <!-- Main Layout Shell -->
+  <div class="layout-shell">
+    <aside id="sidebarNav" class="sidebar" aria-label="תוכן העניינים">
+      <div class="sidebar-header mobile-only">
+        <span class="sidebar-mobile-title">תוכנית הקורס</span>
+        <button type="button" id="closeDrawerBtn" class="icon-btn" aria-label="סגירת תפריט">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <nav id="syllabusList" class="syllabus-nav"></nav>
+    </aside>
+
+    <main id="mainContent" class="main-canvas" tabindex="-1">
+      <!-- Dynamic View Rendered by app.js -->
+    </main>
+  </div>
+
+  <script defer src="./curriculum-part1.js"></script>
+  <script defer src="./curriculum-part2.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>
