@@ -70,6 +70,8 @@ import {
   VOICE_LOGS_EVENT,
   type VoiceLogEntry,
 } from '../lib/voiceLog';
+import { getItemEmoji, getProductPackshot } from '../lib/productImages';
+import { useIsGeneratingImage } from '../lib/pencilGenerator';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
 
@@ -78,12 +80,14 @@ export function AddItemSheet({
   initialName,
   categories,
   familyId,
+  canGenerateImage,
   onSave,
   onClose,
 }: {
   initialName: string;
   categories: Category[];
   familyId: string | null;
+  canGenerateImage?: boolean;
   onSave: (name: string, categoryId: string, unit: string, qty: number, isOneTime: boolean) => void;
   onClose: () => void;
 }) {
@@ -126,7 +130,9 @@ export function AddItemSheet({
           <span className="onetime-toggle-title">שמור בקטלוג הקבוע</span>
           <span className="onetime-toggle-sub">
             {saveToCatalog
-              ? 'יישאר בקטלוג הבית גם לקניות הבאות'
+              ? canGenerateImage
+                ? 'יישאר בקטלוג הבית גם לקניות הבאות · ייווצר איור אוטומטית'
+                : 'יישאר בקטלוג הבית גם לקניות הבאות'
               : 'מוצר חד-פעמי — יימחק אוטומטית בסיום הקנייה'}
           </span>
         </div>
@@ -175,23 +181,35 @@ export function AddItemSheet({
 export function EditItemSheet({
   item,
   state,
+  canGenerateImage,
+  onRegenerateImage,
   onSave,
   onDelete,
   onClose,
 }: {
   item: CatalogItem;
   state: AppState;
+  canGenerateImage?: boolean;
+  onRegenerateImage?: (draft: CatalogItem) => Promise<{ ok: boolean; error?: string }>;
   onSave: (item: CatalogItem) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<CatalogItem>(item);
   const [confirmDel, setConfirmDel] = useState(false);
+  const isGenerating = useIsGeneratingImage(item.id);
+
+  useEffect(() => {
+    setDraft((d) => (d.id === item.id ? { ...d, customImage: item.customImage } : d));
+  }, [item.id, item.customImage]);
+
   const set = <K extends keyof CatalogItem>(k: K, v: CatalogItem[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const subs = [
     ...new Set(Object.values(state.catalog).filter((i) => i.categoryId === draft.categoryId).map((i) => i.subCategory)),
   ];
   const units = UNITS.includes(draft.defaultUnit) ? UNITS : [...UNITS, draft.defaultUnit];
+  const previewSrc = draft.customImage || getProductPackshot(draft.name, draft.categoryId);
+  const previewEmoji = getItemEmoji(draft.name, draft.categoryId);
 
   return (
     <Sheet title="עריכת מוצר" onClose={onClose}>
@@ -261,6 +279,55 @@ export function EditItemSheet({
           />
           <span>שמור בקטלוג הקבוע (ללא מחיקה בסיום הקנייה)</span>
         </label>
+      )}
+
+      {onRegenerateImage && (
+        <div className="edit-art-box">
+          <div className="edit-art-row">
+            <div className="edit-art-thumb">
+              {previewSrc ? (
+                <img src={previewSrc} alt={draft.name} />
+              ) : (
+                <span className="edit-art-emoji" aria-hidden="true">
+                  {previewEmoji}
+                </span>
+              )}
+            </div>
+            <div className="edit-art-body">
+              <div className="edit-art-title">איור מוצר</div>
+              <div className="edit-art-actions">
+                <button
+                  type="button"
+                  className="edit-art-btn"
+                  disabled={!draft.name.trim() || isGenerating || !canGenerateImage}
+                  onClick={() => void onRegenerateImage(draft)}
+                >
+                  <IconSparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isGenerating ? 'מצייר…' : previewSrc ? 'צייר מחדש' : 'צייר איור'}</span>
+                </button>
+                {draft.customImage && (
+                  <button
+                    type="button"
+                    className="edit-art-clear"
+                    disabled={isGenerating}
+                    onClick={() =>
+                      setDraft((d) => {
+                        const next = { ...d };
+                        delete next.customImage;
+                        return next;
+                      })
+                    }
+                  >
+                    הסר איור
+                  </button>
+                )}
+              </div>
+              {!canGenerateImage && (
+                <p className="edit-art-hint">חבר מפתח Gemini בהגדרות כדי לצייר אוטומטית</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="sheet-actions">

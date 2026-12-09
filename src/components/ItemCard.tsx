@@ -1,8 +1,9 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { CatalogItem, ListEntry } from '../types';
 import { formatQty } from '../lib/util';
 import { RollingNumber, useLongPress } from './ui';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
+import { useIsGeneratingImage } from '../lib/pencilGenerator';
 import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
 
 interface Props {
@@ -17,10 +18,15 @@ interface Props {
 export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, onNote, onEdit }: Props) {
   const lp = useLongPress(() => onEdit(item));
   const active = Boolean(entry);
-  const packshotUrl = getProductPackshot(item.name, item.categoryId);
+  const packshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
   const emoji = getItemEmoji(item.name, item.categoryId);
+  const isGenerating = useIsGeneratingImage(item.id);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgLoaded(false);
+    setImgError(false);
+  }, [packshotUrl]);
   const showImg = Boolean(packshotUrl) && !imgError;
 
   const authorInitial = entry?.addedBy?.trim().charAt(0) || '';
@@ -38,12 +44,15 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
         aria-pressed={active}
       >
         <div className="packshot-media">
-          {showImg && !imgLoaded && <span className="packshot-shimmer" aria-hidden="true" />}
+          {((showImg && !imgLoaded) || (isGenerating && !showImg)) && (
+            <span className="packshot-shimmer" aria-hidden="true" />
+          )}
           {!showImg && (
             <span className="packshot-placeholder" aria-hidden="true">
               {emoji}
             </span>
           )}
+          {isGenerating && !showImg && <span className="packshot-gen-pill">מצייר…</span>}
           {showImg && (
             <img
               src={packshotUrl!}

@@ -16,6 +16,8 @@ export interface CatalogItem {
   isCore: boolean;
   /** Temporary item that is removed from the catalog once purchased at checkout. */
   isOneTime?: boolean;
+  /** In-app generated colored-pencil WebP/JPEG data URL for custom permanent items. */
+  customImage?: string;
   /** Stable display order inside a sub-category. */
   sortIndex: number;
 }

@@ -16,7 +16,25 @@ import type {
 } from '../types';
 import { isShopperActive, stripPhotosForLocalCache } from './chatHelpers';
 import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
+import { generatePencilImageForItem, resolveGeminiImageKey } from './pencilGenerator';
+import { getProductPackshot } from './productImages';
 import { getDeviceId, getMyName, recordOneTimePurchase, stepDown, stepUp } from './util';
+
+function cleanCatalogItem(item: CatalogItem): CatalogItem {
+  const clean: CatalogItem = {
+    id: item.id,
+    name: item.name,
+    categoryId: item.categoryId,
+    subCategory: item.subCategory,
+    defaultUnit: item.defaultUnit,
+    defaultQty: item.defaultQty,
+    isCore: item.isCore,
+    sortIndex: item.sortIndex,
+  };
+  if (item.isOneTime !== undefined) clean.isOneTime = item.isOneTime;
+  if (item.customImage) clean.customImage = item.customImage;
+  return clean;
+}
 
 function getInitialState(familyId: string | null): AppState {
   const baseCatalog: Record<string, CatalogItem> = Object.fromEntries(
@@ -83,16 +101,32 @@ export function useStore(familyId: string | null) {
         for (const [id, it] of Object.entries(next.catalog)) {
           if (!id.startsWith('item_')) customCatalog[id] = it;
         }
-        localStorage.setItem(
-          `fs:cached_state_${familyId}`,
-          JSON.stringify({
-            categories: next.categories,
-            customCatalog,
-            list: next.list,
-            chat: stripPhotosForLocalCache(next.chat),
-            shopper: next.shopper,
-          })
-        );
+        const payload = {
+          categories: next.categories,
+          customCatalog,
+          list: next.list,
+          chat: stripPhotosForLocalCache(next.chat),
+          shopper: next.shopper,
+        };
+        try {
+          localStorage.setItem(`fs:cached_state_${familyId}`, JSON.stringify(payload));
+        } catch {
+          // Quota fallback: strip in-app generated data URLs before caching catalog metadata
+          const slimCatalog: Record<string, CatalogItem> = {};
+          for (const [id, it] of Object.entries(customCatalog)) {
+            if (it.customImage) {
+              const slim = { ...it };
+              delete slim.customImage;
+              slimCatalog[id] = slim;
+            } else {
+              slimCatalog[id] = it;
+            }
+          }
+          localStorage.setItem(
+            `fs:cached_state_${familyId}`,
+            JSON.stringify({ ...payload, customCatalog: slimCatalog })
+          );
+        }
       } catch {
         // ignore
       }
@@ -141,6 +175,34 @@ export function useStore(familyId: string | null) {
     }
     return res;
   }, []);
+
+  const triggerItemImageGeneration = useCallback(
+    async (item: CatalogItem, force = false): Promise<{ ok: boolean; error?: string }> => {
+      if (!force) {
+        if (item.isOneTime || item.customImage) return { ok: true };
+        if (getProductPackshot(item.name, item.categoryId)) return { ok: true };
+      }
+      const apiKey = resolveGeminiImageKey(stateRef.current.sharedAi);
+      if (!apiKey) {
+        return { ok: false, error: 'נדרש מפתח Gemini בהגדרות' };
+      }
+      const categoryName = stateRef.current.categories.find((c) => c.id === item.categoryId)?.name;
+      const res = await generatePencilImageForItem({
+        itemId: item.id,
+        itemName: item.name,
+        categoryName,
+        apiKey,
+      });
+      if (res.ok && res.dataUrl) {
+        const current = stateRef.current.catalog[item.id];
+        if (current && (force || !current.isOneTime)) {
+          await b().upsertCatalogItem({ ...current, customImage: res.dataUrl });
+        }
+      }
+      return { ok: res.ok, error: res.error };
+    },
+    []
+  );
 
   const actions = useMemo(
     () => ({
@@ -228,9 +290,40 @@ export function useStore(familyId: string | null) {
         };
         void b().upsertCatalogItem(item);
         void addToList(item, defaultQty, notes);
+        if (!isOneTime) {
+          void triggerItemImageGeneration(item, false);
+        }
         return item;
       },
-      updateItem: (item: CatalogItem) => b().upsertCatalogItem(item),
+      updateItem(item: CatalogItem) {
+        const clean = cleanCatalogItem(item);
+        const prev = stateRef.current.catalog[clean.id];
+        const res = b().upsertCatalogItem(clean);
+        if (!clean.isOneTime && prev?.isOneTime && !clean.customImage) {
+          void triggerItemImageGeneration(clean, false);
+        }
+        return res;
+      },
+      async regenerateItemImage(target: CatalogItem) {
+        const cleanName = target.name.trim();
+        if (!cleanName) return { ok: false, error: 'נא להזין שם מוצר' };
+        const existing = stateRef.current.catalog[target.id];
+        const nextItem = cleanCatalogItem({
+          ...target,
+          name: cleanName,
+          subCategory: target.subCategory.trim() || 'אחר',
+        });
+        if (
+          !existing ||
+          existing.name !== nextItem.name ||
+          existing.categoryId !== nextItem.categoryId ||
+          existing.subCategory !== nextItem.subCategory ||
+          existing.isOneTime !== nextItem.isOneTime
+        ) {
+          await b().upsertCatalogItem(nextItem);
+        }
+        return triggerItemImageGeneration(nextItem, true);
+      },
       deleteItem: (id: string) => b().deleteCatalogItem(id),
       saveCategories: (cats: Category[]) => b().saveCategories(cats),
       checkout(mode: CheckoutMode) {
@@ -341,7 +434,7 @@ export function useStore(familyId: string | null) {
       getAuthIdToken: () => b().getAuthIdToken(),
       refreshSync: () => backendRef.current?.refreshFromServer?.() ?? Promise.resolve(),
     }),
-    [addToList]
+    [addToList, triggerItemImageGeneration]
   );
 
   return { state, sync, kind, actions };

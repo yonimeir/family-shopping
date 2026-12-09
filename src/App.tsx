@@ -39,7 +39,8 @@ import {
   isWebPushSupported,
   WEB_PUSH_CHANGED_EVENT,
 } from './lib/webPush';
-import { consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
+import { AI_KEY_UPDATED_EVENT, consumeAiKeyFromUrlHash, getAiKey, PROVIDER_META, setAiKey, setAiProvider } from './lib/voiceAi';
+import { canGeneratePencilImage } from './lib/pencilGenerator';
 import { useStore } from './lib/useStore';
 import type { CatalogItem, ListEntry } from './types';
 import { IconClose, IconDownload, IconHome, IconCart, IconMessage, IconShare, IconSettings } from './components/Icons';
@@ -101,6 +102,16 @@ export default function App() {
     query?: string;
   } | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [aiKeyTick, setAiKeyTick] = useState(0);
+  useEffect(() => {
+    const onAiKeyUpdated = () => setAiKeyTick((t) => t + 1);
+    window.addEventListener(AI_KEY_UPDATED_EVENT, onAiKeyUpdated);
+    return () => window.removeEventListener(AI_KEY_UPDATED_EVENT, onAiKeyUpdated);
+  }, []);
+  const canGenerateImage = useMemo(
+    () => canGeneratePencilImage(state.sharedAi),
+    [state.sharedAi, aiKeyTick]
+  );
   const [androidUpdate, setAndroidUpdate] = useState<AndroidUpdateCheckResult | null>(() => {
     const installed = getNativeAppVersion();
     return installed
@@ -783,11 +794,18 @@ export default function App() {
           initialName={sheet.name}
           categories={state.categories}
           familyId={familyId}
+          canGenerateImage={canGenerateImage}
           onClose={() => setSheet(null)}
           onSave={(name, cat, unit, qty, isOneTime) => {
             actions.addNewItem(name, cat, unit, qty, undefined, '', isOneTime);
             setSheet(null);
-            showToast(isOneTime ? `"${name}" נוסף כחד-פעמי לרשימה` : `"${name}" נשמר בקטלוג ונוסף לרשימה`);
+            showToast(
+              isOneTime
+                ? `"${name}" נוסף כחד-פעמי לרשימה`
+                : canGenerateImage
+                  ? `"${name}" נשמר בקטלוג — האיור נוצר ברקע`
+                  : `"${name}" נשמר בקטלוג ונוסף לרשימה`
+            );
           }}
         />
       )}
@@ -795,6 +813,13 @@ export default function App() {
         <EditItemSheet
           item={state.catalog[sheet.item.id] ?? sheet.item}
           state={state}
+          canGenerateImage={canGenerateImage}
+          onRegenerateImage={async (draft) => {
+            const res = await actions.regenerateItemImage(draft);
+            if (res.ok) showToast(`נוצר איור חדש עבור "${draft.name.trim()}"`);
+            else showToast(res.error || 'לא ניתן ליצור איור כרגע');
+            return res;
+          }}
           onClose={() => setSheet(null)}
           onSave={(it) => {
             actions.updateItem(it);

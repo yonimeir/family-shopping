@@ -612,10 +612,14 @@ function SuperRow({
   onTap: (id: string) => void;
   onAskItem?: (item: CatalogItem) => void;
 }) {
-  const packshot = getProductPackshot(it.name, it.categoryId);
+  const packshot = it.customImage || getProductPackshot(it.name, it.categoryId);
   const emoji = getItemEmoji(it.name, it.categoryId);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgLoaded(false);
+    setImgError(false);
+  }, [packshot]);
   const showImg = Boolean(packshot) && !imgError;
   const authorInitial = e.addedBy?.trim().charAt(0) || '';
   const pencil = PENCIL_PATHS[getPencilVariant(e.itemId)];
