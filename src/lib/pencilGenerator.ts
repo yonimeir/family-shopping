@@ -11,13 +11,13 @@ export interface PencilGenResult {
 }
 
 const IMAGE_MODELS = [
-  'gemini-nano-banana-3',
   'gemini-nano-banana-2.1',
-  'gemini-3.1-flash-image-preview',
-  'gemini-2.5-flash-image',
+  'gemini-3.1-flash-lite-image',
+  'gemini-nano-banana-3',
+  'gemini-3-pro-image',
 ] as const;
 
-const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const REQUEST_TIMEOUT_MS = 35_000;
 const OUTPUT_SIZE = 320;
 const PADDING_RATIO = 0.08;
@@ -85,33 +85,56 @@ function isFailoverStatus(status: number): boolean {
 function isConfigCompatError(status: number, bodyText: string): boolean {
   if (status !== 400) return false;
   const low = bodyText.toLowerCase();
-  return low.includes('imageconfig') || low.includes('image_config') || low.includes('responsemodalities') || low.includes('response_modalities');
+  return (
+    low.includes('response_format') ||
+    low.includes('image_size') ||
+    low.includes('aspect_ratio') ||
+    low.includes('mime_type') ||
+    low.includes('store')
+  );
 }
 
-interface GeminiInlinePart {
-  inlineData?: { mimeType?: string; data?: string };
-  inline_data?: { mime_type?: string; data?: string };
+interface GeminiInteractionImagePart {
+  type?: string;
+  data?: string;
+  mime_type?: string;
+  mimeType?: string;
 }
 
-interface GeminiGenerateContentResponse {
-  candidates?: Array<{
-    content?: { parts?: GeminiInlinePart[] };
-    finishReason?: string;
-  }>;
+interface GeminiInteractionImageResponse {
+  id?: string;
+  status?: string;
+  output_image?: { data?: string; mime_type?: string; mimeType?: string };
+  steps?: Array<{ type?: string; content?: GeminiInteractionImagePart[] }>;
+  outputs?: GeminiInteractionImagePart[];
   error?: { message?: string };
 }
 
-function extractInlineImageDataUrl(json: GeminiGenerateContentResponse): string | null {
-  const parts = json.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return null;
-  for (const part of parts) {
-    const camel = part.inlineData;
-    if (camel?.data) {
-      return `data:${camel.mimeType || 'image/png'};base64,${camel.data}`;
+function extractInteractionImageDataUrl(json: GeminiInteractionImageResponse): string | null {
+  if (json.output_image?.data) {
+    const mime = json.output_image.mime_type || json.output_image.mimeType || 'image/jpeg';
+    return `data:${mime};base64,${json.output_image.data}`;
+  }
+  if (Array.isArray(json.steps)) {
+    for (let i = json.steps.length - 1; i >= 0; i--) {
+      const step = json.steps[i];
+      if (!Array.isArray(step.content)) continue;
+      for (let j = step.content.length - 1; j >= 0; j--) {
+        const part = step.content[j];
+        if (part.type === 'image' && part.data) {
+          const mime = part.mime_type || part.mimeType || 'image/jpeg';
+          return `data:${mime};base64,${part.data}`;
+        }
+      }
     }
-    const snake = part.inline_data;
-    if (snake?.data) {
-      return `data:${snake.mime_type || 'image/png'};base64,${snake.data}`;
+  }
+  if (Array.isArray(json.outputs)) {
+    for (let i = json.outputs.length - 1; i >= 0; i--) {
+      const out = json.outputs[i];
+      if (out.type === 'image' && out.data) {
+        const mime = out.mime_type || out.mimeType || 'image/jpeg';
+        return `data:${mime};base64,${out.data}`;
+      }
     }
   }
   return null;
@@ -127,26 +150,37 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   }
 }
 
-async function callGeminiImageModel(
+async function callGeminiImageInteraction(
   model: string,
   prompt: string,
   apiKey: string,
-  fallbackConfig: boolean
+  minimalBody: boolean
 ): Promise<Response> {
-  const generationConfig = fallbackConfig
-    ? { responseModalities: ['TEXT', 'IMAGE'] }
-    : { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } };
+  const body = minimalBody
+    ? {
+        model,
+        input: prompt,
+        store: false,
+      }
+    : {
+        model,
+        input: prompt,
+        store: false,
+        response_format: {
+          type: 'image',
+          mime_type: 'image/jpeg',
+          aspect_ratio: '1:1',
+          image_size: '1K',
+        },
+      };
 
-  return fetchWithTimeout(`${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
+  return fetchWithTimeout(GEMINI_INTERACTIONS_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey,
     },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig,
-    }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -309,18 +343,25 @@ async function runGeneration(params: {
   logVoice('img:start', 'התחלת יצירת איור למוצר', { itemId, itemName });
 
   let lastError = 'שגיאה ביצירת האיור';
+  let sawQuota429 = false;
+  let sawAuthError = false;
+  const attempts: string[] = [];
 
   for (const model of orderedImageModels()) {
     try {
-      let res = await callGeminiImageModel(model, prompt, apiKey, false);
+      let res = await callGeminiImageInteraction(model, prompt, apiKey, false);
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
         if (isConfigCompatError(res.status, errBody)) {
-          res = await callGeminiImageModel(model, prompt, apiKey, true);
+          res = await callGeminiImageInteraction(model, prompt, apiKey, true);
         } else if (isFailoverStatus(res.status)) {
+          if (res.status === 429) sawQuota429 = true;
+          attempts.push(`${model}:${res.status}`);
           lastError = `HTTP ${res.status} (${model})`;
           continue;
         } else {
+          if (res.status === 401) sawAuthError = true;
+          attempts.push(`${model}:${res.status}`);
           lastError = errBody.slice(0, 180) || `HTTP ${res.status}`;
           break;
         }
@@ -328,6 +369,9 @@ async function runGeneration(params: {
 
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
+        if (res.status === 429) sawQuota429 = true;
+        if (res.status === 401) sawAuthError = true;
+        attempts.push(`${model}:${res.status}`);
         if (isFailoverStatus(res.status)) {
           lastError = `HTTP ${res.status} (${model})`;
           continue;
@@ -336,9 +380,10 @@ async function runGeneration(params: {
         break;
       }
 
-      const json = (await res.json()) as GeminiGenerateContentResponse;
-      const rawDataUrl = extractInlineImageDataUrl(json);
+      const json = (await res.json()) as GeminiInteractionImageResponse;
+      const rawDataUrl = extractInteractionImageDataUrl(json);
       if (!rawDataUrl) {
+        attempts.push(`${model}:no-image`);
         lastError = json.error?.message || `No image payload (${model})`;
         continue;
       }
@@ -353,12 +398,20 @@ async function runGeneration(params: {
       });
       return { ok: true, dataUrl: normalized, model };
     } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? err.message : String(err);
+      attempts.push(`${model}:err`);
+      lastError = msg;
     }
   }
 
-  logVoice('img:error', 'יצירת איור נכשלה', { itemId, itemName, error: lastError }, 'warn');
-  return { ok: false, error: lastError };
+  const friendlyError = sawAuthError
+    ? 'מפתח ה-Gemini אינו תקין (401). בדקו בהגדרות.'
+    : sawQuota429
+      ? 'חריגת מכסת תמונות ב-Gemini (429). נסו שוב בעוד דקה או בדקו מכסה ב-AI Studio.'
+      : lastError;
+
+  logVoice('img:error', 'יצירת איור נכשלה', { itemId, itemName, attempts, error: lastError }, 'warn');
+  return { ok: false, error: friendlyError };
 }
 
 /** Generates (or returns in-flight promise for) a colored-pencil WebP data URL for a catalog item. */
