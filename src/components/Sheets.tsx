@@ -483,6 +483,29 @@ export function SettingsSheet({
   const [syncingShare, setSyncingShare] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [voiceLogs, setVoiceLogs] = useState<VoiceLogEntry[]>(() => getVoiceLogs());
+
+  const missingArtItems = Object.values(state.catalog)
+    .filter((it) => !it.isOneTime && !it.customImage && !getProductPackshot(it.name, it.categoryId))
+    .sort((a, b) => a.sortIndex - b.sortIndex);
+
+  const copyMissingArtList = async () => {
+    if (missingArtItems.length === 0) {
+      onToast('כל המוצרים הקבועים כבר מכוסים באיורים');
+      return;
+    }
+    const catNameById = new Map(state.categories.map((c) => [c.id, c.name]));
+    const lines = missingArtItems.map((it) => {
+      const catName = catNameById.get(it.categoryId);
+      return `- ${it.name}${catName ? ` (${catName})` : ''}`;
+    });
+    const text = `תצייר איורי עיפרון למוצרים הבאים:\n${lines.join('\n')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast(`הועתקו ${missingArtItems.length} מוצרים ללא איור`);
+    } catch {
+      onToast('לא הצלחנו להעתיק ללוח');
+    }
+  };
   const [chatMuted, setChatMutedState] = useState<boolean>(isChatMuted);
   const [pushPerm, setPushPerm] = useState<NativePushPermission>(() =>
     getNativePushPermissionStatus()
@@ -1111,6 +1134,33 @@ export function SettingsSheet({
                   <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </span>
               </button>
+
+              <div className="settings-control-row">
+                <div className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
+                    <IconSparkles className="w-4 h-4" />
+                  </span>
+                  <div className="settings-row-copy">
+                    <div className="settings-row-title">מוצרים ללא איור</div>
+                    <div className="settings-row-sub tabular-nums">
+                      {missingArtItems.length > 0
+                        ? `${missingArtItems.length} מוצרים קבועים ללא ציור`
+                        : 'כל המוצרים הקבועים מכוסים'}
+                    </div>
+                  </div>
+                </div>
+                {missingArtItems.length > 0 ? (
+                  <button
+                    type="button"
+                    className="settings-test-pill"
+                    onClick={() => void copyMissingArtList()}
+                  >
+                    העתק רשימה
+                  </button>
+                ) : (
+                  <span className="settings-status-pill is-active tabular-nums">0</span>
+                )}
+              </div>
             </div>
           </section>
 
