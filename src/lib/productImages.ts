@@ -233,7 +233,14 @@ export const RAMI_LEVY_PACKSHOTS: Record<string, string> = {
   "אצבעות דג / טבעות בצל": "./products/pencil/fish-fingers-onion-rings.webp",
   "שערות קדאיף": "./products/pencil/kataifi-pastry.webp",
   "שלוקים / איגלו קרח": "./products/pencil/ice-pops-shlukim.webp",
-  "מינוט סטייק": "./products/pencil/minute-steak.webp"
+  "מינוט סטייק": "./products/pencil/minute-steak.webp",
+  "סקוטש הפלא": "./products/pencil/magic-eraser-sponge.webp",
+  "ספריי": "./products/pencil/spray-oil-can.webp",
+  "קינמון": "./products/pencil/ground-cinnamon.webp",
+  "כוסיות חד פעמיות": "./products/pencil/disposable-shot-cups.webp",
+  "גוש תמרים": "./products/pencil/date-paste-block.webp",
+  "קמח דורום": "./products/pencil/durum-semolina-flour.webp",
+  "משחת שיניים": "./products/pencil/toothpaste-tube.webp"
 };
 export const CATEGORY_EMOJIS: Record<string, string> = {
   veg_fruit: '🥦',
@@ -404,6 +411,11 @@ const PACKSHOT_ALIASES: Record<string, string> = {
   'חיתולים': 'חיתולים (טיטולים / האגיס)',
   'טיטולים': 'חיתולים (טיטולים / האגיס)',
   'מגבונים': 'מגבונים לחים (מארז רביעייה)',
+  'ספוג הפלא': 'סקוטש הפלא',
+  'קינמון טחון': 'קינמון',
+  'כוסיות חד-פעמיות': 'כוסיות חד פעמיות',
+  'ספריי שמן': 'ספריי',
+  'תרסיס שמן': 'ספריי',
 };
 
 function normalizePackshotName(raw: string): string {

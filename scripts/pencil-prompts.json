@@ -1608,5 +1608,54 @@
     "categoryId": "meat_fish",
     "subject": "Paper-thin shaved folded slices of fresh raw crimson-red marbled beef minute steak neatly fanned out on a small folded sheet of plain cream butcher paper, zero text or logos.",
     "slug": "minute-steak"
+  },
+  {
+    "id": "item_231",
+    "slug": "magic-eraser-sponge",
+    "name": "סקוטש הפלא",
+    "categoryId": "cleaning_laundry",
+    "subject": "Two stacked rectangular snow-white melamine magic-eraser cleaning sponge blocks."
+  },
+  {
+    "id": "item_232",
+    "slug": "spray-oil-can",
+    "name": "ספריי",
+    "categoryId": "paper_disposable",
+    "subject": "Sleek cylindrical unbranded household/cooking aerosol spray can with white spray nozzle."
+  },
+  {
+    "id": "item_233",
+    "slug": "ground-cinnamon",
+    "name": "קינמון",
+    "categoryId": "baking_spices",
+    "subject": "Two rolled cinnamon sticks beside ground cinnamon powder and small unbranded glass spice jar."
+  },
+  {
+    "id": "item_234",
+    "slug": "disposable-shot-cups",
+    "name": "כוסיות חד פעמיות",
+    "categoryId": "paper_disposable",
+    "subject": "Short stack of 6 miniature clear plastic disposable shot cups with one single shot cup beside it."
+  },
+  {
+    "id": "item_235",
+    "slug": "date-paste-block",
+    "name": "גוש תמרים",
+    "categoryId": "pantry_cooking",
+    "subject": "Compressed dark brown date paste block partially unwrapped in clear cellophane with two whole dates."
+  },
+  {
+    "id": "item_236",
+    "slug": "durum-semolina-flour",
+    "name": "קמח דורום",
+    "categoryId": "baking_spices",
+    "subject": "Standing unbranded cream-and-gold paper bag of durum flour with wheat stalk drawing and pale golden flour mound."
+  },
+  {
+    "id": "item_237",
+    "slug": "toothpaste-tube",
+    "name": "משחת שיניים",
+    "categoryId": "baby_pharm",
+    "subject": "Clean squeezable white-and-mint toothpaste tube with cap beside it and small swirl of toothpaste."
   }
 ]
