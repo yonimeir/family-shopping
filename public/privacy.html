@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מדיניות פרטיות — אין כלום בבית (Privacy Policy)</title>
+  <style>
+    :root {
+      --bg: oklch(0.975 0.008 82);
+      --card: oklch(0.992 0.004 82);
+      --ink: oklch(0.21 0.018 65);
+      --muted: oklch(0.44 0.018 65);
+      --accent: oklch(0.45 0.115 156);
+      --line: oklch(0.22 0.015 65 / 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 56px;
+      font-family: system-ui, -apple-system, 'Heebo', 'Assistant', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 720px;
+      margin-inline: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px 24px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    h2 { margin: 24px 0 8px; font-size: 1.12rem; color: var(--accent); }
+    p, li { max-width: 66ch; font-size: 0.96rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    ul { padding-inline-start: 20px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    .en { direction: ltr; text-align: left; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>מדיניות פרטיות — אין כלום בבית</h1>
+    <p class="meta">עודכן לאחרונה: דצמבר 2026</p>
+
+    <p>אפליקציית <strong>״אין כלום בבית״</strong> מכבדת את פרטיותך ואת פרטיות בני ביתך. להלן פירוט שקוף ופשוט של המידע שנשמר וכיצד הוא משמש להפעלת האפליקציה בלבד.</p>
+
+    <h2>1. איזה מידע אנחנו שומרים?</h2>
+    <ul>
+      <li><strong>רשימת קניות וקטלוג ביתי:</strong> המוצרים, הכמויות, ההערות והודעות הצ׳אט הפנימי בזמן קנייה נשמרים ב-Google Firebase Firestore כדי להסתנכרן בזמן אמת בין מכשירי המשפחה.</li>
+      <li><strong>חשבון Google (אופציונלי):</strong> אם בחרת להתחבר עם Google, נשמרים כתובת המייל, שם התצוגה וקוד הבית המשפחתי שלך אך ורק כדי לגבות ולשחזר את הבית בהחלפת מכשיר.</li>
+      <li><strong>התראות Push:</strong> מזהה התראות טכני (FCM Token) נשמר בצורה מבודדת למכשיר שלך בלבד כדי לשלוח התראות משפחתיות.</li>
+      <li><strong>עוזר קולי וטקסט (AI):</strong> הקלטות קול או הודעות טקסט לעוזר החכם נשלחות לעיבוד חד-פעמי בלבד (Google Gemini) להפקת פעולות ברשימת הקניות, ואינן נשמרות אצלנו כהקלטות.</li>
+    </ul>
+
+    <h2>2. מה אנחנו לעולם לא עושים?</h2>
+    <ul>
+      <li>אנחנו לא מוכרים ולא מעבירים מידע אישי לצדדים שלישיים.</li>
+      <li>אין איסוף מיקום GPS ואין גישה לאנשי הקשר של הטלפון.</li>
+    </ul>
+
+    <h2>3. מחיקת חשבון ונתונים</h2>
+    <p>ניתן למחוק את חשבונך ואת פרטי הפרופיל האישיים שלך בכל עת ישירות מתוך האפליקציה דרך <strong>הגדרות ← חשבון Google ← מחק חשבון ונתונים אישיים</strong>. המחיקה מוחקת מיידית את מסמך הפרופיל, את שיוך המכשיר ואת חשבון המשתמש ב-Firebase Auth.</p>
+
+    <hr />
+
+    <section class="en">
+      <h1>Privacy Policy — Ein Klum BaBayit</h1>
+      <p class="meta">Last updated: December 2026</p>
+      <p><strong>Ein Klum BaBayit</strong> collects only the minimal data required to sync your family shopping list:</p>
+      <ul>
+        <li><strong>Shopping list &amp; catalog data</strong> stored in Google Firebase Firestore for real-time sync between family members.</li>
+        <li><strong>Optional Google Sign-In</strong> stores your email, display name, and linked family home ID solely for backup and recovery across devices.</li>
+        <li><strong>Push notification tokens</strong> (FCM) stored per device for shopping alerts.</li>
+        <li><strong>Voice/Text AI</strong> inputs are transmitted transiently to Google Gemini to parse grocery items and are not archived by us.</li>
+      </ul>
+      <p>We do not sell personal data or access contacts/GPS location. You can permanently delete your account and personal profile at any time inside the app under <strong>Settings → Google Account → Delete Account</strong>.</p>
+    </section>
+  </main>
+</body>
+</html>

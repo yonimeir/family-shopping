@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
-import { createNewHome, joinHome, parseFamilyInviteInput } from '../lib/util';
+import { createNewHome, joinHome, parseFamilyInviteInput, setHomeName as saveHomeName, switchFamily } from '../lib/util';
 import { importAiKeyFromHash } from '../lib/voiceAi';
+import { saveUserHomeBackup, signInWithGoogle } from '../lib/googleAuth';
 
 interface OnboardingModalProps {
   pendingInviteId: string | null;
@@ -21,6 +22,34 @@ export function OnboardingModal({
   const [myName, setMyName] = useState('');
   const [joinCode, setJoinCode] = useState(pendingInviteId || '');
   const [error, setError] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleHint, setGoogleHint] = useState('');
+
+  const handleGoogleSignIn = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    setError('');
+    setGoogleHint('');
+    const res = await signInWithGoogle(null, homeName);
+    setGoogleBusy(false);
+    if (!res.ok) {
+      if (res.error) setError(res.error);
+      return;
+    }
+    if (res.redirected) return;
+    if (res.restoredFamilyId) {
+      const display = res.user?.displayName || myName.trim();
+      if (res.restoredHomeName) saveHomeName(res.restoredHomeName);
+      joinHome(res.restoredFamilyId, display || 'בן משפחה');
+      switchFamily(res.restoredFamilyId);
+      onComplete(res.restoredFamilyId);
+      return;
+    }
+    if (res.user?.displayName && !myName.trim()) {
+      setMyName(res.user.displayName.split(' ')[0]);
+    }
+    setGoogleHint(`מחובר כ-${res.user?.email || res.user?.displayName || 'Google'} · הקימו בית או הצטרפו לבית קיים`);
+  };
 
   const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -35,6 +64,7 @@ export function OnboardingModal({
       return;
     }
     const id = createNewHome(trimmedHome, trimmedName);
+    void saveUserHomeBackup(id, trimmedHome);
     onComplete(id);
   };
 
@@ -63,6 +93,7 @@ export function OnboardingModal({
       importAiKeyFromHash(parsed.aiHash);
     }
     joinHome(parsed.familyId, trimmedName);
+    void saveUserHomeBackup(parsed.familyId);
     onComplete(parsed.familyId);
   };
 
@@ -74,6 +105,26 @@ export function OnboardingModal({
           <h1 id="onboarding-title" className="onboarding-title">אין כלום בבית</h1>
           <p className="onboarding-tagline">רשימת קניות משפחתית חכמה ומסונכרנת בזמן אמת</p>
         </div>
+
+        {!pendingInviteId && (
+          <div className="onboarding-google-wrap">
+            <button
+              type="button"
+              className="google-auth-btn"
+              disabled={googleBusy}
+              onClick={() => void handleGoogleSignIn()}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="currentColor" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z" />
+                <path fill="currentColor" d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.2-2.5c-.9.6-2.1 1-3.6 1-2.8 0-5.1-1.9-5.9-4.4H2.8v2.6C4.5 19.6 8 22 12 22z" />
+                <path fill="currentColor" d="M6.1 13.6c-.2-.6-.3-1.1-.3-1.6s.1-1.1.3-1.6V7.8H2.8C2.1 9.1 1.7 10.5 1.7 12s.4 2.9 1.1 4.2l3.3-2.6z" />
+                <path fill="currentColor" d="M12 6c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 3 14.8 2 12 2 8 2 4.5 4.4 2.8 7.8l3.3 2.6C6.9 7.9 9.2 6 12 6z" />
+              </svg>
+              <span>{googleBusy ? 'מתחבר ל-Google...' : 'המשך עם Google (גיבוי ושחזור בית)'}</span>
+            </button>
+            {googleHint && <div className="onboarding-google-hint">{googleHint}</div>}
+          </div>
+        )}
 
         {pendingInviteId ? (
           <div className="onboarding-invite-banner">

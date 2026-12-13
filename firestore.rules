@@ -1,9 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
     function isMember(fid) {
       return request.auth != null
         && exists(/databases/$(db)/documents/families/$(fid)/members/$(request.auth.uid));
+    }
+
+    // Per-user profile (contains PII like email): strictly owner-only, never enumerable.
+    match /users/{uid} {
+      function isValidUserProfile(d) {
+        return d.keys().hasOnly(['familyId', 'homeName', 'displayName', 'email', 'updatedAt'])
+          && d.keys().hasAll(['familyId', 'updatedAt'])
+          && d.familyId is string && d.familyId.size() >= 3 && d.familyId.size() <= 128
+          && (!('homeName' in d) || (d.homeName is string && d.homeName.size() <= 80))
+          && (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 80))
+          && (!('email' in d) || (d.email is string && d.email.size() <= 200))
+          && d.updatedAt is number;
+      }
+
+      allow list: if false;
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUserProfile(request.resource.data);
     }
 
     match /families/{fid} {
@@ -12,7 +33,7 @@ service cloud.firestore {
 
       // Knowing the (long, random) family id is the invitation.
       match /members/{uid} {
-        allow create, update: if request.auth != null && request.auth.uid == uid;
+        allow create, update, delete: if isOwner(uid);
         allow read: if isMember(fid);
       }
 

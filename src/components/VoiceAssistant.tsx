@@ -202,16 +202,18 @@ export function VoiceAssistant({
     }
   }, [otherSheetOpen, cancelRecorder, updateHoldPhase]);
 
+  const isAiReady = useCallback(() => hasActiveAiKey() || Boolean(familyId), [familyId]);
+
   useEffect(() => {
     const syncAvailability = () => {
-      if (!hasActiveAiKey() && (holdPhaseRef.current === 'holding' || holdPhaseRef.current === 'locked')) {
+      if (!isAiReady() && (holdPhaseRef.current === 'holding' || holdPhaseRef.current === 'locked')) {
         cancelRecorder();
         updateHoldPhase('idle');
       }
     };
     window.addEventListener(AI_KEY_UPDATED_EVENT, syncAvailability);
     return () => window.removeEventListener(AI_KEY_UPDATED_EVENT, syncAvailability);
-  }, [cancelRecorder, updateHoldPhase]);
+  }, [cancelRecorder, isAiReady, updateHoldPhase]);
 
   const closeSheet = useCallback(() => {
     cancelRecorder();
@@ -225,7 +227,7 @@ export function VoiceAssistant({
 
   const openTextAssistant = useCallback(() => {
     if (holdPhaseRef.current === 'thinking' || holdPhaseRef.current === 'locked') return;
-    if (!hasActiveAiKey()) {
+    if (!isAiReady()) {
       onToast('הדביקו מפתח API בהגדרות כדי לשוחח עם ה-AI');
       onOpenAiSettings();
       return;
@@ -234,11 +236,11 @@ export function VoiceAssistant({
     setPendingPlan(null);
     setSheetOpen(true);
     window.setTimeout(() => textInputRef.current?.focus(), 140);
-  }, [onOpenAiSettings, onToast, setSheetOpen]);
+  }, [isAiReady, onOpenAiSettings, onToast, setSheetOpen]);
 
   const startHandsFreeOnDock = useCallback(async () => {
     if (holdPhaseRef.current === 'thinking' || holdPhaseRef.current === 'locked') return;
-    if (!hasActiveAiKey()) {
+    if (!isAiReady()) {
       onToast('הדביקו מפתח API בהגדרות כדי להפעיל הקלטה');
       onOpenAiSettings();
       return;
@@ -246,7 +248,8 @@ export function VoiceAssistant({
     setSheetOpen(false);
     setOutcome(null);
     setPendingPlan(null);
-    const recMode = PROVIDER_META[getAiProvider()].supportsNativeAudio ? 'audio' : 'speech';
+    const activeProv = hasActiveAiKey() ? getAiProvider() : 'gemini';
+    const recMode = PROVIDER_META[activeProv].supportsNativeAudio ? 'audio' : 'speech';
     const ok = await startRecorder(recMode);
     if (ok) {
       haptic(14);
@@ -256,7 +259,7 @@ export function VoiceAssistant({
       updateHoldPhase('idle');
       onToast('לא הצלחתי להפעיל את המיקרופון — בדקו הרשאה בהגדרות');
     }
-  }, [clearRecorderError, onOpenAiSettings, onToast, setSheetOpen, startRecorder, updateHoldPhase]);
+  }, [clearRecorderError, isAiReady, onOpenAiSettings, onToast, setSheetOpen, startRecorder, updateHoldPhase]);
 
   // Triggered when app launched from `?voice=1` PWA shortcut
   useEffect(() => {
@@ -480,7 +483,7 @@ export function VoiceAssistant({
   const runCommand = useCallback(
     async ({ audio, text }: { audio?: Blob; text?: string }) => {
       const currentProv = getAiProvider();
-      if (!getAiKey(currentProv)) {
+      if (!getAiKey(currentProv) && !familyId) {
         updateHoldPhase('idle');
         onToast('הדביקו מפתח API בהגדרות כדי להפעיל הקלטה');
         onOpenAiSettings();
@@ -498,6 +501,7 @@ export function VoiceAssistant({
           text,
           history: chatHistory,
           providerOverride: currentProv,
+          getIdToken: () => actions.getAuthIdToken(),
         });
 
         applyUiCommand(result.uiCommand);
@@ -591,10 +595,12 @@ export function VoiceAssistant({
       }
     },
     [
+      actions,
       applyUiCommand,
       buildChecklistItems,
       chatHistory,
       executeActionsBatch,
+      familyId,
       mode,
       onOpenAiSettings,
       onToast,
@@ -693,7 +699,7 @@ export function VoiceAssistant({
       holdTimer: 0,
     };
 
-    if (!hasActiveAiKey()) return;
+    if (!isAiReady()) return;
 
     gestureRef.current.holdTimer = window.setTimeout(async () => {
       const curr = gestureRef.current;
@@ -706,7 +712,8 @@ export function VoiceAssistant({
       hudRef.current?.style.setProperty('--cancel-pull', '0px');
       lockPillRef.current?.style.setProperty('--lock-pull', '0px');
 
-      const recMode = PROVIDER_META[getAiProvider()].supportsNativeAudio ? 'audio' : 'speech';
+      const activeProv = hasActiveAiKey() ? getAiProvider() : 'gemini';
+      const recMode = PROVIDER_META[activeProv].supportsNativeAudio ? 'audio' : 'speech';
       const started = await startRecorder(recMode);
       if (!started) {
         curr.cancelled = true;

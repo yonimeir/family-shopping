@@ -1,4 +1,5 @@
 import type { AppState } from '../types';
+import { getPushWorkerUrl } from './pushNotifications';
 import { logVoice } from './voiceLog';
 
 export type AiProvider = 'gemini' | 'openai' | 'claude';
@@ -533,6 +534,7 @@ function extractGeminiInteractionText(data: GeminiInteractionResponse): string {
 
 async function runGeminiInteraction(params: {
   key: string;
+  proxyAuth?: { url: string; idToken: string };
   systemPrompt: string;
   audio?: Blob;
   text?: string;
@@ -573,7 +575,7 @@ async function runGeminiInteraction(params: {
         ? `${params.systemPrompt}\n\nהחזר JSON גולמי בלבד התואם בדיוק לסכמה:\n${JSON.stringify(AI_RESPONSE_SCHEMA)}`
         : params.systemPrompt;
 
-    const shouldStore = Boolean(usePrevId && params.previousInteractionId);
+    const shouldStore = Boolean(!params.proxyAuth && usePrevId && params.previousInteractionId);
     const body: Record<string, unknown> = {
       model: spec.id,
       system_instruction: systemInstruction,
@@ -597,12 +599,24 @@ async function runGeminiInteraction(params: {
       body.previous_interaction_id = params.previousInteractionId;
     }
 
-    logVoice('ai:req', 'שליחת בקשה ל-Gemini', {
+    const endpoint = params.proxyAuth ? params.proxyAuth.url : GEMINI_INTERACTIONS_URL;
+    const headers: Record<string, string> = params.proxyAuth
+      ? {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${params.proxyAuth.idToken}`,
+        }
+      : {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': params.key,
+        };
+
+    logVoice('ai:req', params.proxyAuth ? 'שליחת בקשה ל-Gemini דרך שרת האפליקציה' : 'שליחת בקשה ל-Gemini', {
       provider: 'gemini',
+      viaProxy: Boolean(params.proxyAuth),
       model: spec.id,
       thinking: includeThinking ? spec.thinkingLevel : 'default',
       store: shouldStore,
-      url: GEMINI_INTERACTIONS_URL,
+      url: endpoint,
       schemaMode,
       hasAudio: Boolean(audioPayload),
       audioMime: audioPayload?.mimeType ?? '',
@@ -610,12 +624,9 @@ async function runGeminiInteraction(params: {
       textLen: params.text?.length ?? 0,
     });
 
-    return fetchWithTimeout(GEMINI_INTERACTIONS_URL, {
+    return fetchWithTimeout(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': params.key,
-      },
+      headers,
       body: JSON.stringify(body),
     });
   };
@@ -676,6 +687,9 @@ async function runGeminiInteraction(params: {
         { provider: 'gemini', model: spec.id, status: res.status, ms, ok: false, snippet: errText.slice(0, 160) },
         'error'
       );
+      if (params.proxyAuth && res.status === 503 && errText.includes('AI proxy not configured')) {
+        throw new Error('העוזר החכם המובנה עדיין בהגדרה בשרת. בינתיים אפשר להזין מפתח Gemini אישי בהגדרות.');
+      }
       if (res.status === 401 || res.status === 403) {
         throw formatHttpError('gemini', res.status, errText);
       }
@@ -871,15 +885,30 @@ export async function runVoiceCommand(params: {
   previousInteractionId?: string;
   history?: VoiceSessionMessage[];
   providerOverride?: AiProvider;
+  getIdToken?: () => Promise<string | null>;
 }): Promise<VoiceAiResult> {
   const provider = params.providerOverride ?? getAiProvider();
   const key = getAiKey(provider);
-  if (!key) {
-    throw new Error(`חסר מפתח API עבור ${PROVIDER_META[provider].shortLabel}. הגדירו אותו בהגדרות.`);
-  }
-
   const systemPrompt = buildSystemPrompt(params.state, params.currentMode);
   const history = params.history ?? [];
+
+  if (!key) {
+    // Public fallback: use the app's secure /ai worker proxy backed by the owner's Gemini secret.
+    if (params.getIdToken) {
+      const [workerUrl, idToken] = await Promise.all([getPushWorkerUrl(), params.getIdToken()]);
+      if (workerUrl && idToken) {
+        return runGeminiInteraction({
+          key: '',
+          proxyAuth: { url: `${workerUrl}/ai`, idToken },
+          systemPrompt,
+          audio: params.audio,
+          text: params.text,
+          history,
+        });
+      }
+    }
+    throw new Error(`חסר מפתח API עבור ${PROVIDER_META[provider].shortLabel}. הגדירו אותו בהגדרות.`);
+  }
 
   if (provider === 'gemini') {
     return runGeminiInteraction({

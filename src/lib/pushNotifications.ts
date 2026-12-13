@@ -52,6 +52,11 @@ export async function getPushVapidKey(): Promise<string> {
   return cfg.vapidKey;
 }
 
+export async function getPushWorkerUrl(): Promise<string> {
+  const cfg = await getPushConfig();
+  return cfg.workerUrl;
+}
+
 export async function dispatchPushEventWithResult(params: {
   familyId: string;
   getIdToken: () => Promise<string | null>;

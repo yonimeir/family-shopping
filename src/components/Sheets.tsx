@@ -72,6 +72,15 @@ import {
 } from '../lib/voiceLog';
 import { getItemEmoji, getProductPackshot } from '../lib/productImages';
 import { useIsGeneratingImage } from '../lib/pencilGenerator';
+import {
+  deleteGoogleAccount,
+  getCurrentGoogleAccount,
+  saveUserHomeBackup,
+  signInWithGoogle,
+  signOutGoogle,
+  subscribeGoogleAccount,
+  type GoogleAccountInfo,
+} from '../lib/googleAuth';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
 
@@ -483,6 +492,58 @@ export function SettingsSheet({
   const [syncingShare, setSyncingShare] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [voiceLogs, setVoiceLogs] = useState<VoiceLogEntry[]>(() => getVoiceLogs());
+  const [googleAccount, setGoogleAccount] = useState<GoogleAccountInfo | null>(() => getCurrentGoogleAccount());
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+
+  useEffect(() => subscribeGoogleAccount(setGoogleAccount), []);
+
+  const handleConnectGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    const res = await signInWithGoogle(familyId, homeName);
+    setGoogleBusy(false);
+    if (!res.ok) {
+      if (res.error) onToast(res.error);
+      return;
+    }
+    if (res.redirected) return;
+    if (res.restoredFamilyId && res.restoredFamilyId !== familyId) {
+      if (res.restoredHomeName) setHomeName(res.restoredHomeName);
+      switchFamily(res.restoredFamilyId);
+      onToast('שוחזר הבית השמור בחשבון Google');
+      location.reload();
+      return;
+    }
+    onToast('חשבון Google חובר וגיבוי הבית פעיל');
+  };
+
+  const handleSignOutGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    try {
+      await signOutGoogle();
+      setConfirmDeleteAccount(false);
+      onToast('התנתקת מחשבון Google');
+    } catch {
+      onToast('שגיאה בהתנתקות');
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    const res = await deleteGoogleAccount(familyId);
+    setGoogleBusy(false);
+    setConfirmDeleteAccount(false);
+    if (res.ok) {
+      onToast('החשבון והנתונים האישיים נמחקו');
+    } else if (res.error) {
+      onToast(res.error);
+    }
+  };
 
   const missingArtItems = Object.values(state.catalog)
     .filter((it) => !it.isOneTime && !it.customImage && !getProductPackshot(it.name, it.categoryId))
@@ -792,8 +853,65 @@ export function SettingsSheet({
                   value={homeName}
                   placeholder="למשל: משפחת כהן"
                   onChange={(e) => setHomeNameState(e.target.value)}
-                  onBlur={() => setHomeName(homeName)}
+                  onBlur={() => {
+                    setHomeName(homeName);
+                    void saveUserHomeBackup(familyId, homeName);
+                  }}
                 />
+              </div>
+              <div className="settings-account-row">
+                <div className="settings-row-copy">
+                  <div className="settings-row-title">
+                    {googleAccount ? 'חשבון Google מחובר' : 'גיבוי בחשבון Google'}
+                  </div>
+                  <div className="settings-row-sub">
+                    {googleAccount ? (
+                      <span dir="ltr">{googleAccount.email || googleAccount.displayName}</span>
+                    ) : (
+                      'שחזור אוטומטי של הבית והקטלוג בהחלפת טלפון'
+                    )}
+                  </div>
+                </div>
+                {!googleAccount ? (
+                  <button
+                    type="button"
+                    className="settings-test-pill"
+                    disabled={googleBusy}
+                    onClick={() => void handleConnectGoogle()}
+                  >
+                    {googleBusy ? 'מתחבר...' : 'התחבר עם Google'}
+                  </button>
+                ) : (
+                  <div className="settings-account-actions">
+                    <button
+                      type="button"
+                      className="settings-test-pill"
+                      disabled={googleBusy}
+                      onClick={() => void handleSignOutGoogle()}
+                    >
+                      התנתק
+                    </button>
+                    {!confirmDeleteAccount ? (
+                      <button
+                        type="button"
+                        className="settings-danger-pill"
+                        disabled={googleBusy}
+                        onClick={() => setConfirmDeleteAccount(true)}
+                      >
+                        מחק חשבון
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="settings-danger-pill is-confirm"
+                        disabled={googleBusy}
+                        onClick={() => void handleDeleteAccount()}
+                      >
+                        אישור מחיקה
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -1165,7 +1283,10 @@ export function SettingsSheet({
           </section>
 
           <p className="settings-footer-meta tabular-nums">
-            {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? 'סנכרון ענן' : 'אחסון מקומי'}
+            {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? 'סנכרון ענן' : 'אחסון מקומי'} ·{' '}
+            <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="settings-privacy-link">
+              מדיניות פרטיות
+            </a>
           </p>
         </div>
       )}

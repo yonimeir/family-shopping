@@ -2,6 +2,7 @@ export interface Env {
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGINS: string;
   FCM_SERVICE_ACCOUNT_JSON: string;
+  GEMINI_API_KEY?: string;
 }
 
 type PushEventType = 'chat' | 'shopper_enter' | 'shopper_exit' | 'item_added' | 'checkout';
@@ -39,6 +40,15 @@ const GOOGLE_JWK_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const OAUTH_SCOPES =
   'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore';
+const GEMINI_INTERACTIONS_URL =
+  'https://generativelanguage.googleapis.com/v1beta/interactions';
+const AI_ALLOWED_MODELS = new Set([
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-4-argon',
+]);
+const AI_MAX_BODY_BYTES = 6_000_000;
 
 // Module-level caches (valid within warm isolate lifetime)
 let cachedJwks: { keys: Map<string, CryptoKey>; expiresAt: number } | null = null;
@@ -293,6 +303,87 @@ interface FirestoreDoc {
   };
 }
 
+async function handleAiProxy(
+  request: Request,
+  env: Env,
+  cors: Record<string, string>
+): Promise<Response> {
+  if (!env.GEMINI_API_KEY) {
+    return jsonResponse({ error: 'AI proxy not configured' }, 503, cors);
+  }
+
+  const contentLen = Number(request.headers.get('Content-Length') || '0');
+  if (contentLen > AI_MAX_BODY_BYTES) {
+    return jsonResponse({ error: 'Payload too large' }, 413, cors);
+  }
+
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearer) {
+    return jsonResponse({ error: 'Missing Authorization Bearer token' }, 401, cors);
+  }
+
+  let uid: string;
+  try {
+    uid = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
+  } catch {
+    return jsonResponse({ error: 'Unauthorized' }, 401, cors);
+  }
+
+  // Fair-use limit: 25 AI commands per hour per authenticated user.
+  if (!checkRateLimit(`ai:${uid}`, 25, 3_600_000)) {
+    return jsonResponse({ error: 'הגעתם למכסת השימוש השעתית בעוזר ה-AI. נסו שוב בעוד מעט.' }, 429, cors);
+  }
+
+  let rawBody: Record<string, unknown>;
+  try {
+    rawBody = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON body' }, 400, cors);
+  }
+
+  const model = typeof rawBody.model === 'string' ? rawBody.model.trim() : '';
+  if (!AI_ALLOWED_MODELS.has(model) || rawBody.input === undefined) {
+    return jsonResponse({ error: 'Unsupported model or missing input' }, 400, cors);
+  }
+
+  const forwardBody: Record<string, unknown> = {
+    model,
+    input: rawBody.input,
+    store: Boolean(rawBody.store),
+  };
+  if (typeof rawBody.system_instruction === 'string') {
+    forwardBody.system_instruction = rawBody.system_instruction;
+  }
+  if (rawBody.generation_config && typeof rawBody.generation_config === 'object') {
+    forwardBody.generation_config = rawBody.generation_config;
+  }
+  if (rawBody.response_format !== undefined) {
+    forwardBody.response_format = rawBody.response_format;
+  }
+  if (typeof rawBody.response_mime_type === 'string') {
+    forwardBody.response_mime_type = rawBody.response_mime_type;
+  }
+  if (typeof rawBody.previous_interaction_id === 'string' && rawBody.previous_interaction_id.trim()) {
+    forwardBody.previous_interaction_id = rawBody.previous_interaction_id.trim();
+  }
+
+  const upstream = await fetch(GEMINI_INTERACTIONS_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': env.GEMINI_API_KEY,
+    },
+    body: JSON.stringify(forwardBody),
+  });
+
+  const text = await upstream.text();
+  return new Response(text, {
+    status: upstream.status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get('Origin');
@@ -303,6 +394,9 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/ai') {
+      return handleAiProxy(request, env, cors);
+    }
     if (request.method !== 'POST' || url.pathname !== '/notify') {
       return jsonResponse({ error: 'Not found' }, 404, cors);
     }

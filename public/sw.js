@@ -57,10 +57,11 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin APIs (Firestore, Gemini, OpenAI, Anthropic, Fonts).
   if (url.origin !== self.location.origin) return;
 
-  // Always hit the network directly for Android app version, push configuration, live price snapshots, and standalone course mini-site.
+  // Always hit the network directly for Android app version, push configuration, live price snapshots, privacy policy, and standalone course mini-site.
   if (
     url.pathname.includes('/course/') ||
     url.pathname.endsWith('/course') ||
+    url.pathname.endsWith('/privacy.html') ||
     url.pathname.endsWith('/android-version.json') ||
     url.pathname.endsWith('/push-config.json') ||
     url.pathname.endsWith('/prices-snapshot.json')

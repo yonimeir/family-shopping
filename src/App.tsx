@@ -27,7 +27,8 @@ import {
   syncWidgetShopperState,
   type AppUpdateStatus,
 } from './lib/nativeBridge';
-import { getDeviceId, getMyName, getPendingInviteFromUrl, haptic, resolveFamilyId } from './lib/util';
+import { getDeviceId, getHomeName, getMyName, getPendingInviteFromUrl, haptic, joinHome, resolveFamilyId } from './lib/util';
+import { consumeGoogleRedirectResult } from './lib/googleAuth';
 import {
   dispatchPushEventWithResult,
   getPushVapidKey,
@@ -50,6 +51,7 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { PriceCompareSheet } from './components/PriceCompareSheet';
 
 type Mode = 'home' | 'super';
+const ENABLE_PRICE_COMPARE = false;
 type SheetState =
   | { kind: 'add'; name: string }
   | { kind: 'edit'; item: CatalogItem }
@@ -584,6 +586,29 @@ export default function App() {
     [actions, showToast]
   );
 
+  // Handle Google OAuth redirect return (mobile / WebView fallback when popup is blocked).
+  useEffect(() => {
+    let cancelled = false;
+    void consumeGoogleRedirectResult(familyId, getHomeName()).then((res) => {
+      if (cancelled || !res) return;
+      if (!res.ok) {
+        if (res.error) showToast(res.error);
+        return;
+      }
+      if (res.restoredFamilyId && res.restoredFamilyId !== familyId) {
+        joinHome(res.restoredFamilyId, res.user?.displayName || undefined, res.restoredHomeName);
+        setFamilyId(res.restoredFamilyId);
+        showToast('שוחזר הבית השמור בחשבון Google');
+      } else if (res.user) {
+        showToast('חשבון Google חובר וגיבה את הבית');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onToggle = useCallback(
     (item: CatalogItem) => {
       haptic();
@@ -771,7 +796,7 @@ export default function App() {
               onAddNew={onAddNew}
               onProgrammaticScroll={onProgrammaticScroll}
               voiceFilterCmd={voiceCatalogCmd}
-              onOpenPriceCompare={() => setSheet({ kind: 'prices' })}
+              onOpenPriceCompare={ENABLE_PRICE_COMPARE ? () => setSheet({ kind: 'prices' }) : undefined}
             />
           </>
         ) : (
@@ -889,7 +914,7 @@ export default function App() {
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet?.kind === 'prices' && (
+      {ENABLE_PRICE_COMPARE && sheet?.kind === 'prices' && (
         <PriceCompareSheet
           state={state}
           onClose={() => setSheet(null)}
