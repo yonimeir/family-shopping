@@ -50,7 +50,7 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Signed Release APK
+      - name: Build Signed Release APK & Play Store AAB
         if: steps.signcheck.outputs.signed == 'true'
         working-directory: android
         env:
@@ -60,7 +60,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease bundleRelease
 
       - name: Build Debug APK (fallback)
         if: steps.signcheck.outputs.signed != 'true'
@@ -69,7 +69,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Prepare APK upload path
+      - name: Prepare APK & AAB upload path
         run: |
           mkdir -p apk-out
           if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
@@ -77,9 +77,12 @@ jobs:
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk apk-out/app-debug.apk
           fi
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab apk-out/app-release.aab
+          fi
 
-      - name: Upload APK artifact
+      - name: Upload APK & AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: ein-klum-android-apk
-          path: apk-out/*.apk
+          path: apk-out/*

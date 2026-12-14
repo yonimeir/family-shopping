@@ -23,7 +23,20 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 import com.google.firebase.messaging.FirebaseMessaging;
+import org.json.JSONObject;
 import java.lang.ref.WeakReference;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
@@ -46,6 +59,7 @@ public class MainActivity extends BridgeActivity {
     private static final String APP_LINK_HOST = "yonimeir.github.io";
     private static final String APP_LINK_PATH_PREFIX = "/family-shopping";
     private static final String ALLOWED_UPDATE_PREFIX = "https://github.com/yonimeir/family-shopping/releases/";
+    private static final String GOOGLE_WEB_CLIENT_ID = "826189234717-uuu999n3r1d5vunghsacuqd9pji7igv6.apps.googleusercontent.com";
 
     private volatile String pendingQuickAction = null;
     private volatile String pendingVoiceTranscript = null;
@@ -69,6 +83,66 @@ public class MainActivity extends BridgeActivity {
         final String safe = token.replaceAll("[^A-Za-z0-9:_\\-]", "");
         final String js = "if(typeof window.__einKlumPushToken==='function'){window.__einKlumPushToken('" + safe + "');}";
         runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private void deliverGoogleSignInToWeb(String idToken, String error) {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        final String tokenArg = idToken != null ? JSONObject.quote(idToken) : "null";
+        final String errArg = error != null ? JSONObject.quote(error) : "null";
+        final String js = "if(typeof window.__einKlumGoogleSignIn==='function'){window.__einKlumGoogleSignIn("
+            + tokenArg + "," + errArg + ");}";
+        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private void launchNativeGoogleSignIn() {
+        try {
+            GetSignInWithGoogleOption googleOption =
+                new GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(googleOption)
+                .build();
+            CredentialManager credentialManager = CredentialManager.create(this);
+            credentialManager.getCredentialAsync(
+                this,
+                request,
+                null,
+                ContextCompat.getMainExecutor(this),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(@NonNull GetCredentialResponse result) {
+                        Credential credential = result.getCredential();
+                        if (credential instanceof CustomCredential
+                            && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                            try {
+                                GoogleIdTokenCredential googleCred =
+                                    GoogleIdTokenCredential.createFrom(credential.getData());
+                                deliverGoogleSignInToWeb(googleCred.getIdToken(), null);
+                            } catch (GoogleIdTokenParsingException e) {
+                                deliverGoogleSignInToWeb(null, "PARSE_ERROR");
+                            }
+                        } else {
+                            deliverGoogleSignInToWeb(null, "UNEXPECTED_CREDENTIAL");
+                        }
+                    }
+
+                    @Override
+                    public void onError(@NonNull GetCredentialException e) {
+                        if (e instanceof GetCredentialCancellationException) {
+                            deliverGoogleSignInToWeb(null, "CANCELLED");
+                        } else if (e instanceof NoCredentialException) {
+                            deliverGoogleSignInToWeb(null, "NO_CREDENTIAL");
+                        } else {
+                            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                            deliverGoogleSignInToWeb(null, msg);
+                        }
+                    }
+                }
+            );
+        } catch (Exception e) {
+            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            deliverGoogleSignInToWeb(null, msg);
+        }
     }
 
     private void deliverPushPermissionToWeb() {
@@ -468,6 +542,11 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public String getPushPermissionStatus() {
             return computePushPermissionStatus();
+        }
+
+        @JavascriptInterface
+        public void startGoogleSignIn() {
+            runOnUiThread(MainActivity.this::launchNativeGoogleSignIn);
         }
 
         @JavascriptInterface

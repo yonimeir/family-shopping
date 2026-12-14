@@ -15,6 +15,7 @@ interface EinKlumWidgetBridge {
   requestPushPermission?: () => void;
   getPushToken?: () => string;
   clearUnreadBadge?: () => void;
+  startGoogleSignIn?: () => void;
 }
 
 declare global {
@@ -26,6 +27,7 @@ declare global {
     __einKlumUpdateState?: (status: AppUpdateStatus, progress: number) => void;
     __einKlumPushToken?: (token: string) => void;
     __einKlumPushPermission?: (status: NativePushPermission) => void;
+    __einKlumGoogleSignIn?: (idToken: string | null, error: string | null) => void;
   }
 }
 
@@ -219,4 +221,61 @@ export function subscribeNativePushPermission(
       delete window.__einKlumPushPermission;
     }
   };
+}
+
+export function isNativeGoogleSignInSupported(): boolean {
+  try {
+    return typeof window.EinKlumWidget?.startGoogleSignIn === 'function';
+  } catch {
+    return false;
+  }
+}
+
+export type NativeGoogleSignInResult =
+  | { ok: true; idToken: string }
+  | { ok: false; cancelled?: boolean; error: string };
+
+export function requestNativeGoogleIdToken(): Promise<NativeGoogleSignInResult> {
+  return new Promise((resolve) => {
+    const fn = window.EinKlumWidget?.startGoogleSignIn;
+    if (typeof fn !== 'function') {
+      resolve({ ok: false, error: 'התחברות Google נייטיבית לא זמינה בגרסה זו.' });
+      return;
+    }
+    let settled = false;
+    const finish = (res: NativeGoogleSignInResult) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      delete window.__einKlumGoogleSignIn;
+      resolve(res);
+    };
+    const timer = window.setTimeout(() => {
+      finish({ ok: false, error: 'פג הזמן להשלמת הכניסה עם Google. נסו שוב.' });
+    }, 90_000);
+
+    window.__einKlumGoogleSignIn = (idToken: string | null, error: string | null) => {
+      const cleanToken = typeof idToken === 'string' ? idToken.trim() : '';
+      if (cleanToken) {
+        finish({ ok: true, idToken: cleanToken });
+        return;
+      }
+      const errCode = typeof error === 'string' ? error.trim() : '';
+      if (errCode === 'CANCELLED') {
+        finish({ ok: false, cancelled: true, error: 'הכניסה בוטלה' });
+        return;
+      }
+      if (errCode === 'NO_CREDENTIAL') {
+        finish({ ok: false, error: 'לא נמצא חשבון Google במכשיר. הוסיפו חשבון Google בהגדרות הטלפון ונסו שוב.' });
+        return;
+      }
+      finish({ ok: false, error: errCode ? `שגיאת כניסה (${errCode})` : 'לא ניתן להשלים את הכניסה עם Google.' });
+    };
+
+    try {
+      fn.call(window.EinKlumWidget);
+    } catch {
+      finish({ ok: false, error: 'לא ניתן לפתוח את חלון הכניסה של Google.' });
+    }
+  });
 }

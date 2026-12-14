@@ -4,8 +4,10 @@ import {
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  linkWithCredential,
   linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
   signInWithCredential,
   signInWithPopup,
@@ -15,6 +17,11 @@ import {
 } from 'firebase/auth';
 import { deleteDoc, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { firebaseConfig, isFirebaseConfigured } from '../backend/config';
+import {
+  getNativeAppVersion,
+  isNativeGoogleSignInSupported,
+  requestNativeGoogleIdToken,
+} from './nativeBridge';
 
 export interface GoogleAccountInfo {
   uid: string;
@@ -183,8 +190,61 @@ export async function signInWithGoogle(
     return { ok: false, error: 'חיבור ענן (Firebase) אינו מוגדר.' };
   }
 
-  const provider = createGoogleProvider();
   const current = h.auth.currentUser;
+
+  // Native Android APK path: use Android Credential Manager (works seamlessly inside WebView & Google Play).
+  if (isNativeGoogleSignInSupported()) {
+    const nativeRes = await requestNativeGoogleIdToken();
+    if (!nativeRes.ok) {
+      return { ok: false, error: nativeRes.error };
+    }
+    try {
+      const credential = GoogleAuthProvider.credential(nativeRes.idToken);
+      let signedInUser: User;
+      if (current && current.isAnonymous) {
+        try {
+          const linked = await linkWithCredential(current, credential);
+          signedInUser = linked.user;
+        } catch (linkErr) {
+          const code =
+            linkErr && typeof linkErr === 'object' && 'code' in linkErr
+              ? String((linkErr as { code?: unknown }).code || '')
+              : '';
+          if (
+            code === 'auth/credential-already-in-use' ||
+            code === 'auth/email-already-in-use' ||
+            code === 'auth/provider-already-linked'
+          ) {
+            const cred = await signInWithCredential(h.auth, credential);
+            signedInUser = cred.user;
+          } else {
+            throw linkErr;
+          }
+        }
+      } else {
+        const cred = await signInWithCredential(h.auth, credential);
+        signedInUser = cred.user;
+      }
+      const restored = await reconcileUserHome(signedInUser, currentFamilyId, currentHomeName);
+      return {
+        ok: true,
+        user: toAccountInfo(signedInUser) ?? undefined,
+        ...restored,
+      };
+    } catch (err) {
+      return { ok: false, error: formatAuthError(err) };
+    }
+  }
+
+  // Older Android APK without native Credential Manager bridge: tell user to update to 1.8+.
+  if (getNativeAppVersion() !== null) {
+    return {
+      ok: false,
+      error: 'יש לעדכן את אפליקציית האנדרואיד לגרסה החדשה (1.8) כדי להתחבר עם Google.',
+    };
+  }
+
+  const provider = createGoogleProvider();
 
   try {
     let signedInUser: User;
@@ -274,7 +334,13 @@ export async function deleteGoogleAccount(familyId?: string | null): Promise<{ o
           ? String((delErr as { code?: unknown }).code || '')
           : '';
       if (code === 'auth/requires-recent-login' && isGoogleUser(user)) {
-        await reauthenticateWithPopup(user, createGoogleProvider());
+        if (isNativeGoogleSignInSupported()) {
+          const nativeRes = await requestNativeGoogleIdToken();
+          if (!nativeRes.ok) return { ok: false, error: nativeRes.error };
+          await reauthenticateWithCredential(user, GoogleAuthProvider.credential(nativeRes.idToken));
+        } else {
+          await reauthenticateWithPopup(user, createGoogleProvider());
+        }
         await deleteUser(user);
       } else {
         throw delErr;
