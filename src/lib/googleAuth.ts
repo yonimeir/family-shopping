@@ -7,6 +7,7 @@ import {
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithPopup,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -65,6 +66,9 @@ function formatAuthError(err: unknown): string {
     err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return 'הכניסה בוטלה';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'הדפדפן חסם את חלון הכניסה של Google — אפשרו חלונות קופצים (Pop-ups) בדפדפן ונסו שוב.';
   }
   if (code === 'auth/operation-not-allowed') {
     return 'חיבור Google עדיין לא הופעל ב-Firebase Console (Authentication → Sign-in method → Google).';
@@ -198,8 +202,14 @@ export async function signInWithGoogle(
           code === 'auth/email-already-in-use' ||
           code === 'auth/provider-already-linked'
         ) {
-          const cred = await signInWithPopup(h.auth, provider);
-          signedInUser = cred.user;
+          const pendingCred = GoogleAuthProvider.credentialFromError(linkErr as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
+          if (pendingCred) {
+            const cred = await signInWithCredential(h.auth, pendingCred);
+            signedInUser = cred.user;
+          } else {
+            const cred = await signInWithPopup(h.auth, provider);
+            signedInUser = cred.user;
+          }
         } else {
           throw linkErr;
         }
@@ -218,7 +228,14 @@ export async function signInWithGoogle(
   } catch (err) {
     const code =
       err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+    const canRedirectSafely =
+      typeof location !== 'undefined' &&
+      Boolean(firebaseConfig.authDomain) &&
+      location.hostname === firebaseConfig.authDomain;
+    if (
+      canRedirectSafely &&
+      (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')
+    ) {
       try {
         await signInWithRedirect(h.auth, provider);
         return { ok: true, redirected: true };
