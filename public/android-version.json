@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.7.0",
+  "versionCode": 8,
+  "versionName": "1.8.0",
   "apkUrl": "https://github.com/yonimeir/family-shopping/releases/latest/download/ein-klum-android.apk",
-  "notes": "הקלטה קולית מהירה בכרטיס צף ישירות מהווידג'ט על מסך הבית, פתיחת האפליקציה אוטומטית בסיום הדיבור ותמיכה משופרת במכשירי שיאומי ופיקסל."
+  "notes": "התחברות נייטיבית עם Google לגיבוי ושחזור הבית, עוזר AI מובנה בלי צורך במפתח אישי, ודף מדיניות פרטיות."
 }
