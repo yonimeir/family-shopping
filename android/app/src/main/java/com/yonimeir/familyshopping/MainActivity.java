@@ -34,7 +34,6 @@ import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.NoCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 import com.google.firebase.messaging.FirebaseMessaging;
 import org.json.JSONObject;
 import java.lang.ref.WeakReference;
@@ -118,7 +117,7 @@ public class MainActivity extends BridgeActivity {
                                 GoogleIdTokenCredential googleCred =
                                     GoogleIdTokenCredential.createFrom(credential.getData());
                                 deliverGoogleSignInToWeb(googleCred.getIdToken(), null);
-                            } catch (GoogleIdTokenParsingException e) {
+                            } catch (Exception e) {
                                 deliverGoogleSignInToWeb(null, "PARSE_ERROR");
                             }
                         } else {
