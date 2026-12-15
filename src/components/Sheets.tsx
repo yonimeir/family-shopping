@@ -1004,7 +1004,6 @@ export function SettingsSheet({
                   </span>
                   <div className="settings-row-copy">
                     <div className="settings-row-title">מצב כהה</div>
-                    <div className="settings-row-sub">נייר כהה חם עם גזירי נייר</div>
                   </div>
                 </div>
                 <button

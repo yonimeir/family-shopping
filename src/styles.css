@@ -5414,15 +5414,15 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 }
 
 :root[data-theme="dark"] .clean-card:nth-child(odd) .packshot-img-loaded {
-  transform: scale(1.16) rotate(-1.2deg);
+  transform: scale(1) rotate(-1.2deg);
 }
 
 :root[data-theme="dark"] .clean-card:nth-child(even) .packshot-img-loaded {
-  transform: scale(1.16) rotate(1.1deg);
+  transform: scale(1) rotate(1.1deg);
 }
 
 :root[data-theme="dark"] .super-item-img-loaded {
-  transform: scale(1.14);
+  transform: scale(1);
 }
 
 :root[data-theme="dark"] .packshot-shimmer {
