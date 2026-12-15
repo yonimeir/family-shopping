@@ -58,6 +58,7 @@
 html {
   margin: 0;
   padding: 0;
+  background-color: var(--bg-app);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -66,7 +67,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
-  background-color: var(--bg-app);
+  background: transparent;
   color: var(--text-main);
 }
 .parallax-bg {
@@ -77,8 +78,8 @@ body {
   will-change: transform;
   background-color: var(--bg-app);
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.06) 1px, transparent 1px),
     url('./assets/paper-grain.png');
   background-size: 24px 24px, 24px 24px, auto;
   background-repeat: repeat, repeat, repeat;
@@ -5298,86 +5299,109 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 }
 
 :root[data-theme="dark"] {
-  --bg-app: oklch(0.138 0.013 148);
-  --surface-card: oklch(0.180 0.013 148);
-  --surface-subtle: oklch(0.212 0.013 148);
-  --surface-elevated: oklch(0.232 0.014 148);
+  /* Warm Dark Kraft / Sketchbook Paper (~#333029) */
+  --bg-app: oklch(0.315 0.014 82);
+  --surface-card: oklch(0.358 0.015 82);
+  --surface-subtle: oklch(0.394 0.015 82);
+  --surface-elevated: oklch(0.422 0.016 82);
 
-  --text-main: oklch(0.935 0.010 85);
-  --text-muted: oklch(0.720 0.014 85);
-  --text-hint: oklch(0.585 0.014 85);
+  --text-main: oklch(0.950 0.010 82);
+  --text-muted: oklch(0.780 0.014 82);
+  --text-hint: oklch(0.660 0.014 82);
 
-  --border-hairline: oklch(0.94 0.010 90 / 0.11);
-  --border-subtle: oklch(0.94 0.010 90 / 0.07);
+  --border-hairline: oklch(0.94 0.014 82 / 0.14);
+  --border-subtle: oklch(0.94 0.014 82 / 0.09);
 
-  --brand-emerald: oklch(0.58 0.145 152);
-  --brand-emerald-dark: oklch(0.73 0.135 152);
-  --brand-emerald-light: oklch(0.23 0.045 152);
-  --text-on-brand: oklch(0.12 0.020 152);
+  --brand-emerald: oklch(0.58 0.140 152);
+  --brand-emerald-dark: oklch(0.76 0.130 152);
+  --brand-emerald-light: oklch(0.34 0.048 152);
+  --text-on-brand: oklch(0.16 0.020 152);
 
-  --cart-active-bg: oklch(0.220 0.048 152);
-  --cart-active-border: oklch(0.60 0.135 152);
-  --cart-active-text: oklch(0.91 0.050 152);
+  --cart-active-bg: oklch(0.355 0.045 152);
+  --cart-active-border: oklch(0.64 0.135 152);
+  --cart-active-text: oklch(0.93 0.045 152);
 
-  --author-bg: oklch(0.24 0.040 152);
-  --author-border: oklch(0.46 0.085 152);
-  --author-text: oklch(0.89 0.045 152);
+  --author-bg: oklch(0.34 0.040 152);
+  --author-border: oklch(0.52 0.085 152);
+  --author-text: oklch(0.91 0.045 152);
 
-  --card-highlight: inset 0 1px 0 0 oklch(0.96 0.01 90 / 0.07);
-  --card-shadow: 0 3px 10px 0 oklch(0.04 0.01 148 / 0.42), var(--card-highlight);
-  --card-active-shadow: 0 5px 14px -2px oklch(0.55 0.14 152 / 0.24), var(--card-highlight);
+  --card-highlight: inset 0 1px 0 0 oklch(0.96 0.014 82 / 0.09);
+  --card-shadow: 0 3px 10px 0 oklch(0.14 0.01 82 / 0.36), var(--card-highlight);
+  --card-active-shadow: 0 5px 14px -2px oklch(0.55 0.14 152 / 0.25), var(--card-highlight);
 }
 
 :root[data-theme="dark"] .parallax-bg {
   background-color: var(--bg-app);
   background-image:
-    linear-gradient(to right, oklch(0.92 0.015 88 / 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.92 0.015 88 / 0.075) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px;
+    linear-gradient(to right, oklch(0.93 0.018 82 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.93 0.018 82 / 0.08) 1px, transparent 1px),
+    url('./assets/paper-grain.png');
+  background-size: 24px 24px, 24px 24px, auto;
+  background-repeat: repeat, repeat, repeat;
+  background-blend-mode: normal, normal, soft-light;
 }
 
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .topbar-safe-shield {
-  background: oklch(0.148 0.013 148 / 0.88);
+  background: oklch(0.305 0.014 82 / 0.88);
   border-color: var(--border-hairline);
 }
 
 :root[data-theme="dark"] .cat-bar,
 :root[data-theme="dark"] .search-sticky-wrap {
-  background: oklch(0.148 0.013 148 / 0.90);
+  background: oklch(0.305 0.014 82 / 0.90);
 }
 
 :root[data-theme="dark"] .clean-card {
-  background: oklch(0.180 0.013 148 / 0.88);
+  background: oklch(0.358 0.015 82 / 0.84);
   border-color: var(--border-hairline);
 }
 
 :root[data-theme="dark"] .clean-card-active {
-  background: oklch(0.220 0.048 152 / 0.92);
+  background: oklch(0.355 0.045 152 / 0.90);
   border-color: var(--cart-active-border);
+}
+
+:root[data-theme="dark"] .clean-card-check {
+  background: oklch(0.29 0.013 82 / 0.85);
+  border-color: oklch(0.92 0.015 82 / 0.28);
+}
+
+:root[data-theme="dark"] .clean-card-check-on {
+  background: var(--brand-emerald);
+  border-color: var(--brand-emerald);
+}
+
+:root[data-theme="dark"] .packshot-media {
+  padding: 2px 4px;
 }
 
 :root[data-theme="dark"] .packshot-img,
 :root[data-theme="dark"] .super-item-img,
 :root[data-theme="dark"] .edit-art-thumb img {
   mix-blend-mode: normal;
-  filter: drop-shadow(0 5px 8px oklch(0.04 0.01 148 / 0.62));
+  /* Warm cream paper tone matching light mode paper + grounded drop shadow */
+  filter: sepia(0.18) saturate(1.06) brightness(0.94) drop-shadow(0 5px 8px oklch(0.14 0.012 82 / 0.52));
 }
 
 :root[data-theme="dark"] .clean-card:nth-child(odd) .packshot-img-loaded {
-  transform: rotate(-1.3deg);
+  transform: scale(1.16) rotate(-1.2deg);
 }
 
 :root[data-theme="dark"] .clean-card:nth-child(even) .packshot-img-loaded {
-  transform: rotate(1.2deg);
+  transform: scale(1.16) rotate(1.1deg);
+}
+
+:root[data-theme="dark"] .super-item-img-loaded {
+  transform: scale(1.14);
 }
 
 :root[data-theme="dark"] .packshot-shimmer {
   background: linear-gradient(
     100deg,
-    oklch(0.20 0.012 148 / 0.7) 25%,
-    oklch(0.26 0.014 148 / 0.9) 50%,
-    oklch(0.20 0.012 148 / 0.7) 75%
+    oklch(0.36 0.014 82 / 0.7) 25%,
+    oklch(0.42 0.015 82 / 0.9) 50%,
+    oklch(0.36 0.014 82 / 0.7) 75%
   );
   background-size: 220% 100%;
 }

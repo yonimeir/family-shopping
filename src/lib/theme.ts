@@ -32,7 +32,7 @@ export function applyThemeToDom(pref: ThemePreference = getThemePreference()): R
     document.documentElement.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', resolved === 'dark' ? '#1c231e' : '#faf9f6');
+      meta.setAttribute('content', resolved === 'dark' ? '#333029' : '#faf9f6');
     }
   }
   return resolved;
