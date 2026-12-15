@@ -81,7 +81,7 @@ import {
   subscribeGoogleAccount,
   type GoogleAccountInfo,
 } from '../lib/googleAuth';
-import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
+import { resolveTheme, setThemePreference } from '../lib/theme';
 import { updateActiveStoreOrder } from '../lib/storeProfiles';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
@@ -446,7 +446,7 @@ export function CheckoutSheet({
 }
 
 // ---------------- Settings ----------------
-type SettingsView = 'root' | 'ai' | 'aisles' | 'switch-home' | 'logs';
+type SettingsView = 'root' | 'aisles' | 'advanced' | 'ai' | 'switch-home' | 'logs';
 
 export function SettingsSheet({
   state,
@@ -497,7 +497,7 @@ export function SettingsSheet({
   const [googleAccount, setGoogleAccount] = useState<GoogleAccountInfo | null>(() => getCurrentGoogleAccount());
   const [googleBusy, setGoogleBusy] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
-  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
+  const [isDark, setIsDark] = useState<boolean>(() => resolveTheme() === 'dark');
 
   useEffect(() => subscribeGoogleAccount(setGoogleAccount), []);
 
@@ -792,19 +792,28 @@ export function SettingsSheet({
 
   const sheetTitle =
     view === 'ai'
-      ? 'עוזר קולי חכם (AI)'
+      ? 'מפתח AI אישי'
       : view === 'aisles'
         ? 'סדר המחלקות בסופר'
-        : view === 'switch-home'
-          ? 'מעבר לבית אחר'
-          : view === 'logs'
-            ? 'אבחון ותקלות'
-            : 'הגדרות';
+        : view === 'advanced'
+          ? 'הגדרות מתקדמות'
+          : view === 'switch-home'
+            ? 'מעבר לבית אחר'
+            : view === 'logs'
+              ? 'אבחון ותקלות'
+              : 'הגדרות';
+
+  const handleBack =
+    view === 'ai' || view === 'logs'
+      ? () => setView('advanced')
+      : view !== 'root'
+        ? () => setView('root')
+        : undefined;
 
   return (
     <Sheet
       title={sheetTitle}
-      onBack={view !== 'root' ? () => setView('root') : undefined}
+      onBack={handleBack}
       onClose={onClose}
       className="sheet-settings"
     >
@@ -838,6 +847,33 @@ export function SettingsSheet({
             </button>
           </div>
 
+          <section className="settings-group" aria-labelledby="sg-aisles">
+            <div className="settings-group-head">
+              <h3 id="sg-aisles" className="settings-group-label">סדר בסופר</h3>
+            </div>
+            <div className="settings-group-card">
+              <button
+                type="button"
+                className="settings-nav-row"
+                onClick={() => setView('aisles')}
+              >
+                <span className="settings-row-start">
+                  <span className="settings-row-icon" aria-hidden="true">
+                    <IconSparkles className="w-4 h-4" />
+                  </span>
+                  <span className="settings-row-copy">
+                    <span className="settings-row-title">סדר המחלקות בסופר</span>
+                    <span className="settings-row-sub">סידור לפי מסלול ההליכה ושמירה לפי סניף</span>
+                  </span>
+                </span>
+                <span className="settings-row-end">
+                  <span className="settings-status-pill is-muted tabular-nums">{cats.length} מחלקות</span>
+                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          </section>
+
           <section className="settings-group" aria-labelledby="sg-profile">
             <div className="settings-group-head">
               <h3 id="sg-profile" className="settings-group-label">הבית והפרופיל</h3>
@@ -865,35 +901,6 @@ export function SettingsSheet({
                     void saveUserHomeBackup(familyId, homeName);
                   }}
                 />
-              </div>
-              <div className="settings-theme-row">
-                <div className="settings-row-copy">
-                  <div className="settings-row-title">מראה ותצוגה</div>
-                  <div className="settings-row-sub">מצב בהיר, מצב כהה עם גזירי נייר, או לפי הגדרת המכשיר</div>
-                </div>
-                <div className="theme-segmented" role="radiogroup" aria-label="בחירת ערכת נושא">
-                  {(
-                    [
-                      ['system', 'אוטומטי'],
-                      ['light', 'בהיר'],
-                      ['dark', 'כהה'],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      role="radio"
-                      aria-checked={themePref === val}
-                      className={`theme-seg-btn${themePref === val ? ' is-active' : ''}`}
-                      onClick={() => {
-                        setThemePref(val);
-                        setThemePreference(val);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
               </div>
               <div className="settings-account-row">
                 <div className="settings-row-copy">
@@ -987,30 +994,34 @@ export function SettingsSheet({
 
           <section className="settings-group" aria-labelledby="sg-smart">
             <div className="settings-group-head">
-              <h3 id="sg-smart" className="settings-group-label">עוזר קולי והתראות</h3>
+              <h3 id="sg-smart" className="settings-group-label">מראה והתראות</h3>
             </div>
             <div className="settings-group-card">
-              <button
-                type="button"
-                className="settings-nav-row"
-                onClick={() => setView('ai')}
-              >
-                <span className="settings-row-start">
-                  <span className="settings-row-icon" aria-hidden="true">
+              <div className="settings-control-row">
+                <div className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
                     <IconSparkles className="w-4 h-4" />
                   </span>
-                  <span className="settings-row-copy">
-                    <span className="settings-row-title">עוזר קולי חכם (AI)</span>
-                    <span className="settings-row-sub">ספק AI, מפתח וסנכרון אוטומטי לבית</span>
-                  </span>
-                </span>
-                <span className="settings-row-end">
-                  <span className={`settings-status-pill ${isSyncedExact || hasLocalAiKey || state.sharedAi ? 'is-active' : 'is-muted'}`}>
-                    {aiStatusLabel}
-                  </span>
-                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
-                </span>
-              </button>
+                  <div className="settings-row-copy">
+                    <div className="settings-row-title">מצב כהה</div>
+                    <div className="settings-row-sub">נייר כהה חם עם גזירי נייר</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isDark}
+                  className={`settings-switch ${isDark ? 'is-on' : ''}`}
+                  onClick={() => {
+                    const nextDark = !isDark;
+                    setIsDark(nextDark);
+                    setThemePreference(nextDark ? 'dark' : 'light');
+                  }}
+                  aria-label="הפעלת מצב כהה"
+                >
+                  <span className="settings-switch-label">{isDark ? 'כהה' : 'בהיר'}</span>
+                </button>
+              </div>
 
               <div className="settings-control-row">
                 <div className="settings-row-start">
@@ -1022,33 +1033,21 @@ export function SettingsSheet({
                     <div className="settings-row-sub">כשמתקבלת הודעה או תמונה</div>
                   </div>
                 </div>
-                <div className="settings-inline-actions">
-                  <button
-                    type="button"
-                    className="settings-test-pill"
-                    onClick={() => {
-                      playAlertChime({ forceWeb: true });
-                      onToast('צליל ההתראה נוגן');
-                    }}
-                  >
-                    בדיקה
-                  </button>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={!chatMuted}
-                    className={`settings-switch ${!chatMuted ? 'is-on' : ''}`}
-                    onClick={() => {
-                      const next = !chatMuted;
-                      setChatMuted(next);
-                      setChatMutedState(next);
-                      onToast(next ? "צליל צ'אט הושתק במכשיר הזה" : "צליל צ'אט הופעל");
-                    }}
-                    aria-label="הפעלת צליל והתראות צ'אט"
-                  >
-                    <span className="settings-switch-label">{chatMuted ? 'מושתק' : 'פעיל'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!chatMuted}
+                  className={`settings-switch ${!chatMuted ? 'is-on' : ''}`}
+                  onClick={() => {
+                    const next = !chatMuted;
+                    setChatMuted(next);
+                    setChatMutedState(next);
+                    onToast(next ? "צליל צ'אט הושתק במכשיר הזה" : "צליל צ'אט הופעל");
+                  }}
+                  aria-label="הפעלת צליל והתראות צ'אט"
+                >
+                  <span className="settings-switch-label">{chatMuted ? 'מושתק' : 'פעיל'}</span>
+                </button>
               </div>
 
               {isNativePushSupported() && (
@@ -1075,31 +1074,17 @@ export function SettingsSheet({
                       </div>
                     </div>
                   </div>
-                  <div className="settings-inline-actions">
-                    {pushPerm === 'granted' ? (
-                      <>
-                        {onSendTestPush && (
-                          <button
-                            type="button"
-                            className="settings-test-pill"
-                            disabled={sendingTestPush}
-                            onClick={() => void handleTestPush()}
-                          >
-                            {sendingTestPush ? 'שולח...' : 'בדיקה'}
-                          </button>
-                        )}
-                        <span className="settings-status-pill is-active">מופעל</span>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="settings-test-pill"
-                        onClick={() => requestNativePushPermission()}
-                      >
-                        {pushPerm === 'denied' ? 'פתח הגדרות' : 'הפעל'}
-                      </button>
-                    )}
-                  </div>
+                  {pushPerm === 'granted' ? (
+                    <span className="settings-status-pill is-active">מופעל</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="settings-test-pill"
+                      onClick={() => requestNativePushPermission()}
+                    >
+                      {pushPerm === 'denied' ? 'פתח הגדרות' : 'הפעל'}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1129,179 +1114,211 @@ export function SettingsSheet({
                       </div>
                     </div>
                   </div>
-                  <div className="settings-inline-actions">
-                    {webPushPerm === 'granted' ? (
-                      <>
-                        {onSendTestPush && (
-                          <button
-                            type="button"
-                            className="settings-test-pill"
-                            disabled={sendingTestPush}
-                            onClick={() => void handleTestPush()}
-                          >
-                            {sendingTestPush ? 'שולח...' : 'בדיקה'}
-                          </button>
-                        )}
-                        <span className="settings-status-pill is-active">מופעל</span>
-                      </>
-                    ) : webPushPerm === 'ios-install-needed' ? (
-                      <span className="settings-status-pill is-muted">מסך הבית</span>
-                    ) : webPushPerm === 'denied' ? (
-                      <span className="settings-status-pill is-muted">חסום</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="settings-test-pill"
-                        disabled={enablingWebPush}
-                        onClick={() => void handleEnableWebPush()}
-                      >
-                        {enablingWebPush ? 'מפעיל...' : 'הפעל'}
-                      </button>
-                    )}
-                  </div>
+                  {webPushPerm === 'granted' ? (
+                    <span className="settings-status-pill is-active">מופעל</span>
+                  ) : webPushPerm === 'ios-install-needed' ? (
+                    <span className="settings-status-pill is-muted">מסך הבית</span>
+                  ) : webPushPerm === 'denied' ? (
+                    <span className="settings-status-pill is-muted">חסום</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="settings-test-pill"
+                      disabled={enablingWebPush}
+                      onClick={() => void handleEnableWebPush()}
+                    >
+                      {enablingWebPush ? 'מפעיל...' : 'הפעל'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
           </section>
 
-          <section className="settings-group" aria-labelledby="sg-aisles">
-            <div className="settings-group-head">
-              <h3 id="sg-aisles" className="settings-group-label">סדר בסופר</h3>
-            </div>
+          <section className="settings-group" aria-labelledby="sg-advanced">
             <div className="settings-group-card">
               <button
                 type="button"
                 className="settings-nav-row"
-                onClick={() => setView('aisles')}
-              >
-                <span className="settings-row-start">
-                  <span className="settings-row-icon is-neutral" aria-hidden="true">
-                    <IconSparkles className="w-4 h-4" />
-                  </span>
-                  <span className="settings-row-copy">
-                    <span className="settings-row-title">סדר המחלקות בסופר</span>
-                    <span className="settings-row-sub">סידור לפי מסלול ההליכה ושמירה לפי סניף</span>
-                  </span>
-                </span>
-                <span className="settings-row-end">
-                  <span className="settings-status-pill is-muted tabular-nums">{cats.length} מחלקות</span>
-                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
-                </span>
-              </button>
-            </div>
-          </section>
-
-          <section className="settings-group" aria-labelledby="sg-system">
-            <div className="settings-group-head">
-              <h3 id="sg-system" className="settings-group-label">אפליקציה ומערכת</h3>
-            </div>
-            <div className="settings-group-card">
-              {androidUpdate && (
-                <>
-                  <div className="settings-control-row">
-                    <div className="settings-row-start">
-                      <span className="settings-row-icon is-neutral" aria-hidden="true">
-                        <IconDownload className="w-4 h-4" />
-                      </span>
-                      <div className="settings-row-copy">
-                        <div className="settings-row-title">אפליקציית אנדרואיד</div>
-                        <div className="settings-row-sub tabular-nums">
-                          גרסה {androidUpdate.installed.versionName}
-                          {!androidUpdate.hasUpdate && updateCheckedAt ? ' · מעודכנת' : ''}
-                        </div>
-                      </div>
-                    </div>
-                    {!androidUpdate.hasUpdate ? (
-                      <button
-                        type="button"
-                        className="settings-test-pill"
-                        disabled={checkingUpdate}
-                        onClick={() => {
-                          void onCheckAndroidUpdate?.().then((res) => {
-                            if (res && !res.hasUpdate) {
-                              onToast('יש לך את הגרסה האחרונה');
-                            }
-                          });
-                        }}
-                      >
-                        {checkingUpdate ? 'בודק...' : 'בדוק עדכונים'}
-                      </button>
-                    ) : (
-                      <span className="settings-status-pill is-active tabular-nums">
-                        זמין v{androidUpdate.latest.versionName}
-                      </span>
-                    )}
-                  </div>
-
-                  {androidUpdate.hasUpdate && (
-                    <div className="settings-android-expand">
-                      <p className="muted">
-                        <strong className="tabular-nums">גרסה {androidUpdate.latest.versionName}</strong>
-                        {androidUpdate.latest.notes ? ` · ${androidUpdate.latest.notes}` : ''}
-                      </p>
-                      {updateState?.status === 'permission_needed' && (
-                        <p className="app-update-hint">
-                          אשרו בהגדרות המכשיר &quot;התקנה ממקור זה&quot; וחזרו לאפליקציה — ההתקנה תימשך אוטומטית.
-                        </p>
-                      )}
-                      <div className="app-update-actions">
-                        <button
-                          type="button"
-                          className="btn-primary app-update-action-btn tabular-nums"
-                          disabled={updateState?.status === 'downloading'}
-                          onClick={onStartAndroidUpdate}
-                        >
-                          {updateState?.status === 'downloading'
-                            ? updateState.progress >= 0
-                              ? `מוריד עדכון... ${updateState.progress}%`
-                              : 'מוריד עדכון...'
-                            : `עדכן לגרסה ${androidUpdate.latest.versionName}`}
-                        </button>
-                        {updateState?.status === 'error' && (
-                          <a
-                            href={androidUpdate.latest.apkUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-secondary app-update-fallback-link"
-                          >
-                            הורדה דרך הדפדפן
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-
-              <button
-                type="button"
-                className="settings-nav-row"
-                onClick={() => setView('logs')}
+                onClick={() => setView('advanced')}
               >
                 <span className="settings-row-start">
                   <span className="settings-row-icon is-neutral" aria-hidden="true">
                     <IconNote className="w-4 h-4" />
                   </span>
                   <span className="settings-row-copy">
-                    <span className="settings-row-title">אבחון ותקלות</span>
-                    <span className="settings-row-sub">לוג קול/סנכרון וכלי תחזוקה</span>
+                    <span className="settings-row-title">הגדרות מתקדמות</span>
+                    <span className="settings-row-sub">אבחון ותקלות, בדיקות התראות ומפתח AI אישי</span>
                   </span>
                 </span>
                 <span className="settings-row-end">
                   {hasLogError && <span className="ai-logs-err-dot" aria-hidden="true" />}
-                  <span className="settings-status-pill is-muted tabular-nums">{voiceLogs.length}</span>
                   <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </span>
               </button>
             </div>
           </section>
 
+          {androidUpdate?.hasUpdate && (
+            <div className="settings-group-card">
+              <div className="settings-android-expand">
+                <p className="muted">
+                  <strong className="tabular-nums">זמינה גרסה {androidUpdate.latest.versionName}</strong>
+                  {androidUpdate.latest.notes ? ` · ${androidUpdate.latest.notes}` : ''}
+                </p>
+                {updateState?.status === 'permission_needed' && (
+                  <p className="app-update-hint">
+                    אשרו בהגדרות המכשיר &quot;התקנה ממקור זה&quot; וחזרו לאפליקציה — ההתקנה תימשך אוטומטית.
+                  </p>
+                )}
+                <div className="app-update-actions">
+                  <button
+                    type="button"
+                    className="btn-primary app-update-action-btn tabular-nums"
+                    disabled={updateState?.status === 'downloading'}
+                    onClick={onStartAndroidUpdate}
+                  >
+                    {updateState?.status === 'downloading'
+                      ? updateState.progress >= 0
+                        ? `מוריד עדכון... ${updateState.progress}%`
+                        : 'מוריד עדכון...'
+                      : `עדכן לגרסה ${androidUpdate.latest.versionName}`}
+                  </button>
+                  {updateState?.status === 'error' && (
+                    <a
+                      href={androidUpdate.latest.apkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary app-update-fallback-link"
+                    >
+                      הורדה דרך הדפדפן
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <p className="settings-footer-meta tabular-nums">
-            {Object.keys(state.catalog).length} מוצרים במאגר ·{' '}
+            {androidUpdate && (
+              <>
+                גרסה {androidUpdate.installed.versionName}
+                {!androidUpdate.hasUpdate && updateCheckedAt ? ' (מעודכנת)' : ''} ·{' '}
+                <button
+                  type="button"
+                  className="settings-footer-check-btn"
+                  disabled={checkingUpdate}
+                  onClick={() => {
+                    void onCheckAndroidUpdate?.().then((res) => {
+                      if (res && !res.hasUpdate) {
+                        onToast('יש לך את הגרסה האחרונה');
+                      }
+                    });
+                  }}
+                >
+                  {checkingUpdate ? 'בודק עדכונים...' : 'בדוק עדכונים'}
+                </button>{' '}
+                ·{' '}
+              </>
+            )}
+            {Object.keys(state.catalog).length} מוצרים ·{' '}
             <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="settings-privacy-link">
               מדיניות פרטיות
             </a>
           </p>
+        </div>
+      )}
+
+      {view === 'advanced' && (
+        <div className="settings-view" key="advanced">
+          <div className="settings-group-card">
+            <button
+              type="button"
+              className="settings-nav-row"
+              onClick={() => setView('logs')}
+            >
+              <span className="settings-row-start">
+                <span className="settings-row-icon is-neutral" aria-hidden="true">
+                  <IconNote className="w-4 h-4" />
+                </span>
+                <span className="settings-row-copy">
+                  <span className="settings-row-title">אבחון ותקלות</span>
+                  <span className="settings-row-sub">לוג קול, סנכרון ומוצרים ללא איור</span>
+                </span>
+              </span>
+              <span className="settings-row-end">
+                {hasLogError && <span className="ai-logs-err-dot" aria-hidden="true" />}
+                <span className="settings-status-pill is-muted tabular-nums">{voiceLogs.length}</span>
+                <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </button>
+
+            <div className="settings-control-row">
+              <div className="settings-row-start">
+                <span className="settings-row-icon is-neutral" aria-hidden="true">
+                  <IconBell className="w-4 h-4" />
+                </span>
+                <div className="settings-row-copy">
+                  <div className="settings-row-title">בדיקת צליל התראה</div>
+                  <div className="settings-row-sub">ניגון צליל צ&apos;אט במכשיר</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="settings-test-pill"
+                onClick={() => {
+                  playAlertChime({ forceWeb: true });
+                  onToast('צליל ההתראה נוגן');
+                }}
+              >
+                בדיקה
+              </button>
+            </div>
+
+            {onSendTestPush && (pushPerm === 'granted' || webPushPerm === 'granted') && (
+              <div className="settings-control-row">
+                <div className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
+                    <IconDownload className="w-4 h-4" />
+                  </span>
+                  <div className="settings-row-copy">
+                    <div className="settings-row-title">בדיקת התראת Push</div>
+                    <div className="settings-row-sub">שליחת התראת ניסיון למסך הנעילה</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="settings-test-pill"
+                  disabled={sendingTestPush}
+                  onClick={() => void handleTestPush()}
+                >
+                  {sendingTestPush ? 'שולח...' : 'בדיקה'}
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="settings-nav-row"
+              onClick={() => setView('ai')}
+            >
+              <span className="settings-row-start">
+                <span className="settings-row-icon is-neutral" aria-hidden="true">
+                  <IconSparkles className="w-4 h-4" />
+                </span>
+                <span className="settings-row-copy">
+                  <span className="settings-row-title">מפתח AI אישי (אופציונלי)</span>
+                  <span className="settings-row-sub">עקיפת העוזר המובנה עם מפתח פרטי</span>
+                </span>
+              </span>
+              <span className="settings-row-end">
+                <span className={`settings-status-pill ${isSyncedExact || hasLocalAiKey || state.sharedAi ? 'is-active' : 'is-muted'}`}>
+                  {aiStatusLabel}
+                </span>
+                <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </button>
+          </div>
         </div>
       )}
 

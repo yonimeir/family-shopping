@@ -166,7 +166,7 @@ export default function App() {
 
   useResolvedTheme();
 
-  // Smooth 45% Parallax notebook-grid motion (modulo 240px = 10 grid tiles & 1 grain tile -> zero snapping/jumps).
+  // Smooth 45% Parallax notebook-grid motion (modulo 384px = LCM(24px grid, 128px grain) -> native grain & zero jumps).
   useEffect(() => {
     const el = parallaxBgRef.current;
     if (!el) return;
@@ -177,7 +177,7 @@ export default function App() {
     let rafId = 0;
     const apply = () => {
       rafId = 0;
-      const offset = -((window.scrollY * 0.45) % 240);
+      const offset = -((window.scrollY * 0.45) % 384);
       el.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
     };
     const onScroll = () => {

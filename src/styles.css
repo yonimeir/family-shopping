@@ -72,16 +72,16 @@ body {
 }
 .parallax-bg {
   position: fixed;
-  inset: -260px 0 -260px 0;
+  inset: -400px 0 -400px 0;
   z-index: -1;
   pointer-events: none;
   will-change: transform;
   background-color: var(--bg-app);
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.085) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.085) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.08) 1px, transparent 1px),
     url('./assets/paper-grain.png');
-  background-size: 24px 24px, 24px 24px, 240px 240px;
+  background-size: 24px 24px, 24px 24px, auto;
   background-repeat: repeat, repeat, repeat;
 }
 body.no-scroll { overflow: hidden; }
@@ -5278,6 +5278,19 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.settings-footer-check-btn {
+  display: inline;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--brand-emerald-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.settings-footer-check-btn:disabled {
+  opacity: 0.55;
+  text-decoration: none;
+}
 
 /* ---------- Theme Switcher & OKLCH Dark Mode (Botanical Paper Collage) ---------- */
 .settings-theme-row {
@@ -5352,7 +5365,7 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
     linear-gradient(to right, oklch(0.93 0.018 82 / 0.09) 1px, transparent 1px),
     linear-gradient(to bottom, oklch(0.93 0.018 82 / 0.09) 1px, transparent 1px),
     url('./assets/paper-grain.png');
-  background-size: 24px 24px, 24px 24px, 240px 240px;
+  background-size: 24px 24px, 24px 24px, auto;
   background-repeat: repeat, repeat, repeat;
   background-blend-mode: normal, normal, soft-light;
 }
