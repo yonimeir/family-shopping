@@ -81,6 +81,7 @@ import {
   subscribeGoogleAccount,
   type GoogleAccountInfo,
 } from '../lib/googleAuth';
+import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
 
@@ -495,6 +496,7 @@ export function SettingsSheet({
   const [googleAccount, setGoogleAccount] = useState<GoogleAccountInfo | null>(() => getCurrentGoogleAccount());
   const [googleBusy, setGoogleBusy] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
 
   useEffect(() => subscribeGoogleAccount(setGoogleAccount), []);
 
@@ -858,6 +860,35 @@ export function SettingsSheet({
                     void saveUserHomeBackup(familyId, homeName);
                   }}
                 />
+              </div>
+              <div className="settings-theme-row">
+                <div className="settings-row-copy">
+                  <div className="settings-row-title">מראה ותצוגה</div>
+                  <div className="settings-row-sub">מצב בהיר, מצב כהה עם גזירי נייר, או לפי הגדרת המכשיר</div>
+                </div>
+                <div className="theme-segmented" role="radiogroup" aria-label="בחירת ערכת נושא">
+                  {(
+                    [
+                      ['system', 'אוטומטי'],
+                      ['light', 'בהיר'],
+                      ['dark', 'כהה'],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      role="radio"
+                      aria-checked={themePref === val}
+                      className={`theme-seg-btn${themePref === val ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setThemePref(val);
+                        setThemePreference(val);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="settings-account-row">
                 <div className="settings-row-copy">

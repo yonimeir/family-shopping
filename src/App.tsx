@@ -29,6 +29,7 @@ import {
 } from './lib/nativeBridge';
 import { getDeviceId, getHomeName, getMyName, getPendingInviteFromUrl, haptic, joinHome, resolveFamilyId } from './lib/util';
 import { consumeGoogleRedirectResult } from './lib/googleAuth';
+import { useResolvedTheme } from './lib/theme';
 import {
   dispatchPushEventWithResult,
   getPushVapidKey,
@@ -141,8 +142,66 @@ export default function App() {
   const headerRef = useRef<HTMLElement>(null);
   const topbarRowRef = useRef<HTMLDivElement>(null);
   const safeShieldRef = useRef<HTMLDivElement>(null);
+  const parallaxBgRef = useRef<HTMLDivElement>(null);
   const ignoreScrollUntilRef = useRef(0);
   const metricsRef = useRef({ shieldH: 0, fullH: 62, rowH: 60 });
+
+  useResolvedTheme();
+
+  // 30% Parallax notebook-grid motion (compositor-only, modulo 24px tile so it never runs out of height).
+  useEffect(() => {
+    const el = parallaxBgRef.current;
+    if (!el) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      el.style.transform = 'translate3d(0, 0, 0)';
+      return;
+    }
+    let rafId = 0;
+    const apply = () => {
+      rafId = 0;
+      const offset = -((window.scrollY * 0.3) % 24);
+      el.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [familyId]);
+
+  // Keep screen awake while shopping in Super Mode (Screen Wake Lock API).
+  useEffect(() => {
+    if (mode !== 'super') return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock) return;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    let disposed = false;
+
+    const acquire = async () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      try {
+        sentinel = await nav.wakeLock!.request('screen');
+      } catch {
+        /* battery saver / unsupported WebView */
+      }
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void acquire();
+    };
+    void acquire();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [mode]);
 
   const syncStickyVars = useCallback((collapsed: boolean, currentMode: Mode) => {
     const { shieldH, fullH, rowH } = metricsRef.current;
@@ -653,6 +712,7 @@ export default function App() {
   if (!familyId) {
     return (
       <div className="app">
+        <div className="parallax-bg" ref={parallaxBgRef} aria-hidden="true" />
         <OnboardingModal
           pendingInviteId={pendingInvite}
           onComplete={(newId) => {
@@ -669,6 +729,7 @@ export default function App() {
 
   return (
     <div className={`app mode-${mode}`}>
+        <div className="parallax-bg" ref={parallaxBgRef} aria-hidden="true" />
         <div className="topbar-safe-shield" ref={safeShieldRef} aria-hidden="true" />
         <header
           className={`topbar${mode === 'home' && headerCollapsed ? ' topbar-collapsed' : ''}${scrolled ? ' topbar-scrolled' : ''}`}

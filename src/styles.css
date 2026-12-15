@@ -67,13 +67,21 @@ body {
   padding: 0;
   min-height: 100dvh;
   background-color: var(--bg-app);
+  color: var(--text-main);
+}
+.parallax-bg {
+  position: fixed;
+  inset: -48px 0 -48px 0;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  background-color: var(--bg-app);
   background-image:
     linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
     url('./assets/paper-grain.png');
   background-size: 24px 24px, 24px 24px, auto;
   background-repeat: repeat, repeat, repeat;
-  color: var(--text-main);
 }
 body.no-scroll { overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; touch-action: manipulation; }
@@ -5254,6 +5262,154 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   color: var(--brand-emerald-dark);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- Theme Switcher & OKLCH Dark Mode (Botanical Paper Collage) ---------- */
+.settings-theme-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.theme-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+.theme-seg-btn {
+  min-height: 34px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: transform 140ms var(--ease-out-quint), opacity 140ms ease;
+}
+.theme-seg-btn:active {
+  transform: scale(0.97);
+}
+.theme-seg-btn.is-active {
+  background: var(--surface-elevated);
+  color: var(--text-main);
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-hairline);
+}
+
+:root[data-theme="dark"] {
+  --bg-app: oklch(0.138 0.013 148);
+  --surface-card: oklch(0.180 0.013 148);
+  --surface-subtle: oklch(0.212 0.013 148);
+  --surface-elevated: oklch(0.232 0.014 148);
+
+  --text-main: oklch(0.935 0.010 85);
+  --text-muted: oklch(0.720 0.014 85);
+  --text-hint: oklch(0.585 0.014 85);
+
+  --border-hairline: oklch(0.94 0.010 90 / 0.11);
+  --border-subtle: oklch(0.94 0.010 90 / 0.07);
+
+  --brand-emerald: oklch(0.58 0.145 152);
+  --brand-emerald-dark: oklch(0.73 0.135 152);
+  --brand-emerald-light: oklch(0.23 0.045 152);
+  --text-on-brand: oklch(0.12 0.020 152);
+
+  --cart-active-bg: oklch(0.220 0.048 152);
+  --cart-active-border: oklch(0.60 0.135 152);
+  --cart-active-text: oklch(0.91 0.050 152);
+
+  --author-bg: oklch(0.24 0.040 152);
+  --author-border: oklch(0.46 0.085 152);
+  --author-text: oklch(0.89 0.045 152);
+
+  --card-highlight: inset 0 1px 0 0 oklch(0.96 0.01 90 / 0.07);
+  --card-shadow: 0 3px 10px 0 oklch(0.04 0.01 148 / 0.42), var(--card-highlight);
+  --card-active-shadow: 0 5px 14px -2px oklch(0.55 0.14 152 / 0.24), var(--card-highlight);
+}
+
+:root[data-theme="dark"] .parallax-bg {
+  background-color: var(--bg-app);
+  background-image:
+    linear-gradient(to right, oklch(0.92 0.015 88 / 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.92 0.015 88 / 0.075) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px;
+}
+
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .topbar-safe-shield {
+  background: oklch(0.148 0.013 148 / 0.88);
+  border-color: var(--border-hairline);
+}
+
+:root[data-theme="dark"] .cat-bar,
+:root[data-theme="dark"] .search-sticky-wrap {
+  background: oklch(0.148 0.013 148 / 0.90);
+}
+
+:root[data-theme="dark"] .clean-card {
+  background: oklch(0.180 0.013 148 / 0.88);
+  border-color: var(--border-hairline);
+}
+
+:root[data-theme="dark"] .clean-card-active {
+  background: oklch(0.220 0.048 152 / 0.92);
+  border-color: var(--cart-active-border);
+}
+
+:root[data-theme="dark"] .packshot-img,
+:root[data-theme="dark"] .super-item-img,
+:root[data-theme="dark"] .edit-art-thumb img {
+  mix-blend-mode: normal;
+  filter: drop-shadow(0 5px 8px oklch(0.04 0.01 148 / 0.62));
+}
+
+:root[data-theme="dark"] .clean-card:nth-child(odd) .packshot-img-loaded {
+  transform: rotate(-1.3deg);
+}
+
+:root[data-theme="dark"] .clean-card:nth-child(even) .packshot-img-loaded {
+  transform: rotate(1.2deg);
+}
+
+:root[data-theme="dark"] .packshot-shimmer {
+  background: linear-gradient(
+    100deg,
+    oklch(0.20 0.012 148 / 0.7) 25%,
+    oklch(0.26 0.014 148 / 0.9) 50%,
+    oklch(0.20 0.012 148 / 0.7) 75%
+  );
+  background-size: 220% 100%;
+}
+
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .onboarding-card {
+  background: var(--surface-card);
+  border-color: var(--border-hairline);
+}
+
+:root[data-theme="dark"] .settings-danger-pill {
+  background: oklch(0.24 0.05 25);
+  border-color: oklch(0.48 0.14 25);
+  color: oklch(0.86 0.10 25);
+}
+
+:root[data-theme="dark"] .settings-danger-pill.is-confirm {
+  background: oklch(0.55 0.18 25);
+  border-color: oklch(0.55 0.18 25);
+  color: oklch(0.98 0.01 80);
+}
+
+:root[data-theme="dark"] .ai-share-family-card {
+  background: oklch(0.20 0.030 152 / 0.72);
+  border-color: oklch(0.45 0.09 152 / 0.55);
+  box-shadow: var(--card-highlight);
+}
+
+:root[data-theme="dark"] .ai-share-toggle,
+:root[data-theme="dark"] .share-card-family.is-with-ai {
+  background: oklch(0.20 0.025 152 / 0.82);
+  border-color: var(--border-hairline);
 }
 
 /* ---------- Unified Reduced-Motion Support ---------- */

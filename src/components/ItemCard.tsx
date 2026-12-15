@@ -3,6 +3,7 @@ import type { CatalogItem, ListEntry } from '../types';
 import { formatQty } from '../lib/util';
 import { RollingNumber, useLongPress } from './ui';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
+import { toThemedPackshotUrl, useResolvedTheme } from '../lib/theme';
 import { useIsGeneratingImage } from '../lib/pencilGenerator';
 import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
 
@@ -18,15 +19,20 @@ interface Props {
 export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, onNote, onEdit }: Props) {
   const lp = useLongPress(() => onEdit(item));
   const active = Boolean(entry);
-  const packshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
+  const theme = useResolvedTheme();
+  const basePackshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
+  const themedUrl = item.customImage ? item.customImage : toThemedPackshotUrl(basePackshotUrl, theme);
+  const [fallbackToLight, setFallbackToLight] = useState(false);
+  const packshotUrl = fallbackToLight ? basePackshotUrl : themedUrl;
   const emoji = getItemEmoji(item.name, item.categoryId);
   const isGenerating = useIsGeneratingImage(item.id);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   useEffect(() => {
+    setFallbackToLight(false);
     setImgLoaded(false);
     setImgError(false);
-  }, [packshotUrl]);
+  }, [themedUrl]);
   const showImg = Boolean(packshotUrl) && !imgError;
 
   const authorInitial = entry?.addedBy?.trim().charAt(0) || '';
@@ -61,7 +67,13 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
               decoding="async"
               className={`packshot-img ${imgLoaded ? 'packshot-img-loaded' : 'packshot-img-loading'}`}
               onLoad={() => setImgLoaded(true)}
-              onError={() => setImgError(true)}
+              onError={() => {
+                if (!fallbackToLight && packshotUrl !== basePackshotUrl && basePackshotUrl) {
+                  setFallbackToLight(true);
+                } else {
+                  setImgError(true);
+                }
+              }}
             />
           )}
           <span className={`clean-card-check ${active ? 'clean-card-check-on' : ''}`} aria-hidden="true">

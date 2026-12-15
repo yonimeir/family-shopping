@@ -4,6 +4,7 @@ import type { AppState, CatalogItem, ListEntry, SyncState } from '../types';
 import { formatQty, getDeviceId, playAlertChime, sortedCategories } from '../lib/util';
 import { isMyShopperActive, isShopperActive } from '../lib/chatHelpers';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
+import { toThemedPackshotUrl, useResolvedTheme } from '../lib/theme';
 import { RollingNumber } from './ui';
 import {
   IconAlertTriangle,
@@ -612,14 +613,19 @@ function SuperRow({
   onTap: (id: string) => void;
   onAskItem?: (item: CatalogItem) => void;
 }) {
-  const packshot = it.customImage || getProductPackshot(it.name, it.categoryId);
+  const theme = useResolvedTheme();
+  const basePackshot = it.customImage || getProductPackshot(it.name, it.categoryId);
+  const themedPackshot = it.customImage ? it.customImage : toThemedPackshotUrl(basePackshot, theme);
+  const [fallbackToLight, setFallbackToLight] = useState(false);
+  const packshot = fallbackToLight ? basePackshot : themedPackshot;
   const emoji = getItemEmoji(it.name, it.categoryId);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   useEffect(() => {
+    setFallbackToLight(false);
     setImgLoaded(false);
     setImgError(false);
-  }, [packshot]);
+  }, [themedPackshot]);
   const showImg = Boolean(packshot) && !imgError;
   const authorInitial = e.addedBy?.trim().charAt(0) || '';
   const pencil = PENCIL_PATHS[getPencilVariant(e.itemId)];
@@ -655,7 +661,13 @@ function SuperRow({
               decoding="async"
               className={`super-item-img ${imgLoaded ? 'super-item-img-loaded' : 'super-item-img-loading'}`}
               onLoad={() => setImgLoaded(true)}
-              onError={() => setImgError(true)}
+              onError={() => {
+                if (!fallbackToLight && packshot !== basePackshot && basePackshot) {
+                  setFallbackToLight(true);
+                } else {
+                  setImgError(true);
+                }
+              }}
             />
           )}
         </div>
