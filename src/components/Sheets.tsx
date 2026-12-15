@@ -82,6 +82,7 @@ import {
   type GoogleAccountInfo,
 } from '../lib/googleAuth';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
+import { updateActiveStoreOrder } from '../lib/storeProfiles';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
 
@@ -445,7 +446,7 @@ export function CheckoutSheet({
 }
 
 // ---------------- Settings ----------------
-type SettingsView = 'root' | 'ai' | 'switch-home' | 'logs';
+type SettingsView = 'root' | 'ai' | 'aisles' | 'switch-home' | 'logs';
 
 export function SettingsSheet({
   state,
@@ -784,17 +785,21 @@ export function SettingsSheet({
     if (j < 0 || j >= cats.length) return;
     const next = [...cats];
     [next[idx], next[j]] = [next[j], next[idx]];
-    onSaveCategories(next.map((c, i) => ({ ...c, order: i + 1 })));
+    const ordered = next.map((c, i) => ({ ...c, order: i + 1 }));
+    onSaveCategories(ordered);
+    updateActiveStoreOrder(ordered.map((c) => c.id));
   };
 
   const sheetTitle =
     view === 'ai'
       ? 'עוזר קולי חכם (AI)'
-      : view === 'switch-home'
-        ? 'מעבר לבית אחר'
-        : view === 'logs'
-          ? 'לוג אבחון ותקלות'
-          : 'הגדרות';
+      : view === 'aisles'
+        ? 'סדר המחלקות בסופר'
+        : view === 'switch-home'
+          ? 'מעבר לבית אחר'
+          : view === 'logs'
+            ? 'אבחון ותקלות'
+            : 'הגדרות';
 
   return (
     <Sheet
@@ -932,18 +937,33 @@ export function SettingsSheet({
                         מחק חשבון
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        className="settings-danger-pill is-confirm"
-                        disabled={googleBusy}
-                        onClick={() => void handleDeleteAccount()}
-                      >
-                        אישור מחיקה
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="settings-danger-pill is-confirm"
+                          disabled={googleBusy}
+                          onClick={() => void handleDeleteAccount()}
+                        >
+                          אישור מחיקה
+                        </button>
+                        <button
+                          type="button"
+                          className="settings-test-pill"
+                          disabled={googleBusy}
+                          onClick={() => setConfirmDeleteAccount(false)}
+                        >
+                          ביטול
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
               </div>
+              {confirmDeleteAccount && (
+                <div className="settings-delete-hint">
+                  מוחק את חשבון הגיבוי של Google בלבד — רשימת הקניות של הבית לא תימחק.
+                </div>
+              )}
               <button
                 type="button"
                 className="settings-nav-row"
@@ -1146,38 +1166,28 @@ export function SettingsSheet({
 
           <section className="settings-group" aria-labelledby="sg-aisles">
             <div className="settings-group-head">
-              <h3 id="sg-aisles" className="settings-group-label">סדר המחלקות בסופר</h3>
-              <span className="settings-group-hint">לפי מסלול ההליכה</span>
+              <h3 id="sg-aisles" className="settings-group-label">סדר בסופר</h3>
             </div>
-            <div className="settings-group-card is-order-card">
-              <ol className="order-list">
-                {cats.map((c, i) => (
-                  <li key={c.id} className="order-item">
-                    <span className="order-num tabular-nums">{i + 1}</span>
-                    <span className="order-name">
-                      {c.icon} {c.name}
-                    </span>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      disabled={i === 0}
-                      onClick={() => move(i, -1)}
-                      aria-label={`הזז ${c.name} למעלה`}
-                    >
-                      <IconChevronUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      disabled={i === cats.length - 1}
-                      onClick={() => move(i, 1)}
-                      aria-label={`הזז ${c.name} למטה`}
-                    >
-                      <IconChevronDown className="w-4 h-4" />
-                    </button>
-                  </li>
-                ))}
-              </ol>
+            <div className="settings-group-card">
+              <button
+                type="button"
+                className="settings-nav-row"
+                onClick={() => setView('aisles')}
+              >
+                <span className="settings-row-start">
+                  <span className="settings-row-icon is-neutral" aria-hidden="true">
+                    <IconSparkles className="w-4 h-4" />
+                  </span>
+                  <span className="settings-row-copy">
+                    <span className="settings-row-title">סדר המחלקות בסופר</span>
+                    <span className="settings-row-sub">סידור לפי מסלול ההליכה ושמירה לפי סניף</span>
+                  </span>
+                </span>
+                <span className="settings-row-end">
+                  <span className="settings-status-pill is-muted tabular-nums">{cats.length} מחלקות</span>
+                  <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </button>
             </div>
           </section>
 
@@ -1273,8 +1283,8 @@ export function SettingsSheet({
                     <IconNote className="w-4 h-4" />
                   </span>
                   <span className="settings-row-copy">
-                    <span className="settings-row-title">לוג אבחון ותקלות</span>
-                    <span className="settings-row-sub">רישומי קול וסנכרון בסשן הנוכחי</span>
+                    <span className="settings-row-title">אבחון ותקלות</span>
+                    <span className="settings-row-sub">לוג קול/סנכרון וכלי תחזוקה</span>
                   </span>
                 </span>
                 <span className="settings-row-end">
@@ -1283,38 +1293,11 @@ export function SettingsSheet({
                   <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </span>
               </button>
-
-              <div className="settings-control-row">
-                <div className="settings-row-start">
-                  <span className="settings-row-icon is-neutral" aria-hidden="true">
-                    <IconSparkles className="w-4 h-4" />
-                  </span>
-                  <div className="settings-row-copy">
-                    <div className="settings-row-title">מוצרים ללא איור</div>
-                    <div className="settings-row-sub tabular-nums">
-                      {missingArtItems.length > 0
-                        ? `${missingArtItems.length} מוצרים קבועים ללא ציור`
-                        : 'כל המוצרים הקבועים מכוסים'}
-                    </div>
-                  </div>
-                </div>
-                {missingArtItems.length > 0 ? (
-                  <button
-                    type="button"
-                    className="settings-test-pill"
-                    onClick={() => void copyMissingArtList()}
-                  >
-                    העתק רשימה
-                  </button>
-                ) : (
-                  <span className="settings-status-pill is-active tabular-nums">0</span>
-                )}
-              </div>
             </div>
           </section>
 
           <p className="settings-footer-meta tabular-nums">
-            {Object.keys(state.catalog).length} מוצרים במאגר · {backendKind === 'firebase' ? 'סנכרון ענן' : 'אחסון מקומי'} ·{' '}
+            {Object.keys(state.catalog).length} מוצרים במאגר ·{' '}
             <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="settings-privacy-link">
               מדיניות פרטיות
             </a>
@@ -1541,6 +1524,44 @@ export function SettingsSheet({
         </div>
       )}
 
+      {view === 'aisles' && (
+        <div className="settings-view" key="aisles">
+          <div className="settings-subview-card is-order-card">
+            <p className="muted" style={{ marginBottom: 10 }}>
+              סדרו את המחלקות לפי מסלול ההליכה בסופר. ניתן גם לשמור פרופיל נפרד לכל סופר במסך &quot;בסופר&quot;.
+            </p>
+            <ol className="order-list">
+              {cats.map((c, i) => (
+                <li key={c.id} className="order-item">
+                  <span className="order-num tabular-nums">{i + 1}</span>
+                  <span className="order-name">
+                    {c.icon} {c.name}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                    aria-label={`הזז ${c.name} למעלה`}
+                  >
+                    <IconChevronUp className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    disabled={i === cats.length - 1}
+                    onClick={() => move(i, 1)}
+                    aria-label={`הזז ${c.name} למטה`}
+                  >
+                    <IconChevronDown className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      )}
+
       {view === 'logs' && (
         <div className="settings-view" key="logs">
           <div className="settings-subview-card">
@@ -1579,6 +1600,34 @@ export function SettingsSheet({
                 ))}
               </div>
             )}
+          </div>
+          <div className="settings-subview-card" style={{ marginTop: 12 }}>
+            <div className="settings-control-row" style={{ padding: 0 }}>
+              <div className="settings-row-start">
+                <span className="settings-row-icon is-neutral" aria-hidden="true">
+                  <IconSparkles className="w-4 h-4" />
+                </span>
+                <div className="settings-row-copy">
+                  <div className="settings-row-title">מוצרים ללא איור</div>
+                  <div className="settings-row-sub tabular-nums">
+                    {missingArtItems.length > 0
+                      ? `${missingArtItems.length} מוצרים קבועים ללא ציור`
+                      : 'כל המוצרים הקבועים מכוסים'}
+                  </div>
+                </div>
+              </div>
+              {missingArtItems.length > 0 ? (
+                <button
+                  type="button"
+                  className="settings-test-pill"
+                  onClick={() => void copyMissingArtList()}
+                >
+                  העתק רשימה
+                </button>
+              ) : (
+                <span className="settings-status-pill is-active tabular-nums">0</span>
+              )}
+            </div>
           </div>
         </div>
       )}

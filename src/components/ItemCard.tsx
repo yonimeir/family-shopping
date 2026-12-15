@@ -3,6 +3,7 @@ import type { CatalogItem, ListEntry } from '../types';
 import { formatQty } from '../lib/util';
 import { RollingNumber, useLongPress } from './ui';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
+import { isItemStarredOrFrequent } from '../lib/frequentItems';
 import { toThemedPackshotUrl, useResolvedTheme } from '../lib/theme';
 import { useIsGeneratingImage } from '../lib/pencilGenerator';
 import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
@@ -102,7 +103,7 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
           <div className="clean-card-header">
             <span className="clean-card-title">
               {item.name}
-              {item.isCore && <IconStar className="clean-card-star" title="מוצר קבוע" />}
+              {isItemStarredOrFrequent(item) && <IconStar className="clean-card-star" title="מוצר קבוע" />}
               {item.isOneTime && <span className="onetime-badge">חד-פעמי</span>}
             </span>
           </div>

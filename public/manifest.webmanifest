@@ -12,6 +12,15 @@
     { "src": "logo-v7.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "logo-v7.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
   "shortcuts": [
     {
       "name": "הוספה בקול",

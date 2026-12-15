@@ -5,6 +5,14 @@ import { formatQty, getDeviceId, playAlertChime, sortedCategories } from '../lib
 import { isMyShopperActive, isShopperActive } from '../lib/chatHelpers';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
 import { toThemedPackshotUrl, useResolvedTheme } from '../lib/theme';
+import {
+  deleteStoreProfile,
+  getActiveStoreId,
+  getStoreProfiles,
+  saveStoreProfile,
+  setActiveStoreId,
+  type StoreAisleProfile,
+} from '../lib/storeProfiles';
 import { RollingNumber } from './ui';
 import {
   IconAlertTriangle,
@@ -32,6 +40,7 @@ interface Props {
   onAskItem?: (item: CatalogItem) => void;
   onToggleShopper?: (active: boolean) => void;
   onRefreshSync?: () => Promise<void>;
+  onSaveCategories?: (cats: AppState['categories']) => void;
 }
 
 interface PassedAlertItem {
@@ -86,7 +95,40 @@ export function SuperView({
   onAskItem,
   onToggleShopper,
   onRefreshSync,
+  onSaveCategories,
 }: Props) {
+  const [storeProfiles, setStoreProfiles] = useState<StoreAisleProfile[]>(() => getStoreProfiles());
+  const [activeStoreId, setActiveStoreIdState] = useState<string>(() => getActiveStoreId());
+  const [addingStore, setAddingStore] = useState(false);
+  const [newStoreName, setNewStoreName] = useState('');
+
+  const applyStoreProfile = (profile: StoreAisleProfile) => {
+    setActiveStoreId(profile.id);
+    setActiveStoreIdState(profile.id);
+    if (!onSaveCategories) return;
+    const rank = new Map(profile.order.map((id, i) => [id, i]));
+    const reordered = [...state.categories]
+      .sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999))
+      .map((c, idx) => ({ ...c, order: idx + 1 }));
+    onSaveCategories(reordered);
+  };
+
+  const handleSaveCurrentStore = () => {
+    const clean = newStoreName.trim();
+    if (!clean) return;
+    const currentOrder = sortedCategories(state.categories).map((c) => c.id);
+    const saved = saveStoreProfile(clean, currentOrder);
+    setStoreProfiles(getStoreProfiles());
+    setActiveStoreIdState(saved.id);
+    setNewStoreName('');
+    setAddingStore(false);
+  };
+
+  const handleDeleteStore = (id: string) => {
+    deleteStoreProfile(id);
+    setStoreProfiles(getStoreProfiles());
+    setActiveStoreIdState(getActiveStoreId());
+  };
   const [refreshing, setRefreshing] = useState(false);
   const [heldPhases, setHeldPhases] = useState<Record<string, StrikePhase>>({});
   const [showDone, setShowDone] = useState(false);
@@ -456,6 +498,69 @@ export function SuperView({
           />
         </div>
       </div>
+
+      {onSaveCategories && (
+        <div className="store-profile-bar" aria-label="מסלול סופר לפי סניף">
+          <span className="store-profile-label">מסלול סופר:</span>
+          <div className="store-profile-chips">
+            {storeProfiles.map((p) => (
+              <span key={p.id} className={`store-chip${activeStoreId === p.id ? ' is-active' : ''}`}>
+                <button
+                  type="button"
+                  className="store-chip-main"
+                  onClick={() => applyStoreProfile(p)}
+                >
+                  {p.name}
+                </button>
+                <button
+                  type="button"
+                  className="store-chip-del"
+                  aria-label={`מחק את ${p.name}`}
+                  onClick={() => handleDeleteStore(p.id)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {!addingStore ? (
+              <button
+                type="button"
+                className="store-chip-add"
+                onClick={() => setAddingStore(true)}
+              >
+                + שמור סופר
+              </button>
+            ) : (
+              <form
+                className="store-chip-form"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  handleSaveCurrentStore();
+                }}
+              >
+                <input
+                  value={newStoreName}
+                  onChange={(ev) => setNewStoreName(ev.target.value)}
+                  placeholder="שם הסופר (למשל רמי לוי)"
+                  autoFocus
+                  maxLength={32}
+                />
+                <button type="submit" className="store-chip-save">שמור</button>
+                <button
+                  type="button"
+                  className="store-chip-cancel"
+                  onClick={() => {
+                    setAddingStore(false);
+                    setNewStoreName('');
+                  }}
+                >
+                  ביטול
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {passedAlerts.length > 0 && (
         <aside className="super-alert-banner-container" aria-live="assertive">

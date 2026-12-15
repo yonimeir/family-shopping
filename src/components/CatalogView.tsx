@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, CatalogItem } from '../types';
 import { groupBySub, matches, normalize, sortedCategories } from '../lib/util';
+import { isItemStarredOrFrequent } from '../lib/frequentItems';
 import { ItemCard } from './ItemCard';
 import { RollingNumber } from './ui';
 import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag } from './Icons';
@@ -66,7 +67,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const setMode = (f: Filter) => {
     if (f === filter) f = 'all';
     if (f === 'core') {
-      setCoreSnapshot(new Set(items.filter((i) => i.isCore && !state.list[i.id]).map((i) => i.id)));
+      setCoreSnapshot(new Set(items.filter((i) => isItemStarredOrFrequent(i) && !state.list[i.id]).map((i) => i.id)));
     }
     if (f === 'cart') setCartSnapshot(new Set(Object.keys(state.list)));
     setFilter(f);
@@ -81,7 +82,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
     }
     if (voiceFilterCmd.filter) {
       if (voiceFilterCmd.filter === 'core') {
-        setCoreSnapshot(new Set(items.filter((i) => i.isCore && !state.list[i.id]).map((i) => i.id)));
+        setCoreSnapshot(new Set(items.filter((i) => isItemStarredOrFrequent(i) && !state.list[i.id]).map((i) => i.id)));
       }
       if (voiceFilterCmd.filter === 'cart') {
         setCartSnapshot(new Set(Object.keys(state.list)));

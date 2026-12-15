@@ -29,6 +29,7 @@ import {
 } from './lib/nativeBridge';
 import { getDeviceId, getHomeName, getMyName, getPendingInviteFromUrl, haptic, joinHome, resolveFamilyId } from './lib/util';
 import { consumeGoogleRedirectResult } from './lib/googleAuth';
+import { getTopForgottenItems, recordPurchasedItems } from './lib/frequentItems';
 import { useResolvedTheme } from './lib/theme';
 import {
   dispatchPushEventWithResult,
@@ -79,6 +80,20 @@ function consumeInitialChatFlag(): boolean {
   return true;
 }
 
+function consumeSharedPayloadFromUrl(): string | null {
+  const url = new URL(location.href);
+  const rawUrl = url.searchParams.get('share_url') || url.searchParams.get('url') || '';
+  const rawText = url.searchParams.get('share_text') || url.searchParams.get('text') || '';
+  const rawTitle = url.searchParams.get('share_title') || url.searchParams.get('title') || '';
+  const combined = [rawUrl, rawText, rawTitle].map((s) => s.trim()).filter(Boolean).join(' ').trim();
+  if (!combined) return null;
+  for (const k of ['share_url', 'share_text', 'share_title', 'url', 'text', 'title']) {
+    url.searchParams.delete(k);
+  }
+  history.replaceState(null, '', url.toString());
+  return combined;
+}
+
 export default function App() {
   const [familyId, setFamilyId] = useState<string | null>(resolveFamilyId);
   const [pendingInvite, setPendingInvite] = useState<string | null>(getPendingInviteFromUrl);
@@ -89,7 +104,10 @@ export default function App() {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [initialVoiceLaunch] = useState<boolean>(consumeInitialVoiceFlag);
   const [initialChatLaunch] = useState<boolean>(consumeInitialChatFlag);
+  const [initialSharedText] = useState<string | null>(consumeSharedPayloadFromUrl);
   const [initialImportedAi] = useState(() => consumeAiKeyFromUrlHash());
+  const [forgottenItems, setForgottenItems] = useState<CatalogItem[] | null>(null);
+  const forgottenShownThisTripRef = useRef(false);
   const [autoOpenVoiceTrigger, setAutoOpenVoiceTrigger] = useState(0);
   const [autoOpenChatTrigger, setAutoOpenChatTrigger] = useState(0);
   const [externalVoiceTranscript, setExternalVoiceTranscript] = useState<{
@@ -148,7 +166,7 @@ export default function App() {
 
   useResolvedTheme();
 
-  // 30% Parallax notebook-grid motion (compositor-only, modulo 24px tile so it never runs out of height).
+  // Smooth 45% Parallax notebook-grid motion (modulo 240px = 10 grid tiles & 1 grain tile -> zero snapping/jumps).
   useEffect(() => {
     const el = parallaxBgRef.current;
     if (!el) return;
@@ -159,7 +177,7 @@ export default function App() {
     let rafId = 0;
     const apply = () => {
       rafId = 0;
-      const offset = -((window.scrollY * 0.3) % 24);
+      const offset = -((window.scrollY * 0.45) % 240);
       el.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
     };
     const onScroll = () => {
@@ -638,12 +656,28 @@ export default function App() {
       setModeRaw(m);
       window.scrollTo({ top: 0 });
     }
+    if (m === 'super' && mode !== 'super' && !forgottenShownThisTripRef.current) {
+      const top5 = getTopForgottenItems(state, 5);
+      if (top5.length > 0) {
+        forgottenShownThisTripRef.current = true;
+        setForgottenItems(top5);
+      }
+    } else if (m === 'home') {
+      forgottenShownThisTripRef.current = false;
+      setForgottenItems(null);
+    }
   };
 
   const undoRemove = useCallback(
     (removed: ListEntry, name: string) => showToast(`"${name}" ירד מהרשימה`, () => actions.restoreEntry(removed)),
     [actions, showToast]
   );
+
+  // Handle PWA Web Share Target payload (shared recipe URL or WhatsApp shopping list).
+  useEffect(() => {
+    if (!initialSharedText || !familyId) return;
+    setExternalVoiceTranscript({ id: Date.now(), text: initialSharedText });
+  }, [initialSharedText, familyId]);
 
   // Handle Google OAuth redirect return (mobile / WebView fallback when popup is blocked).
   useEffect(() => {
@@ -871,6 +905,7 @@ export default function App() {
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
             onToggleShopper={handleToggleShopper}
             onRefreshSync={() => actions.refreshSync()}
+            onSaveCategories={actions.saveCategories}
           />
         )}
       </div>
@@ -935,17 +970,69 @@ export default function App() {
           remaining={remaining}
           onClose={() => setSheet(null)}
           onKeep={() => {
+            const boughtIds = Object.values(state.list)
+              .filter((e) => e.isPurchased)
+              .map((e) => e.itemId);
+            recordPurchasedItems(boughtIds);
             actions.checkout('keepRemaining');
             setSheet(null);
             showToast(`נשארו ${remaining} מוצרים לפעם הבאה`);
           }}
           onResetAll={() => {
+            const boughtIds = Object.values(state.list).map((e) => e.itemId);
+            recordPurchasedItems(boughtIds);
             actions.checkout('resetAll');
             setSheet(null);
             setMode('home');
             showToast('הרשימה אופסה לקראת הפעם הבאה 👍');
           }}
         />
+      )}
+      {forgottenItems && forgottenItems.length > 0 && mode === 'super' && (
+        <div className="forgotten-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotten-title">
+          <div className="forgotten-card">
+            <div className="forgotten-head">
+              <div>
+                <h3 id="forgotten-title" className="forgotten-title">שכחתם לקחת?</h3>
+                <p className="forgotten-sub">חמשת הגדולים שאתם קונים הכי הרבה ועדיין לא בעגלה</p>
+              </div>
+              <button
+                type="button"
+                className="forgotten-close"
+                aria-label="סגור"
+                onClick={() => setForgottenItems(null)}
+              >
+                <IconClose className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="forgotten-list">
+              {forgottenItems.map((it) => {
+                const added = Boolean(state.list[it.id]);
+                return (
+                  <button
+                    key={it.id}
+                    type="button"
+                    className={`forgotten-item-btn${added ? ' is-added' : ''}`}
+                    onClick={() => {
+                      haptic(10);
+                      actions.toggleInCart(it);
+                    }}
+                  >
+                    <span className="forgotten-item-name">{it.name}</span>
+                    <span className="forgotten-item-action">{added ? 'בעגלה ✓' : '+ הוסף'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="btn-primary forgotten-done-btn"
+              onClick={() => setForgottenItems(null)}
+            >
+              המשך לקנייה
+            </button>
+          </div>
+        </div>
       )}
       {sheet?.kind === 'settings' && (
         <SettingsSheet

@@ -384,6 +384,166 @@ async function handleAiProxy(
   });
 }
 
+function isPublicHttpUrl(raw: string): URL | null {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    const h = u.hostname.toLowerCase();
+    if (
+      !h ||
+      h === 'localhost' ||
+      h.endsWith('.local') ||
+      h.endsWith('.internal') ||
+      /^127\./.test(h) ||
+      /^10\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+      /^169\.254\./.test(h) ||
+      h === '::1' ||
+      h.startsWith('[')
+    ) {
+      return null;
+    }
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+function findRecipeInJsonLd(node: unknown): { name: string; ingredients: string[] } | null {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findRecipeInJsonLd(item);
+      if (found) return found;
+    }
+    return null;
+  }
+  const obj = node as Record<string, unknown>;
+  const rawType = obj['@type'];
+  const types = Array.isArray(rawType) ? rawType : [rawType];
+  const isRecipe = types.some((t) => typeof t === 'string' && t.toLowerCase() === 'recipe');
+  if (isRecipe && Array.isArray(obj.recipeIngredient)) {
+    const ingredients = obj.recipeIngredient
+      .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      .map((x) => x.replace(/\s+/g, ' ').trim());
+    if (ingredients.length > 0) {
+      const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+      return { name, ingredients };
+    }
+  }
+  if (obj['@graph']) {
+    const fromGraph = findRecipeInJsonLd(obj['@graph']);
+    if (fromGraph) return fromGraph;
+  }
+  return null;
+}
+
+async function handleRecipeFetch(
+  request: Request,
+  env: Env,
+  cors: Record<string, string>
+): Promise<Response> {
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearer) return jsonResponse({ error: 'Missing Authorization Bearer token' }, 401, cors);
+
+  let uid: string;
+  try {
+    uid = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
+  } catch {
+    return jsonResponse({ error: 'Unauthorized' }, 401, cors);
+  }
+
+  if (!checkRateLimit(`recipe:${uid}`, 20, 3_600_000)) {
+    return jsonResponse({ error: 'Rate limit exceeded' }, 429, cors);
+  }
+
+  let body: { url?: string };
+  try {
+    body = (await request.json()) as { url?: string };
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON body' }, 400, cors);
+  }
+
+  const target = typeof body.url === 'string' ? isPublicHttpUrl(body.url) : null;
+  if (!target) {
+    return jsonResponse({ error: 'Invalid or disallowed URL' }, 400, cors);
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  let html = '';
+  try {
+    const res = await fetch(target.toString(), {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'he-IL,he;q=0.9,en;q=0.8',
+      },
+    });
+    if (!res.ok) {
+      return jsonResponse({ error: `Failed to load recipe page (${res.status})` }, 502, cors);
+    }
+    html = (await res.text()).slice(0, 500_000);
+  } catch {
+    return jsonResponse({ error: 'לא ניתן לטעון את דף המתכון מהקישור' }, 502, cors);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const pageTitle = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+
+  const ldRegex = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = ldRegex.exec(html)) !== null) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      const recipe = findRecipeInJsonLd(parsed);
+      if (recipe) {
+        return jsonResponse(
+          {
+            ok: true,
+            mode: 'jsonld',
+            title: recipe.name || pageTitle,
+            ingredientsText: recipe.ingredients.join('\n'),
+          },
+          200,
+          cors
+        );
+      }
+    } catch {
+      /* ignore malformed JSON-LD block */
+    }
+  }
+
+  const stripped = html
+    .replace(/<(script|style|noscript|svg|header|footer|nav)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, '\n')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, '&')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+    .slice(0, 3500);
+
+  return jsonResponse(
+    {
+      ok: true,
+      mode: 'text',
+      title: pageTitle,
+      ingredientsText: stripped,
+    },
+    200,
+    cors
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get('Origin');
@@ -396,6 +556,9 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'POST' && url.pathname === '/ai') {
       return handleAiProxy(request, env, cors);
+    }
+    if (request.method === 'POST' && url.pathname === '/recipe') {
+      return handleRecipeFetch(request, env, cors);
     }
     if (request.method !== 'POST' || url.pathname !== '/notify') {
       return jsonResponse({ error: 'Not found' }, 404, cors);

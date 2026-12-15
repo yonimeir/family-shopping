@@ -387,6 +387,19 @@ public class MainActivity extends BridgeActivity {
             intent.removeExtra(QuickActionsWidgetProvider.EXTRA_VOICE_TRANSCRIPT);
             return clean;
         }
+        if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) {
+            String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+            String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+            String combined = ((subject != null && !subject.trim().isEmpty() && (shared == null || !shared.contains(subject)))
+                ? subject.trim() + " " : "") + (shared != null ? shared.trim() : "");
+            combined = combined.trim();
+            if (!combined.isEmpty()) {
+                pendingVoiceTranscript = combined;
+                intent.removeExtra(Intent.EXTRA_TEXT);
+                intent.removeExtra(Intent.EXTRA_SUBJECT);
+                return combined;
+            }
+        }
         return null;
     }
 

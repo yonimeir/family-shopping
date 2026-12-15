@@ -877,6 +877,33 @@ async function runClaudeCommand(params: {
   return result;
 }
 
+async function extractRecipeFromUrl(
+  url: string,
+  getIdToken: () => Promise<string | null>
+): Promise<{ title: string; ingredientsText: string } | null> {
+  try {
+    const [workerUrl, idToken] = await Promise.all([getPushWorkerUrl(), getIdToken()]);
+    if (!workerUrl || !idToken) return null;
+    const res = await fetchWithTimeout(`${workerUrl}/recipe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ url }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; title?: string; ingredientsText?: string };
+    if (!data.ok || !data.ingredientsText?.trim()) return null;
+    return {
+      title: (data.title || '').trim(),
+      ingredientsText: data.ingredientsText.trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function runVoiceCommand(params: {
   state: AppState;
   currentMode: 'home' | 'super';
@@ -892,6 +919,22 @@ export async function runVoiceCommand(params: {
   const systemPrompt = buildSystemPrompt(params.state, params.currentMode);
   const history = params.history ?? [];
 
+  let effectiveText = params.text;
+  if (!params.audio && effectiveText && params.getIdToken) {
+    const urlMatch = effectiveText.match(/https?:\/\/[^\s"'<>]+/i);
+    if (urlMatch) {
+      const recipe = await extractRecipeFromUrl(urlMatch[0], params.getIdToken);
+      if (recipe) {
+        const extraNote = effectiveText.replace(urlMatch[0], '').trim();
+        effectiveText =
+          `חלץ את כל מצרכי המתכון הבא והוסף אותם לרשימת הקניות (תוך התאמה לקטלוג הקיים):\n` +
+          (recipe.title ? `שם המתכון: ${recipe.title}\n` : '') +
+          `מצרכים / תוכן:\n${recipe.ingredientsText}` +
+          (extraNote ? `\n\nהנחיה נוספת מהמשתמש: ${extraNote}` : '');
+      }
+    }
+  }
+
   if (!key) {
     // Public fallback: use the app's secure /ai worker proxy backed by the owner's Gemini secret.
     if (params.getIdToken) {
@@ -902,7 +945,7 @@ export async function runVoiceCommand(params: {
           proxyAuth: { url: `${workerUrl}/ai`, idToken },
           systemPrompt,
           audio: params.audio,
-          text: params.text,
+          text: effectiveText,
           history,
         });
       }
@@ -915,7 +958,7 @@ export async function runVoiceCommand(params: {
       key,
       systemPrompt,
       audio: params.audio,
-      text: params.text,
+      text: effectiveText,
       previousInteractionId: params.previousInteractionId,
       history,
     });
@@ -925,14 +968,14 @@ export async function runVoiceCommand(params: {
       key,
       systemPrompt,
       audio: params.audio,
-      text: params.text,
+      text: effectiveText,
       history,
     });
   }
   return runClaudeCommand({
     key,
     systemPrompt,
-    text: params.text,
+    text: effectiveText,
     history,
   });
 }
