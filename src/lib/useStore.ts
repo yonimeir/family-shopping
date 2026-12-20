@@ -17,7 +17,11 @@ import type {
 import { isShopperActive, stripPhotosForLocalCache } from './chatHelpers';
 import { formatAudioDuration } from './chatMedia';
 import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
-import { generatePencilImageForItem, resolveGeminiImageKey } from './pencilGenerator';
+import {
+  canGeneratePencilImage,
+  generatePencilImageForItem,
+  resolveGeminiImageKey,
+} from './pencilGenerator';
 import { getProductPackshot } from './productImages';
 import { getDeviceId, getMyName, recordOneTimePurchase, stepDown, stepUp } from './util';
 
@@ -228,7 +232,7 @@ export function useStore(familyId: string | null) {
         if (getProductPackshot(item.name, item.categoryId)) return { ok: true };
       }
       const apiKey = resolveGeminiImageKey(stateRef.current.sharedAi);
-      if (!apiKey) {
+      if (!apiKey && !canGeneratePencilImage(stateRef.current.sharedAi)) {
         return { ok: false, error: 'נדרש מפתח Gemini בהגדרות' };
       }
       const categoryName = stateRef.current.categories.find((c) => c.id === item.categoryId)?.name;
@@ -237,6 +241,7 @@ export function useStore(familyId: string | null) {
         itemName: item.name,
         categoryName,
         apiKey,
+        getAuthIdToken: () => getBackend()?.getAuthIdToken() ?? Promise.resolve(null),
       });
       if (res.ok && res.dataUrl) {
         const current = stateRef.current.catalog[item.id];

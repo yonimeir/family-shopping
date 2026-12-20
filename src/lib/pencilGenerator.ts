@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SharedAiConfig } from '../types';
+import { getPushWorkerUrl } from './pushNotifications';
 import { getAiKey } from './voiceAi';
 import { logVoice } from './voiceLog';
 
@@ -11,10 +12,10 @@ export interface PencilGenResult {
 }
 
 const IMAGE_MODELS = [
-  'gemini-nano-banana-2.1',
-  'gemini-3.1-flash-lite-image',
+  'gemini-2.5-flash-image',
+  'gemini-3.1-flash-image-preview',
   'gemini-nano-banana-3',
-  'gemini-3-pro-image',
+  'gemini-3-pro-image-preview',
 ] as const;
 
 const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
@@ -24,6 +25,7 @@ const PADDING_RATIO = 0.08;
 const MAX_DATA_URL_LEN = 100_000;
 
 let preferredModel: string | null = null;
+let knownWorkerAvailable = true;
 const inFlight = new Map<string, Promise<PencilGenResult>>();
 const listeners = new Set<() => void>();
 
@@ -44,7 +46,7 @@ export function resolveGeminiImageKey(sharedAi: SharedAiConfig | null): string {
 }
 
 export function canGeneratePencilImage(sharedAi: SharedAiConfig | null): boolean {
-  return resolveGeminiImageKey(sharedAi).length > 0;
+  return resolveGeminiImageKey(sharedAi).length > 0 || knownWorkerAvailable;
 }
 
 export function isGeneratingImage(itemId: string): boolean {
@@ -78,39 +80,48 @@ function orderedImageModels(): string[] {
   return [preferredModel, ...IMAGE_MODELS.filter((m) => m !== preferredModel)];
 }
 
-function isFailoverStatus(status: number): boolean {
-  return status === 403 || status === 404 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
-}
-
-function isConfigCompatError(status: number, bodyText: string): boolean {
-  if (status !== 400) return false;
+function isQuotaZeroBody(bodyText: string): boolean {
   const low = bodyText.toLowerCase();
-  return (
-    low.includes('response_format') ||
-    low.includes('image_size') ||
-    low.includes('aspect_ratio') ||
-    low.includes('mime_type') ||
-    low.includes('store')
-  );
+  return /limit\s*[:=]\s*0\b/i.test(bodyText) || low.includes('quota_zero') || low.includes('billing');
 }
 
-interface GeminiInteractionImagePart {
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+interface GeminiInlinePart {
   type?: string;
   data?: string;
   mime_type?: string;
   mimeType?: string;
+  inlineData?: { data?: string; mimeType?: string; mime_type?: string };
+  inline_data?: { data?: string; mimeType?: string; mime_type?: string };
 }
 
 interface GeminiInteractionImageResponse {
   id?: string;
   status?: string;
+  candidates?: Array<{ content?: { parts?: GeminiInlinePart[] } }>;
   output_image?: { data?: string; mime_type?: string; mimeType?: string };
-  steps?: Array<{ type?: string; content?: GeminiInteractionImagePart[] }>;
-  outputs?: GeminiInteractionImagePart[];
+  steps?: Array<{ type?: string; content?: GeminiInlinePart[] }>;
+  outputs?: GeminiInlinePart[];
   error?: { message?: string };
 }
 
 function extractInteractionImageDataUrl(json: GeminiInteractionImageResponse): string | null {
+  if (Array.isArray(json.candidates)) {
+    for (const c of json.candidates) {
+      const parts = c.content?.parts;
+      if (!Array.isArray(parts)) continue;
+      for (const p of parts) {
+        const inline = p.inlineData || p.inline_data;
+        if (inline?.data) {
+          const mime = inline.mimeType || inline.mime_type || 'image/png';
+          return `data:${mime};base64,${inline.data}`;
+        }
+      }
+    }
+  }
   if (json.output_image?.data) {
     const mime = json.output_image.mime_type || json.output_image.mimeType || 'image/jpeg';
     return `data:${mime};base64,${json.output_image.data}`;
@@ -150,6 +161,25 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   }
 }
 
+async function callGeminiGenerateContentImage(
+  model: string,
+  prompt: string,
+  apiKey: string
+): Promise<Response> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  return fetchWithTimeout(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ['IMAGE'] },
+    }),
+  });
+}
+
 async function callGeminiImageInteraction(
   model: string,
   prompt: string,
@@ -166,11 +196,9 @@ async function callGeminiImageInteraction(
         model,
         input: prompt,
         store: false,
-        response_format: {
-          type: 'image',
-          mime_type: 'image/jpeg',
-          aspect_ratio: '1:1',
-          image_size: '1K',
+        response_modalities: ['image'],
+        generation_config: {
+          image_config: { aspect_ratio: '1:1' },
         },
       };
 
@@ -182,6 +210,37 @@ async function callGeminiImageInteraction(
     },
     body: JSON.stringify(body),
   });
+}
+
+async function callProxyImageEndpoint(
+  workerUrl: string,
+  idToken: string,
+  prompt: string
+): Promise<{ ok: boolean; dataUrl?: string; model?: string; status?: number; code?: string; error?: string }> {
+  const res = await fetchWithTimeout(`${workerUrl}/ai-image`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ prompt }),
+  });
+  const text = await res.text().catch(() => '');
+  let parsed: { dataUrl?: string; model?: string; code?: string; error?: string } = {};
+  try {
+    parsed = text ? (JSON.parse(text) as typeof parsed) : {};
+  } catch {
+    /* non-JSON response */
+  }
+  if (res.ok && parsed.dataUrl) {
+    return { ok: true, dataUrl: parsed.dataUrl, model: parsed.model || 'worker-proxy' };
+  }
+  return {
+    ok: false,
+    status: res.status,
+    code: parsed.code,
+    error: parsed.error || `HTTP ${res.status}`,
+  };
 }
 
 function median(vals: number[]): number {
@@ -336,79 +395,129 @@ async function runGeneration(params: {
   itemId: string;
   itemName: string;
   categoryName?: string;
-  apiKey: string;
+  apiKey?: string;
+  getAuthIdToken?: () => Promise<string | null>;
 }): Promise<PencilGenResult> {
-  const { itemId, itemName, categoryName, apiKey } = params;
+  const { itemId, itemName, categoryName, apiKey = '', getAuthIdToken } = params;
   const prompt = buildPencilPrompt(itemName, categoryName);
-  logVoice('img:start', 'התחלת יצירת איור למוצר', { itemId, itemName });
+  const workerUrl = await getPushWorkerUrl();
+  knownWorkerAvailable = Boolean(workerUrl);
+  logVoice('img:start', 'התחלת יצירת איור למוצר', { itemId, itemName, hasKey: Boolean(apiKey), hasProxy: Boolean(workerUrl) });
 
   let lastError = 'שגיאה ביצירת האיור';
   let sawQuota429 = false;
+  let sawQuotaZero = false;
   let sawAuthError = false;
   const attempts: string[] = [];
 
-  for (const model of orderedImageModels()) {
-    try {
-      let res = await callGeminiImageInteraction(model, prompt, apiKey, false);
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        if (isConfigCompatError(res.status, errBody)) {
-          res = await callGeminiImageInteraction(model, prompt, apiKey, true);
-        } else if (isFailoverStatus(res.status)) {
-          if (res.status === 429) sawQuota429 = true;
-          attempts.push(`${model}:${res.status}`);
-          lastError = `HTTP ${res.status} (${model})`;
-          continue;
-        } else {
-          if (res.status === 401) sawAuthError = true;
-          attempts.push(`${model}:${res.status}`);
-          lastError = errBody.slice(0, 180) || `HTTP ${res.status}`;
-          break;
+  if (apiKey) {
+    const models = orderedImageModels();
+    for (let idx = 0; idx < models.length; idx++) {
+      const model = models[idx];
+      try {
+        let res = await callGeminiGenerateContentImage(model, prompt, apiKey);
+        if (!res.ok) {
+          let errBody = await res.text().catch(() => '');
+          if (res.status === 429 && idx === 0 && !isQuotaZeroBody(errBody)) {
+            await sleepMs(1800);
+            res = await callGeminiGenerateContentImage(model, prompt, apiKey);
+            if (!res.ok) errBody = await res.text().catch(() => '');
+          }
+          if (!res.ok && (res.status === 400 || res.status === 404)) {
+            let intRes = await callGeminiImageInteraction(model, prompt, apiKey, false);
+            if (!intRes.ok && intRes.status === 400) {
+              intRes = await callGeminiImageInteraction(model, prompt, apiKey, true);
+            }
+            if (intRes.ok) {
+              res = intRes;
+            } else {
+              const intErr = await intRes.text().catch(() => '');
+              if (intRes.status === 429) {
+                sawQuota429 = true;
+                if (isQuotaZeroBody(intErr)) sawQuotaZero = true;
+              }
+              if (intRes.status === 401) sawAuthError = true;
+              attempts.push(`${model}:int-${intRes.status}`);
+              lastError = `HTTP ${intRes.status} (${model})`;
+              if (intRes.status === 401) break;
+              continue;
+            }
+          } else if (!res.ok) {
+            if (res.status === 429) {
+              sawQuota429 = true;
+              if (isQuotaZeroBody(errBody)) sawQuotaZero = true;
+            }
+            if (res.status === 401) sawAuthError = true;
+            attempts.push(`${model}:${res.status}`);
+            lastError = `HTTP ${res.status} (${model})`;
+            if (res.status === 401) break;
+            continue;
+          }
         }
-      }
 
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        if (res.status === 429) sawQuota429 = true;
-        if (res.status === 401) sawAuthError = true;
-        attempts.push(`${model}:${res.status}`);
-        if (isFailoverStatus(res.status)) {
-          lastError = `HTTP ${res.status} (${model})`;
+        const json = (await res.json()) as GeminiInteractionImageResponse;
+        const rawDataUrl = extractInteractionImageDataUrl(json);
+        if (!rawDataUrl) {
+          attempts.push(`${model}:no-image`);
+          lastError = json.error?.message || `No image payload (${model})`;
           continue;
         }
-        lastError = errBody.slice(0, 180) || `HTTP ${res.status}`;
-        break;
-      }
 
-      const json = (await res.json()) as GeminiInteractionImageResponse;
-      const rawDataUrl = extractInteractionImageDataUrl(json);
-      if (!rawDataUrl) {
-        attempts.push(`${model}:no-image`);
-        lastError = json.error?.message || `No image payload (${model})`;
-        continue;
+        const normalized = await normalizePencilDataUrl(rawDataUrl);
+        preferredModel = model;
+        logVoice('img:ok', 'איור עיפרון נוצר ונשמר', {
+          itemId,
+          itemName,
+          model,
+          bytes: normalized.length,
+        });
+        return { ok: true, dataUrl: normalized, model };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        attempts.push(`${model}:err`);
+        lastError = msg;
       }
-
-      const normalized = await normalizePencilDataUrl(rawDataUrl);
-      preferredModel = model;
-      logVoice('img:ok', 'איור עיפרון נוצר ונשמר', {
-        itemId,
-        itemName,
-        model,
-        bytes: normalized.length,
-      });
-      return { ok: true, dataUrl: normalized, model };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      attempts.push(`${model}:err`);
-      lastError = msg;
     }
   }
 
-  const friendlyError = sawAuthError
-    ? 'מפתח ה-Gemini אינו תקין (401). בדקו בהגדרות.'
+  // Built-in Worker proxy path (primary when user has no personal key, failover on 429/401/403).
+  if (workerUrl && getAuthIdToken && (!apiKey || sawQuota429 || sawAuthError || attempts.length > 0)) {
+    try {
+      const idToken = await getAuthIdToken();
+      if (idToken) {
+        const proxyRes = await callProxyImageEndpoint(workerUrl, idToken, prompt);
+        if (proxyRes.ok && proxyRes.dataUrl) {
+          const normalized = await normalizePencilDataUrl(proxyRes.dataUrl);
+          logVoice('img:ok', 'איור עיפרון נוצר דרך שרת האפליקציה', {
+            itemId,
+            itemName,
+            model: proxyRes.model,
+            bytes: normalized.length,
+          });
+          return { ok: true, dataUrl: normalized, model: proxyRes.model };
+        }
+        attempts.push(`proxy:${proxyRes.status ?? 'err'}`);
+        if (proxyRes.status === 429) {
+          sawQuota429 = true;
+          if (proxyRes.code === 'QUOTA_ZERO') sawQuotaZero = true;
+          lastError = proxyRes.error || lastError;
+        } else if (proxyRes.error) {
+          lastError = proxyRes.error;
+        }
+      }
+    } catch (err) {
+      attempts.push('proxy:err');
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const friendlyError = sawQuotaZero
+    ? 'מכסת התמונות ב-Gemini היא 0 — נדרש חיבור Billing בפרויקט ב-Google AI Studio.'
     : sawQuota429
-      ? 'חריגת מכסת תמונות ב-Gemini (429). נסו שוב בעוד דקה או בדקו מכסה ב-AI Studio.'
-      : lastError;
+      ? 'עומס זמני במכסת התמונות ב-Gemini (429). נסו שוב בעוד דקה.'
+      : sawAuthError
+        ? 'מפתח ה-Gemini אינו תקין (401). בדקו בהגדרות.'
+        : lastError;
 
   logVoice('img:error', 'יצירת איור נכשלה', { itemId, itemName, attempts, error: lastError }, 'warn');
   return { ok: false, error: friendlyError };
@@ -419,7 +528,8 @@ export function generatePencilImageForItem(params: {
   itemId: string;
   itemName: string;
   categoryName?: string;
-  apiKey: string;
+  apiKey?: string;
+  getAuthIdToken?: () => Promise<string | null>;
 }): Promise<PencilGenResult> {
   const existing = inFlight.get(params.itemId);
   if (existing) return existing;

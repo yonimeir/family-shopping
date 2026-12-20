@@ -5700,10 +5700,10 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   --border-hairline: oklch(0.94 0 0 / 0.14);
   --border-subtle: oklch(0.94 0 0 / 0.09);
 
-  --brand-emerald: oklch(0.58 0.140 152);
+  --brand-emerald: oklch(0.49 0.135 152);
   --brand-emerald-dark: oklch(0.76 0.130 152);
   --brand-emerald-light: oklch(0.32 0.045 152);
-  --text-on-brand: oklch(0.16 0.020 152);
+  --text-on-brand: oklch(0.985 0.004 85);
 
   --cart-active-bg: oklch(0.318 0.022 152);
   --cart-active-border: oklch(0.64 0.130 152 / 0.56);
@@ -5751,13 +5751,13 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .topbar-safe-shield {
-  background: oklch(0.282 0 0 / 0.86);
+  background: oklch(0.275 0 0 / 0.97);
   border-color: var(--border-hairline);
 }
 
 :root[data-theme="dark"] .cat-bar,
 :root[data-theme="dark"] .search-sticky-wrap {
-  background: oklch(0.282 0 0 / 0.88);
+  background: oklch(0.275 0 0 / 0.97);
 }
 
 :root[data-theme="dark"] .clean-card {
@@ -6016,9 +6016,17 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 
 /* ---------- Comprehensive Dark Mode Contrast (WCAG AA) ---------- */
 :root[data-theme="dark"] .super-progress-card {
-  background: oklch(0.305 0 0 / 0.92);
+  background: oklch(0.295 0 0 / 0.98);
   border-color: var(--border-hairline);
   color: var(--text-main);
+  box-shadow: 0 4px 12px oklch(0.10 0 0 / 0.42), var(--card-highlight);
+}
+:root[data-theme="dark"] .super-progress-bar {
+  background: linear-gradient(90deg, oklch(0.52 0.14 152), oklch(0.64 0.135 152));
+}
+:root[data-theme="dark"] .bento-btn-primary:active,
+:root[data-theme="dark"] .btn-primary:active {
+  background: oklch(0.43 0.135 152);
 }
 :root[data-theme="dark"] .super-progress-numbers,
 :root[data-theme="dark"] .super-progress-numbers b {

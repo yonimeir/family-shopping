@@ -48,7 +48,14 @@ const AI_ALLOWED_MODELS = new Set([
   'gemini-4-hydrogen',
   'gemini-4-argon',
 ]);
+const AI_IMAGE_MODELS = [
+  'gemini-2.5-flash-image',
+  'gemini-3.1-flash-image-preview',
+  'gemini-nano-banana-3',
+  'gemini-3-pro-image-preview',
+] as const;
 const AI_MAX_BODY_BYTES = 6_000_000;
+const AI_IMAGE_MAX_BODY_BYTES = 64_000;
 
 // Module-level caches (valid within warm isolate lifetime)
 let cachedJwks: { keys: Map<string, CryptoKey>; expiresAt: number } | null = null;
@@ -384,6 +391,224 @@ async function handleAiProxy(
   });
 }
 
+function isQuotaZeroBody(bodyText: string): boolean {
+  const low = bodyText.toLowerCase();
+  return /limit\s*[:=]\s*0\b/i.test(bodyText) || low.includes('quota_zero') || low.includes('billing');
+}
+
+function extractInlineImageDataUrl(json: Record<string, unknown>): string | null {
+  const candidates = json.candidates as Array<{ content?: { parts?: Array<Record<string, unknown>> } }> | undefined;
+  if (Array.isArray(candidates)) {
+    for (const c of candidates) {
+      const parts = c.content?.parts;
+      if (!Array.isArray(parts)) continue;
+      for (const p of parts) {
+        const inline = (p.inlineData || p.inline_data) as { data?: string; mimeType?: string; mime_type?: string } | undefined;
+        if (inline?.data && typeof inline.data === 'string') {
+          const mime = inline.mimeType || inline.mime_type || 'image/png';
+          return `data:${mime};base64,${inline.data}`;
+        }
+      }
+    }
+  }
+  const outImg = json.output_image as { data?: string; mimeType?: string; mime_type?: string } | undefined;
+  if (outImg?.data) {
+    return `data:${outImg.mimeType || outImg.mime_type || 'image/jpeg'};base64,${outImg.data}`;
+  }
+  const steps = json.steps as Array<{ content?: Array<Record<string, unknown>> }> | undefined;
+  if (Array.isArray(steps)) {
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const content = steps[i].content;
+      if (!Array.isArray(content)) continue;
+      for (let j = content.length - 1; j >= 0; j--) {
+        const part = content[j];
+        if (part.type === 'image' && typeof part.data === 'string') {
+          const mime = (part.mime_type || part.mimeType || 'image/jpeg') as string;
+          return `data:${mime};base64,${part.data}`;
+        }
+      }
+    }
+  }
+  const outputs = json.outputs as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(outputs)) {
+    for (let i = outputs.length - 1; i >= 0; i--) {
+      const out = outputs[i];
+      if (out.type === 'image' && typeof out.data === 'string') {
+        const mime = (out.mime_type || out.mimeType || 'image/jpeg') as string;
+        return `data:${mime};base64,${out.data}`;
+      }
+    }
+  }
+  return null;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function handleAiImage(
+  request: Request,
+  env: Env,
+  cors: Record<string, string>
+): Promise<Response> {
+  if (!env.GEMINI_API_KEY) {
+    return jsonResponse({ error: 'AI proxy not configured' }, 503, cors);
+  }
+
+  const contentLen = Number(request.headers.get('Content-Length') || '0');
+  if (contentLen > AI_IMAGE_MAX_BODY_BYTES) {
+    return jsonResponse({ error: 'Payload too large' }, 413, cors);
+  }
+
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearer) {
+    return jsonResponse({ error: 'Missing Authorization Bearer token' }, 401, cors);
+  }
+
+  let uid: string;
+  try {
+    uid = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
+  } catch {
+    return jsonResponse({ error: 'Unauthorized' }, 401, cors);
+  }
+
+  // Fair-use limit: 12 image generations per hour per authenticated user.
+  if (!checkRateLimit(`ai-img:${uid}`, 12, 3_600_000)) {
+    return jsonResponse(
+      {
+        error: 'הגעתם למכסת יצירת האיורים השעתית. נסו שוב בעוד מעט.',
+        code: 'RATE_LIMIT',
+      },
+      429,
+      cors
+    );
+  }
+
+  let rawBody: Record<string, unknown>;
+  try {
+    rawBody = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON body' }, 400, cors);
+  }
+
+  const prompt = typeof rawBody.prompt === 'string' ? rawBody.prompt.trim() : '';
+  if (!prompt || prompt.length > 4000) {
+    return jsonResponse({ error: 'Missing or oversized prompt' }, 400, cors);
+  }
+
+  const attempts: string[] = [];
+  let saw429 = false;
+  let sawQuotaZero = false;
+  let lastError = 'Upstream image generation failed';
+
+  for (let idx = 0; idx < AI_IMAGE_MODELS.length; idx++) {
+    const model = AI_IMAGE_MODELS[idx];
+    const genUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const genBody = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ['IMAGE'] },
+    });
+
+    try {
+      let res = await fetch(genUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
+        body: genBody,
+      });
+
+      if (!res.ok) {
+        let errText = await res.text().catch(() => '');
+        if (res.status === 429 && idx === 0 && !isQuotaZeroBody(errText)) {
+          await sleepMs(1800);
+          res = await fetch(genUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': env.GEMINI_API_KEY,
+            },
+            body: genBody,
+          });
+          if (!res.ok) errText = await res.text().catch(() => '');
+        }
+
+        if (!res.ok && (res.status === 400 || res.status === 404)) {
+          const intRes = await fetch(GEMINI_INTERACTIONS_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': env.GEMINI_API_KEY,
+            },
+            body: JSON.stringify({
+              model,
+              input: prompt,
+              store: false,
+              response_modalities: ['image'],
+              generation_config: { image_config: { aspect_ratio: '1:1' } },
+            }),
+          });
+          if (intRes.ok) {
+            const intJson = (await intRes.json()) as Record<string, unknown>;
+            const intDataUrl = extractInlineImageDataUrl(intJson);
+            if (intDataUrl) {
+              return jsonResponse({ dataUrl: intDataUrl, model }, 200, cors);
+            }
+            attempts.push(`${model}:int-no-img`);
+          } else {
+            const intErr = await intRes.text().catch(() => '');
+            if (intRes.status === 429) {
+              saw429 = true;
+              if (isQuotaZeroBody(intErr)) sawQuotaZero = true;
+            }
+            attempts.push(`${model}:int-${intRes.status}`);
+            lastError = `HTTP ${intRes.status} (${model})`;
+          }
+          continue;
+        }
+
+        if (!res.ok) {
+          if (res.status === 429) {
+            saw429 = true;
+            if (isQuotaZeroBody(errText)) sawQuotaZero = true;
+          }
+          attempts.push(`${model}:${res.status}`);
+          lastError = `HTTP ${res.status} (${model})`;
+          continue;
+        }
+      }
+
+      const json = (await res.json()) as Record<string, unknown>;
+      const dataUrl = extractInlineImageDataUrl(json);
+      if (dataUrl) {
+        return jsonResponse({ dataUrl, model }, 200, cors);
+      }
+      attempts.push(`${model}:no-img`);
+      lastError = `No image payload (${model})`;
+    } catch (err) {
+      attempts.push(`${model}:err`);
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  if (saw429) {
+    return jsonResponse(
+      {
+        error: sawQuotaZero
+          ? 'מכסת התמונות ב-Gemini היא 0 — נדרש חיבור Billing בפרויקט ב-Google AI Studio.'
+          : 'עומס זמני במכסת התמונות ב-Gemini (429). נסו שוב בעוד דקה.',
+        code: sawQuotaZero ? 'QUOTA_ZERO' : 'RATE_LIMIT',
+        attempts,
+      },
+      429,
+      cors
+    );
+  }
+  return jsonResponse({ error: lastError, code: 'UPSTREAM_ERROR', attempts }, 502, cors);
+}
+
 function isPublicHttpUrl(raw: string): URL | null {
   try {
     const u = new URL(raw.trim());
@@ -556,6 +781,9 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'POST' && url.pathname === '/ai') {
       return handleAiProxy(request, env, cors);
+    }
+    if (request.method === 'POST' && url.pathname === '/ai-image') {
+      return handleAiImage(request, env, cors);
     }
     if (request.method === 'POST' && url.pathname === '/recipe') {
       return handleRecipeFetch(request, env, cors);
