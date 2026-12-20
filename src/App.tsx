@@ -1146,6 +1146,7 @@ export default function App() {
             actions={actions}
             onToast={showToast}
             sync={sync}
+            backendReady={Boolean(kind)}
             autoOpenTrigger={autoOpenChatTrigger}
             askItemRequest={askItemRequest}
             otherSheetOpen={Boolean(sheet) || voiceOpen}

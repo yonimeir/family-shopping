@@ -88,9 +88,16 @@ function getInitialState(familyId: string | null): AppState {
         catalog: { ...baseCatalog, ...(cached.customCatalog || {}) },
         list: cached.list || {},
         chat: Array.isArray(cached.chat) ? cached.chat : [],
-        chatReadBy: cached.chatReadBy && typeof cached.chatReadBy === 'object' ? cached.chatReadBy : {},
+        chatReadBy:
+          cached.chatReadBy && typeof cached.chatReadBy === 'object' && !Array.isArray(cached.chatReadBy)
+            ? cached.chatReadBy
+            : {},
         chatDeliveredBy:
-          cached.chatDeliveredBy && typeof cached.chatDeliveredBy === 'object' ? cached.chatDeliveredBy : {},
+          cached.chatDeliveredBy &&
+          typeof cached.chatDeliveredBy === 'object' &&
+          !Array.isArray(cached.chatDeliveredBy)
+            ? cached.chatDeliveredBy
+            : {},
         shopper: cached.shopper ?? null,
         sharedAi: null,
         sharedAiLoaded: false,
@@ -183,11 +190,13 @@ export function useStore(familyId: string | null) {
     };
   }, [familyId]);
 
-  const b = () => backendRef.current!;
+  const getBackend = () => backendRef.current;
 
   const addToList = useCallback((item: CatalogItem, qty = item.defaultQty, note = '') => {
+    const backend = getBackend();
+    if (!backend) return Promise.resolve();
     if (item.hidden) {
-      void b().upsertCatalogItem(cleanCatalogItem({ ...item, hidden: undefined }));
+      void backend.upsertCatalogItem(cleanCatalogItem({ ...item, hidden: undefined }));
     }
     const entry: ListEntry = {
       itemId: item.id,
@@ -198,16 +207,16 @@ export function useStore(familyId: string | null) {
       addedByDevice: getDeviceId(),
       addedAt: Date.now(),
     };
-    const res = b().setEntry(entry);
+    const res = backend.setEntry(entry);
     const fid = familyIdRef.current;
     const shopper = stateRef.current.shopper;
     if (
-      backendRef.current?.kind === 'firebase' &&
+      backend.kind === 'firebase' &&
       fid &&
       shopper &&
       isShopperActive(shopper, getDeviceId())
     ) {
-      queueItemAddedPush(fid, () => b().getAuthIdToken(), item.name, shopper.deviceId);
+      queueItemAddedPush(fid, () => backend.getAuthIdToken(), item.name, shopper.deviceId);
     }
     return res;
   }, []);
@@ -231,8 +240,9 @@ export function useStore(familyId: string | null) {
       });
       if (res.ok && res.dataUrl) {
         const current = stateRef.current.catalog[item.id];
-        if (current && (force || !current.isOneTime)) {
-          await b().upsertCatalogItem({ ...current, customImage: res.dataUrl });
+        const backend = getBackend();
+        if (backend && current && (force || !current.isOneTime)) {
+          await backend.upsertCatalogItem({ ...current, customImage: res.dataUrl });
         }
       }
       return { ok: res.ok, error: res.error };
@@ -244,6 +254,8 @@ export function useStore(familyId: string | null) {
     () => ({
       addToList,
       addOrUpdateList(item: CatalogItem, qty?: number, note?: string) {
+        const backend = getBackend();
+        if (!backend) return Promise.resolve();
         const existing = stateRef.current.list[item.id];
         if (!existing) {
           return addToList(item, qty ?? item.defaultQty, note ?? '');
@@ -251,64 +263,74 @@ export function useStore(familyId: string | null) {
         const patch: Partial<ListEntry> = { isPurchased: false, purchasedAt: 0, deferredForNextTrip: false };
         if (typeof qty === 'number' && qty > 0) patch.qty = qty;
         if (typeof note === 'string' && note.trim()) patch.notes = note.trim();
-        return b().patchEntry(item.id, patch);
+        return backend.patchEntry(item.id, patch);
       },
-      removeFromList: (itemId: string) => b().removeEntry(itemId),
+      removeFromList: (itemId: string) => getBackend()?.removeEntry(itemId) ?? Promise.resolve(),
       setPurchased: (itemId: string, isPurchased: boolean) =>
-        b().patchEntry(itemId, { isPurchased, purchasedAt: isPurchased ? Date.now() : 0 }),
+        getBackend()?.patchEntry(itemId, { isPurchased, purchasedAt: isPurchased ? Date.now() : 0 }) ??
+        Promise.resolve(),
       /** Returns the removed entry (for undo) or null when it was added. */
       toggleInCart(item: CatalogItem): ListEntry | null {
+        const backend = getBackend();
+        if (!backend) return null;
         const existing = stateRef.current.list[item.id];
         if (existing) {
-          void b().removeEntry(item.id);
+          void backend.removeEntry(item.id);
           return existing;
         }
         void addToList(item);
         return null;
       },
-      restoreEntry: (e: ListEntry) => b().setEntry(e),
+      restoreEntry: (e: ListEntry) => getBackend()?.setEntry(e) ?? Promise.resolve(),
       restoreVoiceUndo(
         beforeList: Record<string, ListEntry>,
         affectedItemIds: string[],
         createdCatalogIds: string[]
       ) {
+        const backend = getBackend();
+        if (!backend) return;
         for (const id of affectedItemIds) {
           const prev = beforeList[id];
           if (prev) {
-            void b().setEntry(prev);
+            void backend.setEntry(prev);
           } else {
-            void b().removeEntry(id);
+            void backend.removeEntry(id);
           }
         }
         for (const cid of createdCatalogIds) {
-          void b().deleteCatalogItem(cid);
+          void backend.deleteCatalogItem(cid);
         }
       },
       /** Returns removed entry when qty hit 0. */
       changeQty(item: CatalogItem, dir: 1 | -1): ListEntry | null {
+        const backend = getBackend();
+        if (!backend) return null;
         const e = stateRef.current.list[item.id];
         if (!e) return null;
         const next = dir === 1 ? stepUp(e.qty, item.defaultUnit) : stepDown(e.qty, item.defaultUnit);
         if (next <= 0) {
-          void b().removeEntry(item.id);
+          void backend.removeEntry(item.id);
           return e;
         }
-        void b().patchEntry(item.id, { qty: next });
+        void backend.patchEntry(item.id, { qty: next });
         return null;
       },
-      setNote: (itemId: string, notes: string) => b().patchEntry(itemId, { notes: notes.trim() }),
+      setNote: (itemId: string, notes: string) =>
+        getBackend()?.patchEntry(itemId, { notes: notes.trim() }) ?? Promise.resolve(),
       setDeferred: (itemId: string, deferred: boolean) =>
-        b().patchEntry(
+        getBackend()?.patchEntry(
           itemId,
           deferred
             ? { deferredForNextTrip: true, isPurchased: false, purchasedAt: 0 }
             : { deferredForNextTrip: false }
-        ),
+        ) ?? Promise.resolve(),
       togglePurchased(itemId: string) {
+        const backend = getBackend();
+        if (!backend) return;
         const e = stateRef.current.list[itemId];
         if (!e) return;
         const isPurchased = !e.isPurchased;
-        void b().patchEntry(itemId, { isPurchased, purchasedAt: isPurchased ? Date.now() : 0 });
+        void backend.patchEntry(itemId, { isPurchased, purchasedAt: isPurchased ? Date.now() : 0 });
       },
       addNewItem(
         name: string,
@@ -319,6 +341,7 @@ export function useStore(familyId: string | null) {
         notes = '',
         isOneTime = true
       ) {
+        const backend = getBackend();
         const maxIdx = Math.max(0, ...Object.values(stateRef.current.catalog).map((i) => i.sortIndex));
         const item: CatalogItem = {
           id: `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -331,23 +354,29 @@ export function useStore(familyId: string | null) {
           ...(isOneTime ? { isOneTime: true } : {}),
           sortIndex: maxIdx + 1,
         };
-        void b().upsertCatalogItem(item);
-        void addToList(item, defaultQty, notes);
-        if (!isOneTime) {
-          void triggerItemImageGeneration(item, false);
+        if (backend) {
+          void backend.upsertCatalogItem(item);
+          void addToList(item, defaultQty, notes);
+          if (!isOneTime) {
+            void triggerItemImageGeneration(item, false);
+          }
         }
         return item;
       },
       updateItem(item: CatalogItem) {
+        const backend = getBackend();
+        if (!backend) return Promise.resolve();
         const clean = cleanCatalogItem(item);
         const prev = stateRef.current.catalog[clean.id];
-        const res = b().upsertCatalogItem(clean);
+        const res = backend.upsertCatalogItem(clean);
         if (!clean.isOneTime && prev?.isOneTime && !clean.customImage) {
           void triggerItemImageGeneration(clean, false);
         }
         return res;
       },
       async regenerateItemImage(target: CatalogItem) {
+        const backend = getBackend();
+        if (!backend) return { ok: false, error: 'האפליקציה עדיין נטענת' };
         const cleanName = target.name.trim();
         if (!cleanName) return { ok: false, error: 'נא להזין שם מוצר' };
         const existing = stateRef.current.catalog[target.id];
@@ -363,13 +392,15 @@ export function useStore(familyId: string | null) {
           existing.subCategory !== nextItem.subCategory ||
           existing.isOneTime !== nextItem.isOneTime
         ) {
-          await b().upsertCatalogItem(nextItem);
+          await backend.upsertCatalogItem(nextItem);
         }
         return triggerItemImageGeneration(nextItem, true);
       },
-      deleteItem: (id: string) => b().deleteCatalogItem(id),
-      saveCategories: (cats: Category[]) => b().saveCategories(cats),
+      deleteItem: (id: string) => getBackend()?.deleteCatalogItem(id) ?? Promise.resolve(),
+      saveCategories: (cats: Category[]) => getBackend()?.saveCategories(cats) ?? Promise.resolve(),
       checkout(mode: CheckoutMode) {
+        const backend = getBackend();
+        if (!backend) return Promise.resolve();
         const fid = familyIdRef.current;
         if (fid) {
           for (const e of Object.values(stateRef.current.list)) {
@@ -381,11 +412,11 @@ export function useStore(familyId: string | null) {
             }
           }
         }
-        const res = b().checkout(mode);
-        if (backendRef.current?.kind === 'firebase' && fid) {
+        const res = backend.checkout(mode);
+        if (backend.kind === 'firebase' && fid) {
           dispatchPushEvent({
             familyId: fid,
-            getIdToken: () => b().getAuthIdToken(),
+            getIdToken: () => backend.getAuthIdToken(),
             type: 'checkout',
           });
         }
@@ -403,6 +434,7 @@ export function useStore(familyId: string | null) {
         replyToId?: string;
         replyToPreview?: string;
       }) {
+        const backend = getBackend();
         const msg: ChatMessage = {
           id: `m_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           kind: input.kind,
@@ -419,9 +451,10 @@ export function useStore(familyId: string | null) {
         if (Array.isArray(input.audioBars) && input.audioBars.length > 0) msg.audioBars = input.audioBars;
         if (input.replyToId) msg.replyToId = input.replyToId;
         if (input.replyToPreview) msg.replyToPreview = input.replyToPreview;
-        void b().sendChatMessage(msg);
+        if (!backend) return msg;
+        void backend.sendChatMessage(msg);
         const fid = familyIdRef.current;
-        if (backendRef.current?.kind === 'firebase' && fid) {
+        if (backend.kind === 'firebase' && fid) {
           const pushText = msg.audioDataUrl
             ? msg.text ||
               (msg.audioDurationSec
@@ -432,30 +465,34 @@ export function useStore(familyId: string | null) {
               : msg.text;
           dispatchPushEvent({
             familyId: fid,
-            getIdToken: () => b().getAuthIdToken(),
+            getIdToken: () => backend.getAuthIdToken(),
             type: 'chat',
             text: pushText,
           });
         }
         return msg;
       },
-      clearChat: () => b().clearChat(),
-      markChatDelivered: (ts: number) => b().markChatDelivered(getDeviceId(), ts),
-      markChatRead: (ts: number) => b().markChatRead(getDeviceId(), ts),
+      clearChat: () => getBackend()?.clearChat() ?? Promise.resolve(),
+      markChatDelivered: (ts: number) =>
+        getBackend()?.markChatDelivered(getDeviceId(), ts) ?? Promise.resolve(),
+      markChatRead: (ts: number) =>
+        getBackend()?.markChatRead(getDeviceId(), ts) ?? Promise.resolve(),
       toggleChatReaction: (messageId: string, emoji: string) =>
-        b().toggleChatReaction(messageId, getDeviceId(), emoji),
+        getBackend()?.toggleChatReaction(messageId, getDeviceId(), emoji) ?? Promise.resolve(),
       setShopperActive(active: boolean) {
+        const backend = getBackend();
+        if (!backend) return Promise.resolve();
         const me = getDeviceId();
         const fid = familyIdRef.current;
         if (active) {
-          if (backendRef.current?.kind === 'firebase' && fid) {
+          if (backend.kind === 'firebase' && fid) {
             dispatchPushEvent({
               familyId: fid,
-              getIdToken: () => b().getAuthIdToken(),
+              getIdToken: () => backend.getAuthIdToken(),
               type: 'shopper_enter',
             });
           }
-          return b().setShopper({
+          return backend.setShopper({
             name: getMyName().trim() || 'בן משפחה',
             deviceId: me,
             enteredAt: Date.now(),
@@ -464,21 +501,22 @@ export function useStore(familyId: string | null) {
         }
         const cur = stateRef.current.shopper;
         if (!cur || cur.deviceId === me) {
-          if (backendRef.current?.kind === 'firebase' && fid) {
+          if (backend.kind === 'firebase' && fid) {
             dispatchPushEvent({
               familyId: fid,
-              getIdToken: () => b().getAuthIdToken(),
+              getIdToken: () => backend.getAuthIdToken(),
               type: 'shopper_exit',
             });
           }
-          return b().setShopper(null);
+          return backend.setShopper(null);
         }
         return Promise.resolve();
       },
       shareAiKeyWithFamily(provider: SharedAiConfig['provider'], key: string) {
+        const backend = getBackend();
         const clean = key.trim();
-        if (!clean) return Promise.resolve();
-        return b().setSharedAi({
+        if (!backend || !clean) return Promise.resolve();
+        return backend.setSharedAi({
           provider,
           key: clean,
           sharedBy: getMyName().trim() || 'בן משפחה',
@@ -487,13 +525,14 @@ export function useStore(familyId: string | null) {
         });
       },
       unshareAiKeyFromFamily() {
-        return b().setSharedAi(null);
+        return getBackend()?.setSharedAi(null) ?? Promise.resolve();
       },
       registerPushToken: (deviceId: string, record: PushTokenRecord) =>
-        b().registerPushToken(deviceId, record),
-      removePushToken: (deviceId: string) => b().removePushToken(deviceId),
-      getAuthIdToken: () => b().getAuthIdToken(),
-      refreshSync: () => backendRef.current?.refreshFromServer?.() ?? Promise.resolve(),
+        getBackend()?.registerPushToken(deviceId, record) ?? Promise.resolve(),
+      removePushToken: (deviceId: string) =>
+        getBackend()?.removePushToken(deviceId) ?? Promise.resolve(),
+      getAuthIdToken: () => getBackend()?.getAuthIdToken() ?? Promise.resolve(null),
+      refreshSync: () => getBackend()?.refreshFromServer?.() ?? Promise.resolve(),
     }),
     [addToList, triggerItemImageGeneration]
   );

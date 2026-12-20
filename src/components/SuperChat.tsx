@@ -57,6 +57,7 @@ interface Props {
   actions: Actions;
   onToast: (text: string) => void;
   sync?: SyncState;
+  backendReady?: boolean;
   autoOpenTrigger?: number;
   askItemRequest?: { id: number; item: CatalogItem } | null;
   otherSheetOpen?: boolean;
@@ -227,6 +228,7 @@ export function SuperChat({
   actions,
   onToast,
   sync,
+  backendReady = true,
   autoOpenTrigger = 0,
   askItemRequest = null,
   otherSheetOpen = false,
@@ -416,26 +418,26 @@ export function SuperChat({
   );
 
   useEffect(() => {
-    if (!state.ready || latestPartnerTs <= 0) return;
+    if (!state.ready || !backendReady || latestPartnerTs <= 0) return;
     if (open) {
-      const knownRead = Math.max(state.chatReadBy[meKey] || 0, lastReadSentRef.current);
+      const knownRead = Math.max((state.chatReadBy ?? {})[meKey] || 0, lastReadSentRef.current);
       if (latestPartnerTs > knownRead) {
         lastReadSentRef.current = latestPartnerTs;
         lastDeliveredSentRef.current = Math.max(lastDeliveredSentRef.current, latestPartnerTs);
         void actions.markChatRead(latestPartnerTs);
       }
     } else {
-      const knownDeliv = Math.max(state.chatDeliveredBy[meKey] || 0, lastDeliveredSentRef.current);
+      const knownDeliv = Math.max((state.chatDeliveredBy ?? {})[meKey] || 0, lastDeliveredSentRef.current);
       if (latestPartnerTs > knownDeliv) {
         lastDeliveredSentRef.current = latestPartnerTs;
         void actions.markChatDelivered(latestPartnerTs);
       }
     }
-  }, [state.ready, state.chatReadBy, state.chatDeliveredBy, latestPartnerTs, open, meKey, actions]);
+  }, [state.ready, backendReady, state.chatReadBy, state.chatDeliveredBy, latestPartnerTs, open, meKey, actions]);
 
   const maxPartnerRead = useMemo(() => {
     let max = 0;
-    for (const [k, v] of Object.entries(state.chatReadBy)) {
+    for (const [k, v] of Object.entries(state.chatReadBy ?? {})) {
       if (k !== meKey && typeof v === 'number' && v > max) max = v;
     }
     return max;
@@ -443,7 +445,7 @@ export function SuperChat({
 
   const maxPartnerDelivered = useMemo(() => {
     let max = maxPartnerRead;
-    for (const [k, v] of Object.entries(state.chatDeliveredBy)) {
+    for (const [k, v] of Object.entries(state.chatDeliveredBy ?? {})) {
       if (k !== meKey && typeof v === 'number' && v > max) max = v;
     }
     return max;
