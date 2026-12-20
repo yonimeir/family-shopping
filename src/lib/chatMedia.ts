@@ -71,3 +71,71 @@ export async function compressShelfPhoto(file: File): Promise<string> {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 }
+
+export const MAX_VOICE_NOTE_MS = 45_000;
+export const MAX_AUDIO_DATA_URL_LEN = 160_000;
+
+export function pickChatAudioMimeType(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  for (const candidate of [
+    'audio/webm;codecs=opus',
+    'audio/mp4',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+  ]) {
+    if (MediaRecorder.isTypeSupported(candidate)) return candidate;
+  }
+  return '';
+}
+
+export function encodeAudioBlobToDataUrl(blob: Blob): Promise<string> {
+  if (!blob || blob.size === 0) {
+    return Promise.reject(new Error('ההקלטה ריקה — נסו שוב'));
+  }
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) {
+        reject(new Error('שגיאה בקריאת ההקלטה'));
+        return;
+      }
+      if (result.length > MAX_AUDIO_DATA_URL_LEN) {
+        reject(new Error('ההקלטה ארוכה מדי — נסו הקלטה קצרה יותר'));
+        return;
+      }
+      resolve(result);
+    };
+    reader.onerror = () => reject(new Error('שגיאה בעיבוד ההקלטה'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function downsampleWaveform(samples: number[], targetBars = 18): number[] {
+  if (!samples || samples.length === 0) {
+    const fallback = [26, 44, 34, 62, 78, 48, 38, 70, 86, 54, 40, 68, 52, 36, 60, 46, 32, 24];
+    return Array.from({ length: targetBars }, (_, i) => fallback[i % fallback.length]);
+  }
+  const maxRaw = Math.max(...samples, 1);
+  const scaleToUnit = maxRaw > 1.5 ? 255 : 1;
+  const normalized = samples.map((v) => Math.max(0, Math.min(1, v / scaleToUnit)));
+  const out: number[] = [];
+  for (let i = 0; i < targetBars; i++) {
+    const start = Math.floor((i * normalized.length) / targetBars);
+    const end = Math.max(start + 1, Math.floor(((i + 1) * normalized.length) / targetBars));
+    let peak = 0;
+    for (let j = start; j < end && j < normalized.length; j++) {
+      if (normalized[j] > peak) peak = normalized[j];
+    }
+    const bar = Math.round(14 + Math.min(1, peak * 1.45) * 86);
+    out.push(Math.max(14, Math.min(100, bar)));
+  }
+  return out;
+}
+
+export function formatAudioDuration(seconds: number): string {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const mm = Math.floor(safe / 60);
+  const ss = String(safe % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}

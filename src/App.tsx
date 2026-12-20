@@ -657,10 +657,10 @@ export default function App() {
       window.scrollTo({ top: 0 });
     }
     if (m === 'super' && mode !== 'super' && !forgottenShownThisTripRef.current) {
-      const top5 = getTopForgottenItems(state, 5);
-      if (top5.length > 0) {
+      const forgotten = getTopForgottenItems(state, 12);
+      if (forgotten.length > 0) {
         forgottenShownThisTripRef.current = true;
-        setForgottenItems(top5);
+        setForgottenItems(forgotten);
       }
     } else if (m === 'home') {
       forgottenShownThisTripRef.current = false;
@@ -988,52 +988,77 @@ export default function App() {
           }}
         />
       )}
-      {forgottenItems && forgottenItems.length > 0 && mode === 'super' && (
-        <div className="forgotten-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotten-title">
-          <div className="forgotten-card">
-            <div className="forgotten-head">
-              <div>
-                <h3 id="forgotten-title" className="forgotten-title">שכחתם לקחת?</h3>
-                <p className="forgotten-sub">חמשת הגדולים שאתם קונים הכי הרבה ועדיין לא בעגלה</p>
+      {forgottenItems && forgottenItems.length > 0 && mode === 'super' && (() => {
+        const catMap = new Map(state.categories.map((c) => [c.id, c.name]));
+        const groups: Array<{ catId: string; catName: string; items: CatalogItem[] }> = [];
+        const byCat = new Map<string, CatalogItem[]>();
+        for (const it of forgottenItems) {
+          const list = byCat.get(it.categoryId) ?? [];
+          list.push(it);
+          byCat.set(it.categoryId, list);
+        }
+        for (const [catId, items] of byCat.entries()) {
+          groups.push({ catId, catName: catMap.get(catId) ?? 'כללי', items });
+        }
+        const addedCount = forgottenItems.filter((it) => Boolean(state.list[it.id])).length;
+        return (
+          <div className="forgotten-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotten-title">
+            <div className="forgotten-card">
+              <div className="forgotten-head">
+                <div>
+                  <h3 id="forgotten-title" className="forgotten-title">אולי פספסתם?</h3>
+                  <p className="forgotten-sub tabular-nums">
+                    מוצרים קבועים מ־{groups.length} מחלקות שעדיין לא בעגלה
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="forgotten-close"
+                  aria-label="סגור"
+                  onClick={() => setForgottenItems(null)}
+                >
+                  <IconClose className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="forgotten-list">
+                {groups.map((group) => (
+                  <div key={group.catId} className="forgotten-cat-group">
+                    <div className="forgotten-cat-label">{group.catName}</div>
+                    <div className="forgotten-cat-grid">
+                      {group.items.map((it) => {
+                        const added = Boolean(state.list[it.id]);
+                        return (
+                          <button
+                            key={it.id}
+                            type="button"
+                            className={`forgotten-item-btn${added ? ' is-added' : ''}`}
+                            onClick={() => {
+                              haptic(10);
+                              actions.toggleInCart(it);
+                            }}
+                          >
+                            <span className="forgotten-item-name">{it.name}</span>
+                            <span className="forgotten-item-action" aria-hidden="true">
+                              {added ? '✓' : '+'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
               <button
                 type="button"
-                className="forgotten-close"
-                aria-label="סגור"
+                className="btn-primary forgotten-done-btn tabular-nums"
                 onClick={() => setForgottenItems(null)}
               >
-                <IconClose className="w-4 h-4" />
+                {addedCount > 0 ? `המשך לקנייה (נוספו ${addedCount})` : 'המשך לקנייה'}
               </button>
             </div>
-            <div className="forgotten-list">
-              {forgottenItems.map((it) => {
-                const added = Boolean(state.list[it.id]);
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    className={`forgotten-item-btn${added ? ' is-added' : ''}`}
-                    onClick={() => {
-                      haptic(10);
-                      actions.toggleInCart(it);
-                    }}
-                  >
-                    <span className="forgotten-item-name">{it.name}</span>
-                    <span className="forgotten-item-action">{added ? 'בעגלה ✓' : '+ הוסף'}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              className="btn-primary forgotten-done-btn"
-              onClick={() => setForgottenItems(null)}
-            >
-              המשך לקנייה
-            </button>
           </div>
-        </div>
-      )}
+        );
+      })()}
       {sheet?.kind === 'settings' && (
         <SettingsSheet
           state={state}
@@ -1102,6 +1127,7 @@ export default function App() {
             mode={mode}
             actions={actions}
             onToast={showToast}
+            sync={sync}
             autoOpenTrigger={autoOpenChatTrigger}
             askItemRequest={askItemRequest}
             otherSheetOpen={Boolean(sheet) || voiceOpen}

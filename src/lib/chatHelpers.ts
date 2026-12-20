@@ -2,6 +2,9 @@ import type { ChatMessage, ShopperPresence } from '../types';
 
 export const MAX_CHAT_MESSAGES = 35;
 export const MAX_CHAT_PHOTOS = 6;
+export const MAX_CHAT_AUDIO = 6;
+export const MAX_CHAT_MEDIA_TOTAL = 8;
+export const CHAT_REACTIONS = ['👍', '❤️', '✅', '😂', '🙏'] as const;
 export const SHOPPER_STALE_MS = 3 * 60 * 60 * 1000; // 3 hours
 export const SHOPPER_REFRESH_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -20,9 +23,36 @@ export function itemQuestionPresets(itemName: string): string[] {
   ];
 }
 
+export function sanitizeDeviceKey(deviceId: string): string {
+  return deviceId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'dev';
+}
+
+export function summarizeReactions(
+  reactions: Record<string, string> | undefined,
+  myDeviceKey: string
+): Array<{ emoji: string; count: number; mine: boolean }> {
+  if (!reactions) return [];
+  const counts = new Map<string, { count: number; mine: boolean }>();
+  for (const [devKey, emoji] of Object.entries(reactions)) {
+    if (!emoji) continue;
+    const prev = counts.get(emoji) ?? { count: 0, mine: false };
+    counts.set(emoji, {
+      count: prev.count + 1,
+      mine: prev.mine || devKey === myDeviceKey,
+    });
+  }
+  const order = new Map<string, number>(CHAT_REACTIONS.map((e, i) => [e, i]));
+  return [...counts.entries()]
+    .map(([emoji, info]) => ({ emoji, count: info.count, mine: info.mine }))
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return (order.get(a.emoji) ?? 99) - (order.get(b.emoji) ?? 99);
+    });
+}
+
 /**
  * Deduplicates by id, sorts ascending by timestamp, enforces message cap (35)
- * and limits inline photos to the newest 6 so the Firestore family doc stays lean.
+ * and limits inline photos/audio so the Firestore family doc stays lean.
  */
 export function appendAndCapChat(existing: ChatMessage[], incoming: ChatMessage): ChatMessage[] {
   const map = new Map<string, ChatMessage>();
@@ -35,12 +65,13 @@ export function appendAndCapChat(existing: ChatMessage[], incoming: ChatMessage)
   const sliced = sorted.length > MAX_CHAT_MESSAGES ? sorted.slice(sorted.length - MAX_CHAT_MESSAGES) : sorted;
 
   let photoCount = 0;
+  let audioCount = 0;
+  let mediaTotal = 0;
   const result = new Array<ChatMessage>(sliced.length);
   for (let i = sliced.length - 1; i >= 0; i--) {
     const msg = sliced[i];
     if (msg.photoDataUrl) {
-      photoCount++;
-      if (photoCount > MAX_CHAT_PHOTOS) {
+      if (photoCount + 1 > MAX_CHAT_PHOTOS || mediaTotal + 1 > MAX_CHAT_MEDIA_TOTAL) {
         const { photoDataUrl: _removed, ...rest } = msg;
         result[i] = {
           ...rest,
@@ -48,20 +79,33 @@ export function appendAndCapChat(existing: ChatMessage[], incoming: ChatMessage)
         };
         continue;
       }
+      photoCount++;
+      mediaTotal++;
+    } else if (msg.audioDataUrl) {
+      if (audioCount + 1 > MAX_CHAT_AUDIO || mediaTotal + 1 > MAX_CHAT_MEDIA_TOTAL) {
+        const { audioDataUrl: _removed, ...rest } = msg;
+        result[i] = {
+          ...rest,
+          text: msg.text || 'הקלטה קולית',
+        };
+        continue;
+      }
+      audioCount++;
+      mediaTotal++;
     }
     result[i] = msg;
   }
   return result;
 }
 
-/** Strips heavy base64 photo payloads when mirroring chat into localStorage cache. */
+/** Strips heavy base64 photo & audio payloads when mirroring chat into localStorage cache. */
 export function stripPhotosForLocalCache(chat: ChatMessage[]): ChatMessage[] {
   return chat.map((msg) => {
-    if (!msg.photoDataUrl) return msg;
-    const { photoDataUrl: _removed, ...rest } = msg;
+    if (!msg.photoDataUrl && !msg.audioDataUrl) return msg;
+    const { photoDataUrl: _removedPhoto, audioDataUrl: _removedAudio, ...rest } = msg;
     return {
       ...rest,
-      text: msg.text || 'תמונה מהמדף',
+      text: msg.text || (msg.audioDataUrl ? 'הקלטה קולית' : 'תמונה מהמדף'),
     };
   });
 }

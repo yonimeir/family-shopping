@@ -39,7 +39,7 @@ export interface ListEntry {
   purchasedAt?: number;
 }
 
-export type ChatMessageKind = 'text' | 'ping' | 'item_question' | 'photo' | 'reply';
+export type ChatMessageKind = 'text' | 'ping' | 'item_question' | 'photo' | 'reply' | 'audio';
 
 export interface ChatMessage {
   id: string;
@@ -51,6 +51,10 @@ export interface ChatMessage {
   itemId?: string;
   itemName?: string;
   photoDataUrl?: string;
+  audioDataUrl?: string;
+  audioDurationSec?: number;
+  audioBars?: number[];
+  reactions?: Record<string, string>;
   replyToId?: string;
   replyToPreview?: string;
 }
@@ -76,6 +80,8 @@ export interface AppState {
   catalog: Record<string, CatalogItem>;
   list: Record<string, ListEntry>;
   chat: ChatMessage[];
+  chatReadBy: Record<string, number>;
+  chatDeliveredBy: Record<string, number>;
   shopper: ShopperPresence | null;
   sharedAi: SharedAiConfig | null;
   sharedAiLoaded: boolean;
@@ -103,6 +109,9 @@ export interface Backend {
   checkout(mode: CheckoutMode): Promise<void>;
   sendChatMessage(msg: ChatMessage): Promise<void>;
   clearChat(): Promise<void>;
+  markChatDelivered(deviceId: string, ts: number): Promise<void>;
+  markChatRead(deviceId: string, ts: number): Promise<void>;
+  toggleChatReaction(messageId: string, deviceId: string, emoji: string): Promise<void>;
   setShopper(shopper: ShopperPresence | null): Promise<void>;
   setSharedAi(config: SharedAiConfig | null): Promise<void>;
   registerPushToken(deviceId: string, record: PushTokenRecord): Promise<void>;

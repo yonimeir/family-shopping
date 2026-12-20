@@ -15,6 +15,7 @@ import type {
   SyncState,
 } from '../types';
 import { isShopperActive, stripPhotosForLocalCache } from './chatHelpers';
+import { formatAudioDuration } from './chatMedia';
 import { dispatchPushEvent, queueItemAddedPush } from './pushNotifications';
 import { generatePencilImageForItem, resolveGeminiImageKey } from './pencilGenerator';
 import { getProductPackshot } from './productImages';
@@ -47,6 +48,8 @@ function getInitialState(familyId: string | null): AppState {
       catalog: baseCatalog,
       list: {},
       chat: [],
+      chatReadBy: {},
+      chatDeliveredBy: {},
       shopper: null,
       sharedAi: null,
       sharedAiLoaded: false,
@@ -62,6 +65,9 @@ function getInitialState(familyId: string | null): AppState {
         catalog: { ...baseCatalog, ...(cached.customCatalog || {}) },
         list: cached.list || {},
         chat: Array.isArray(cached.chat) ? cached.chat : [],
+        chatReadBy: cached.chatReadBy && typeof cached.chatReadBy === 'object' ? cached.chatReadBy : {},
+        chatDeliveredBy:
+          cached.chatDeliveredBy && typeof cached.chatDeliveredBy === 'object' ? cached.chatDeliveredBy : {},
         shopper: cached.shopper ?? null,
         sharedAi: null,
         sharedAiLoaded: false,
@@ -76,6 +82,8 @@ function getInitialState(familyId: string | null): AppState {
     catalog: baseCatalog,
     list: {},
     chat: [],
+    chatReadBy: {},
+    chatDeliveredBy: {},
     shopper: null,
     sharedAi: null,
     sharedAiLoaded: false,
@@ -106,6 +114,8 @@ export function useStore(familyId: string | null) {
           customCatalog,
           list: next.list,
           chat: stripPhotosForLocalCache(next.chat),
+          chatReadBy: next.chatReadBy,
+          chatDeliveredBy: next.chatDeliveredBy,
           shopper: next.shopper,
         };
         try {
@@ -354,6 +364,9 @@ export function useStore(familyId: string | null) {
         itemId?: string;
         itemName?: string;
         photoDataUrl?: string;
+        audioDataUrl?: string;
+        audioDurationSec?: number;
+        audioBars?: number[];
         replyToId?: string;
         replyToPreview?: string;
       }) {
@@ -368,21 +381,36 @@ export function useStore(familyId: string | null) {
         if (input.itemId) msg.itemId = input.itemId;
         if (input.itemName) msg.itemName = input.itemName;
         if (input.photoDataUrl) msg.photoDataUrl = input.photoDataUrl;
+        if (input.audioDataUrl) msg.audioDataUrl = input.audioDataUrl;
+        if (typeof input.audioDurationSec === 'number') msg.audioDurationSec = input.audioDurationSec;
+        if (Array.isArray(input.audioBars) && input.audioBars.length > 0) msg.audioBars = input.audioBars;
         if (input.replyToId) msg.replyToId = input.replyToId;
         if (input.replyToPreview) msg.replyToPreview = input.replyToPreview;
         void b().sendChatMessage(msg);
         const fid = familyIdRef.current;
         if (backendRef.current?.kind === 'firebase' && fid) {
+          const pushText = msg.audioDataUrl
+            ? msg.text ||
+              (msg.audioDurationSec
+                ? `הקלטה קולית (${formatAudioDuration(msg.audioDurationSec)})`
+                : 'הקלטה קולית')
+            : msg.photoDataUrl
+              ? msg.text || 'שלח תמונה מהמדף'
+              : msg.text;
           dispatchPushEvent({
             familyId: fid,
             getIdToken: () => b().getAuthIdToken(),
             type: 'chat',
-            text: msg.photoDataUrl ? msg.text || 'שלח תמונה מהמדף' : msg.text,
+            text: pushText,
           });
         }
         return msg;
       },
       clearChat: () => b().clearChat(),
+      markChatDelivered: (ts: number) => b().markChatDelivered(getDeviceId(), ts),
+      markChatRead: (ts: number) => b().markChatRead(getDeviceId(), ts),
+      toggleChatReaction: (messageId: string, emoji: string) =>
+        b().toggleChatReaction(messageId, getDeviceId(), emoji),
       setShopperActive(active: boolean) {
         const me = getDeviceId();
         const fid = familyIdRef.current;

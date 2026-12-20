@@ -41,29 +41,66 @@ export function isItemStarredOrFrequent(item: CatalogItem, counts?: Record<strin
 }
 
 /**
- * Returns up to `limit` top-bought / starred items that are NOT currently in the shopping list.
- * Items gain priority from actual purchase count + manual star (`isCore`).
+ * Returns up to `limit` top-bought / starred items NOT currently in the shopping list,
+ * diversified across departments via round-robin so suggestions span multiple aisles.
  */
-export function getTopForgottenItems(state: AppState, limit = 5): CatalogItem[] {
+export function getTopForgottenItems(state: AppState, limit = 12): CatalogItem[] {
   const counts = getBuyCounts();
   const inListIds = new Set(Object.keys(state.list));
-  const candidates: Array<{ item: CatalogItem; score: number; buys: number }> = [];
+  const buckets = new Map<string, Array<{ item: CatalogItem; score: number; buys: number }>>();
 
   for (const item of Object.values(state.catalog)) {
     if (item.isOneTime || inListIds.has(item.id)) continue;
     const buys = counts[item.id] || 0;
     const starred = Boolean(item.isCore);
     if (!starred && buys === 0) continue;
-    // Purchase frequency dominates; manual star gives a solid baseline boost (+2.5)
     const score = buys * 2 + (starred ? 2.5 : 0);
-    candidates.push({ item, score, buys });
+    const list = buckets.get(item.categoryId) ?? [];
+    list.push({ item, score, buys });
+    buckets.set(item.categoryId, list);
   }
 
-  candidates.sort((a, b) => {
+  for (const list of buckets.values()) {
+    list.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.buys !== a.buys) return b.buys - a.buys;
+      return a.item.sortIndex - b.item.sortIndex;
+    });
+  }
+
+  const catOrder = new Map(state.categories.map((c) => [c.id, c.order]));
+  const orderedBuckets = [...buckets.entries()]
+    .sort(([catA, listA], [catB, listB]) => {
+      const topA = listA[0];
+      const topB = listB[0];
+      if (topB.score !== topA.score) return topB.score - topA.score;
+      if (topB.buys !== topA.buys) return topB.buys - topA.buys;
+      return (catOrder.get(catA) ?? 999) - (catOrder.get(catB) ?? 999);
+    })
+    .map(([, list]) => list);
+
+  const picked: Array<{ item: CatalogItem; score: number; buys: number }> = [];
+  let pass = 0;
+  while (picked.length < limit) {
+    let addedInPass = false;
+    for (const bucket of orderedBuckets) {
+      if (pass < bucket.length) {
+        picked.push(bucket[pass]);
+        addedInPass = true;
+        if (picked.length >= limit) break;
+      }
+    }
+    if (!addedInPass) break;
+    pass++;
+  }
+
+  picked.sort((a, b) => {
+    const orderA = catOrder.get(a.item.categoryId) ?? 999;
+    const orderB = catOrder.get(b.item.categoryId) ?? 999;
+    if (orderA !== orderB) return orderA - orderB;
     if (b.score !== a.score) return b.score - a.score;
-    if (b.buys !== a.buys) return b.buys - a.buys;
     return a.item.sortIndex - b.item.sortIndex;
   });
 
-  return candidates.slice(0, limit).map((c) => c.item);
+  return picked.map((c) => c.item);
 }

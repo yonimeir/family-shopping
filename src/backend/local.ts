@@ -1,5 +1,5 @@
 import { SEED_CATEGORIES, SEED_ITEMS } from '../data/seed';
-import { appendAndCapChat, stripPhotosForLocalCache } from '../lib/chatHelpers';
+import { appendAndCapChat, sanitizeDeviceKey, stripPhotosForLocalCache } from '../lib/chatHelpers';
 import type {
   AppState,
   Backend,
@@ -18,6 +18,8 @@ interface Persisted {
   catalog: Record<string, CatalogItem>;
   list: Record<string, ListEntry>;
   chat: ChatMessage[];
+  chatReadBy: Record<string, number>;
+  chatDeliveredBy: Record<string, number>;
   shopper: ShopperPresence | null;
   sharedAi: SharedAiConfig | null;
 }
@@ -42,6 +44,9 @@ export function createLocalBackend(familyId: string): Backend {
           catalog: parsed.catalog ?? Object.fromEntries(SEED_ITEMS.map((i) => [i.id, i])),
           list: parsed.list ?? {},
           chat: Array.isArray(parsed.chat) ? parsed.chat : [],
+          chatReadBy: parsed.chatReadBy && typeof parsed.chatReadBy === 'object' ? parsed.chatReadBy : {},
+          chatDeliveredBy:
+            parsed.chatDeliveredBy && typeof parsed.chatDeliveredBy === 'object' ? parsed.chatDeliveredBy : {},
           shopper: parsed.shopper ?? null,
           sharedAi: parsed.sharedAi ?? null,
         };
@@ -54,6 +59,8 @@ export function createLocalBackend(familyId: string): Backend {
       catalog: Object.fromEntries(SEED_ITEMS.map((i) => [i.id, i])),
       list: {},
       chat: [],
+      chatReadBy: {},
+      chatDeliveredBy: {},
       shopper: null,
       sharedAi: null,
     };
@@ -131,6 +138,53 @@ export function createLocalBackend(familyId: string): Backend {
       }),
     sendChatMessage: (msg) => commit((d) => ({ ...d, chat: appendAndCapChat(d.chat, msg) })),
     clearChat: () => commit((d) => ({ ...d, chat: [] })),
+    markChatDelivered: (deviceId, ts) => {
+      const key = sanitizeDeviceKey(deviceId);
+      return commit((d) => ({
+        ...d,
+        chatDeliveredBy: {
+          ...d.chatDeliveredBy,
+          [key]: Math.max(d.chatDeliveredBy[key] || 0, ts),
+        },
+      }));
+    },
+    markChatRead: (deviceId, ts) => {
+      const key = sanitizeDeviceKey(deviceId);
+      return commit((d) => ({
+        ...d,
+        chatReadBy: {
+          ...d.chatReadBy,
+          [key]: Math.max(d.chatReadBy[key] || 0, ts),
+        },
+        chatDeliveredBy: {
+          ...d.chatDeliveredBy,
+          [key]: Math.max(d.chatDeliveredBy[key] || 0, ts),
+        },
+      }));
+    },
+    toggleChatReaction: (messageId, deviceId, emoji) => {
+      const key = sanitizeDeviceKey(deviceId);
+      return commit((d) => {
+        const idx = d.chat.findIndex((m) => m.id === messageId);
+        if (idx === -1) return d;
+        const target = d.chat[idx];
+        const nextReactions: Record<string, string> = { ...(target.reactions ?? {}) };
+        if (nextReactions[key] === emoji) {
+          delete nextReactions[key];
+        } else {
+          nextReactions[key] = emoji;
+        }
+        const updated: ChatMessage = { ...target };
+        if (Object.keys(nextReactions).length > 0) {
+          updated.reactions = nextReactions;
+        } else {
+          delete updated.reactions;
+        }
+        const nextChat = d.chat.slice();
+        nextChat[idx] = updated;
+        return { ...d, chat: nextChat };
+      });
+    },
     setShopper: (shopper) => commit((d) => ({ ...d, shopper })),
     setSharedAi: (sharedAi) => commit((d) => ({ ...d, sharedAi })),
     registerPushToken: () => Promise.resolve(),

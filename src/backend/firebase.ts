@@ -12,13 +12,21 @@ import {
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
+  runTransaction,
   setDoc,
   updateDoc,
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { SEED_CATEGORIES, SEED_ITEMS } from '../data/seed';
-import { appendAndCapChat, MAX_CHAT_MESSAGES, MAX_CHAT_PHOTOS } from '../lib/chatHelpers';
+import {
+  appendAndCapChat,
+  MAX_CHAT_AUDIO,
+  MAX_CHAT_MEDIA_TOTAL,
+  MAX_CHAT_MESSAGES,
+  MAX_CHAT_PHOTOS,
+  sanitizeDeviceKey,
+} from '../lib/chatHelpers';
 import { logVoice } from '../lib/voiceLog';
 import type {
   AppState,
@@ -69,6 +77,17 @@ function parseSharedAi(raw: unknown): SharedAiConfig | null {
   const sharedByDevice = typeof obj.sharedByDevice === 'string' ? obj.sharedByDevice : '';
   const updatedAt = typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt) ? obj.updatedAt : 0;
   return { provider, key, sharedBy, sharedByDevice, updatedAt };
+}
+
+function parseDeviceTimestamps(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 export async function createFirebaseBackend(familyId: string): Promise<Backend> {
@@ -170,6 +189,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     catalog: { ...baseCatalog },
     list: {},
     chat: [],
+    chatReadBy: {},
+    chatDeliveredBy: {},
     shopper: null,
     sharedAi: null,
     sharedAiLoaded: false,
@@ -184,6 +205,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
       let currentList: Record<string, ListEntry> = {};
       let categories = SEED_CATEGORIES;
       let chat: ChatMessage[] = [];
+      let chatReadBy: Record<string, number> = {};
+      let chatDeliveredBy: Record<string, number> = {};
       let shopper: ShopperPresence | null = null;
       let sharedAi: SharedAiConfig | null = null;
       let sharedAiLoaded = false;
@@ -210,6 +233,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
           catalog: { ...baseCatalog, ...customCatalog },
           list: currentList,
           chat,
+          chatReadBy,
+          chatDeliveredBy,
           shopper,
           sharedAi,
           sharedAiLoaded,
@@ -287,6 +312,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
             } else if ('chat' in data) {
               chat = [];
             }
+            if ('chatReadBy' in data) chatReadBy = parseDeviceTimestamps(data.chatReadBy);
+            if ('chatDeliveredBy' in data) chatDeliveredBy = parseDeviceTimestamps(data.chatDeliveredBy);
             shopper = (data.shopper as ShopperPresence | null) ?? null;
             sharedAi = parseSharedAi(data.sharedAi);
           }
@@ -333,6 +360,8 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
               } else if ('chat' in data) {
                 chat = [];
               }
+              if ('chatReadBy' in data) chatReadBy = parseDeviceTimestamps(data.chatReadBy);
+              if ('chatDeliveredBy' in data) chatDeliveredBy = parseDeviceTimestamps(data.chatDeliveredBy);
               shopper = (data.shopper as ShopperPresence | null) ?? null;
               sharedAi = parseSharedAi(data.sharedAi);
             }
@@ -503,8 +532,16 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     sendChatMessage: async (msg) => {
       await withMemberRetry('sendChatMessage', () => {
         const existingPhotos = latest.chat.filter((m) => Boolean(m.photoDataUrl)).length;
+        const existingAudio = latest.chat.filter((m) => Boolean(m.audioDataUrl)).length;
         const totalPhotos = existingPhotos + (msg.photoDataUrl ? 1 : 0);
-        if (latest.chat.length + 1 <= MAX_CHAT_MESSAGES && totalPhotos <= MAX_CHAT_PHOTOS) {
+        const totalAudio = existingAudio + (msg.audioDataUrl ? 1 : 0);
+        const totalMedia = totalPhotos + totalAudio;
+        if (
+          latest.chat.length + 1 <= MAX_CHAT_MESSAGES &&
+          totalPhotos <= MAX_CHAT_PHOTOS &&
+          totalAudio <= MAX_CHAT_AUDIO &&
+          totalMedia <= MAX_CHAT_MEDIA_TOTAL
+        ) {
           return setDoc(familyRef, { chat: arrayUnion(msg) }, { merge: true });
         }
         return setDoc(familyRef, { chat: appendAndCapChat(latest.chat, msg) }, { merge: true });
@@ -513,6 +550,50 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
 
     clearChat: async () => {
       await withMemberRetry('clearChat', () => setDoc(familyRef, { chat: [] }, { merge: true }));
+    },
+
+    markChatDelivered: async (deviceId, ts) => {
+      const key = sanitizeDeviceKey(deviceId);
+      await withMemberRetry('markChatDelivered', () =>
+        setDoc(familyRef, { chatDeliveredBy: { [key]: ts } }, { merge: true })
+      );
+    },
+
+    markChatRead: async (deviceId, ts) => {
+      const key = sanitizeDeviceKey(deviceId);
+      await withMemberRetry('markChatRead', () =>
+        setDoc(familyRef, { chatReadBy: { [key]: ts }, chatDeliveredBy: { [key]: ts } }, { merge: true })
+      );
+    },
+
+    toggleChatReaction: async (messageId, deviceId, emoji) => {
+      const key = sanitizeDeviceKey(deviceId);
+      await withMemberRetry('toggleChatReaction', () =>
+        runTransaction(db, async (tx) => {
+          const snap = await tx.get(familyRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const currentChat = Array.isArray(data.chat) ? (data.chat as ChatMessage[]) : [];
+          const idx = currentChat.findIndex((m) => m && m.id === messageId);
+          if (idx === -1) return;
+          const target = currentChat[idx];
+          const nextReactions: Record<string, string> = { ...(target.reactions ?? {}) };
+          if (nextReactions[key] === emoji) {
+            delete nextReactions[key];
+          } else {
+            nextReactions[key] = emoji;
+          }
+          const updated: ChatMessage = { ...target };
+          if (Object.keys(nextReactions).length > 0) {
+            updated.reactions = nextReactions;
+          } else {
+            delete updated.reactions;
+          }
+          const nextChat = currentChat.slice();
+          nextChat[idx] = updated;
+          tx.set(familyRef, { chat: nextChat }, { merge: true });
+        })
+      );
     },
 
     setShopper: async (next) => {

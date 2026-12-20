@@ -355,3 +355,38 @@ export function IconRefresh(props: IconProps) {
     </svg>
   );
 }
+
+export function IconCheckDouble(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m2 12 4.5 4.5L15 8" />
+      <path d="m9.5 15.5 1.5 1.5L21.5 6.5" />
+    </svg>
+  );
+}
+
+export function IconThumbsUp(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M7 10v12" />
+      <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+    </svg>
+  );
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <polygon points="7 4 20 12 7 20 7 4" />
+    </svg>
+  );
+}
+
+export function IconPause(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+      <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+    </svg>
+  );
+}
