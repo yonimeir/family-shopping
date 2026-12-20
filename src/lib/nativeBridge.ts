@@ -16,6 +16,7 @@ interface EinKlumWidgetBridge {
   getPushToken?: () => string;
   clearUnreadBadge?: () => void;
   startGoogleSignIn?: () => void;
+  setSystemBarTheme?: (isDark: boolean) => void;
 }
 
 declare global {
@@ -42,6 +43,14 @@ export function syncWidgetUnreadCount(count: number): void {
 export function syncWidgetShopperState(active: boolean): void {
   try {
     window.EinKlumWidget?.setShopperActive?.(Boolean(active));
+  } catch {
+    /* Web / iOS no-op */
+  }
+}
+
+export function syncNativeSystemBars(isDark: boolean): void {
+  try {
+    window.EinKlumWidget?.setSystemBarTheme?.(Boolean(isDark));
   } catch {
     /* Web / iOS no-op */
   }

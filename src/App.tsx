@@ -29,7 +29,7 @@ import {
 } from './lib/nativeBridge';
 import { getDeviceId, getHomeName, getMyName, getPendingInviteFromUrl, haptic, joinHome, resolveFamilyId } from './lib/util';
 import { consumeGoogleRedirectResult } from './lib/googleAuth';
-import { getTopForgottenItems, recordPurchasedItems } from './lib/frequentItems';
+import { getTopForgottenItems, recordCompletedTrip } from './lib/frequentItems';
 import { useResolvedTheme } from './lib/theme';
 import {
   dispatchPushEventWithResult,
@@ -758,7 +758,9 @@ export default function App() {
     );
   }
 
-  const remaining = Object.values(state.list).filter((e) => !e.isPurchased && state.catalog[e.itemId]).length;
+  const unpurchasedEntries = Object.values(state.list).filter((e) => !e.isPurchased && state.catalog[e.itemId]);
+  const remaining = unpurchasedEntries.length;
+  const deferredCount = unpurchasedEntries.filter((e) => Boolean(e.deferredForNextTrip)).length;
   const inList = Object.values(state.list).filter((e) => state.catalog[e.itemId]).length;
 
   return (
@@ -900,6 +902,13 @@ export default function App() {
             enteredAt={enteredAt}
             sync={sync}
             onTogglePurchased={onTogglePurchased}
+            onDeferItem={(itemId, deferred) => {
+              actions.setDeferred(itemId, deferred);
+              const name = state.catalog[itemId]?.name;
+              if (deferred && name) {
+                showToast(`"${name}" נדחה לקנייה הבאה`, () => actions.setDeferred(itemId, false));
+              }
+            }}
             onCheckout={() => setSheet({ kind: 'checkout' })}
             onGoHome={() => setMode('home')}
             onAskItem={(item) => setAskItemRequest({ id: Date.now(), item })}
@@ -968,19 +977,28 @@ export default function App() {
       {sheet?.kind === 'checkout' && (
         <CheckoutSheet
           remaining={remaining}
+          deferredCount={deferredCount}
           onClose={() => setSheet(null)}
           onKeep={() => {
             const boughtIds = Object.values(state.list)
               .filter((e) => e.isPurchased)
               .map((e) => e.itemId);
-            recordPurchasedItems(boughtIds);
+            recordCompletedTrip(boughtIds);
             actions.checkout('keepRemaining');
             setSheet(null);
-            showToast(`נשארו ${remaining} מוצרים לפעם הבאה`);
+            if (deferredCount > 0 && remaining === deferredCount) {
+              showToast(`נשמרו ${deferredCount} מוצרים שנדחו לקנייה הבאה`);
+            } else {
+              showToast(`נשארו ${remaining} מוצרים לפעם הבאה`);
+            }
           }}
           onResetAll={() => {
-            const boughtIds = Object.values(state.list).map((e) => e.itemId);
-            recordPurchasedItems(boughtIds);
+            const allEntries = Object.values(state.list);
+            const anyPurchased = allEntries.some((e) => e.isPurchased);
+            const boughtIds = anyPurchased
+              ? allEntries.filter((e) => e.isPurchased).map((e) => e.itemId)
+              : allEntries.filter((e) => !e.deferredForNextTrip).map((e) => e.itemId);
+            recordCompletedTrip(boughtIds);
             actions.checkout('resetAll');
             setSheet(null);
             setMode('home');

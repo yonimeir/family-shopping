@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { UNITS } from '../data/seed';
 import type { AppState, CatalogItem, Category } from '../types';
+import { getSeasonalLabel } from '../lib/seasonalItems';
 import {
   appShareWhatsAppText,
   buildShareText,
@@ -294,6 +295,29 @@ export function EditItemSheet({
           <span>שמור בקטלוג הקבוע (ללא מחיקה בסיום הקנייה)</span>
         </label>
       )}
+      {!draft.isOneTime && (
+        <label className="switch-row">
+          <input
+            type="checkbox"
+            checked={Boolean(draft.hidden)}
+            onChange={(e) =>
+              setDraft((d) => {
+                const next = { ...d };
+                if (e.target.checked) next.hidden = true;
+                else delete next.hidden;
+                return next;
+              })
+            }
+          />
+          <span>הסתר מהקטלוג (יישאר זמין בחיפוש)</span>
+        </label>
+      )}
+      {(() => {
+        const season = getSeasonalLabel(draft);
+        return season ? (
+          <p className="edit-seasonal-hint">מוצר עונתי ({season}) — חוזר אוטומטית בעונה</p>
+        ) : null;
+      })()}
 
       {onRegenerateImage && (
         <div className="edit-art-box">
@@ -407,30 +431,47 @@ export function NoteSheet({
 // ---------------- Checkout ----------------
 export function CheckoutSheet({
   remaining,
+  deferredCount = 0,
   onKeep,
   onResetAll,
   onClose,
 }: {
   remaining: number;
+  deferredCount?: number;
   onKeep: () => void;
   onResetAll: () => void;
   onClose: () => void;
 }) {
+  const allRemainingDeferred = remaining > 0 && deferredCount === remaining;
   return (
     <Sheet title="סיימנו קנייה" onClose={onClose}>
       {remaining > 0 ? (
         <>
-          <p className="dialog-text">
-            נשארו <b>{remaining}</b> מוצרים שלא אספנו.
-            <br />
-            להשאיר אותם לפעם הבאה?
+          <p className="dialog-text tabular-nums">
+            {allRemainingDeferred ? (
+              <>
+                כל שאר המוצרים נאספו! יש <b>{deferredCount}</b> מוצרים שנדחו לקנייה הבאה — להשאיר אותם ברשימה?
+              </>
+            ) : deferredCount > 0 ? (
+              <>
+                נשארו <b>{remaining}</b> מוצרים שלא נאספו (מתוכם <b>{deferredCount}</b> שנדחו להפעם).
+                <br />
+                להשאיר אותם לפעם הבאה?
+              </>
+            ) : (
+              <>
+                נשארו <b>{remaining}</b> מוצרים שלא אספנו.
+                <br />
+                להשאיר אותם לפעם הבאה?
+              </>
+            )}
           </p>
           <div className="sheet-actions">
             <button type="button" className="btn-primary" onClick={onKeep}>
-              להשאיר לפעם הבאה
+              {allRemainingDeferred ? 'שמור לפעם הבאה' : 'להשאיר לפעם הבאה'}
             </button>
             <button type="button" className="btn-danger-ghost" onClick={onResetAll}>
-              למחוק הכל מהרשימה
+              {deferredCount > 0 ? 'מחק הכל (כולל הנדחים)' : 'למחוק הכל מהרשימה'}
             </button>
           </div>
         </>

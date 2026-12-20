@@ -16,6 +16,10 @@ export interface CatalogItem {
   isCore: boolean;
   /** Temporary item that is removed from the catalog once purchased at checkout. */
   isOneTime?: boolean;
+  /** Timestamp of the most recent completed purchase (synced across family devices). */
+  lastBoughtAt?: number;
+  /** Manually hidden from the browse grid; remains searchable and auto-restores when added to cart. */
+  hidden?: boolean;
   /** In-app generated colored-pencil WebP/JPEG data URL for custom permanent items. */
   customImage?: string;
   /** Stable display order inside a sub-category. */
@@ -37,6 +41,8 @@ export interface ListEntry {
   addedByDevice: string;
   addedAt: number;
   purchasedAt?: number;
+  /** Skipped during the current supermarket trip (hidden from aisles, kept for the next trip). */
+  deferredForNextTrip?: boolean;
 }
 
 export type ChatMessageKind = 'text' | 'ping' | 'item_question' | 'photo' | 'reply' | 'audio';

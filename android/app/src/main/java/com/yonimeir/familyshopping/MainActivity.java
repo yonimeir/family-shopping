@@ -37,7 +37,6 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.messaging.FirebaseMessaging;
 import org.json.JSONObject;
 import java.lang.ref.WeakReference;
-import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -45,25 +44,16 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 
 public class MainActivity extends BridgeActivity {
 
     private static final String APP_LINK_HOST = "yonimeir.github.io";
     private static final String APP_LINK_PATH_PREFIX = "/family-shopping";
-    private static final String ALLOWED_UPDATE_PREFIX = "https://github.com/yonimeir/family-shopping/releases/";
+    private static final String KEY_DARK_THEME = "dark_theme";
     private static final String GOOGLE_WEB_CLIENT_ID = "826189234717-uuu999n3r1d5vunghsacuqd9pji7igv6.apps.googleusercontent.com";
 
     private volatile String pendingQuickAction = null;
     private volatile String pendingVoiceTranscript = null;
-    private volatile String pendingUpdateUrl = null;
-    private volatile boolean updateDownloading = false;
 
     private static final int REQ_POST_NOTIFICATIONS = 4711;
     public static volatile boolean isForeground = false;
@@ -255,7 +245,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applyWarmPaperSystemBars();
+        boolean savedDark = getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+            .getBoolean(KEY_DARK_THEME, false);
+        applySystemBarTheme(savedDark);
 
         WebView mainWebView = getBridge() != null ? getBridge().getWebView() : null;
         if (mainWebView != null) {
@@ -403,14 +395,20 @@ public class MainActivity extends BridgeActivity {
         return null;
     }
 
-    private void applyWarmPaperSystemBars() {
-        int warmPaper = ContextCompat.getColor(this, R.color.warm_paper);
-        getWindow().setStatusBarColor(warmPaper);
-        getWindow().setNavigationBarColor(warmPaper);
+    private void applySystemBarTheme(boolean isDark) {
+        getSharedPreferences(QuickActionsWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_DARK_THEME, isDark)
+            .apply();
+        int barColor = ContextCompat.getColor(this, isDark ? R.color.dark_graphite : R.color.warm_paper);
+        getWindow().setStatusBarColor(barColor);
+        getWindow().setNavigationBarColor(barColor);
         View decor = getWindow().getDecorView();
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(getWindow(), decor);
-        insets.setAppearanceLightStatusBars(true);
-        insets.setAppearanceLightNavigationBars(true);
+        if (insets != null) {
+            insets.setAppearanceLightStatusBars(!isDark);
+            insets.setAppearanceLightNavigationBars(!isDark);
+        }
     }
 
     @Override
@@ -420,134 +418,6 @@ public class MainActivity extends BridgeActivity {
         liveInstance = new WeakReference<>(this);
         // Returning from system notification settings: let the web UI refresh.
         deliverPushPermissionToWeb();
-        if (pendingUpdateUrl != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls())) {
-            String url = pendingUpdateUrl;
-            pendingUpdateUrl = null;
-            startApkDownloadAndInstall(url);
-        }
-    }
-
-    private void notifyUpdateState(String state, int progress) {
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView == null) return;
-        final String js = "if(typeof window.__einKlumUpdateState==='function'){window.__einKlumUpdateState('" + state + "'," + progress + ");}";
-        runOnUiThread(() -> webView.evaluateJavascript(js, null));
-    }
-
-    private void startApkDownloadAndInstall(final String downloadUrl) {
-        if (downloadUrl == null || !downloadUrl.startsWith(ALLOWED_UPDATE_PREFIX)) {
-            notifyUpdateState("error", 0);
-            return;
-        }
-        if (updateDownloading) return;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
-            pendingUpdateUrl = downloadUrl;
-            notifyUpdateState("permission_needed", 0);
-            Intent settingsIntent = new Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:" + getPackageName())
-            );
-            startActivity(settingsIntent);
-            return;
-        }
-
-        updateDownloading = true;
-        notifyUpdateState("downloading", 0);
-
-        new Thread(() -> {
-            File apkFile = new File(getCacheDir(), "ein-klum-update.apk");
-            HttpURLConnection conn = null;
-            try {
-                String currentUrl = downloadUrl;
-                for (int i = 0; i < 6; i++) {
-                    URL url = new URL(currentUrl);
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(30000);
-                    conn.setInstanceFollowRedirects(false);
-                    conn.setRequestProperty("User-Agent", "EinKlumAndroid/" + Build.VERSION.SDK_INT);
-                    int status = conn.getResponseCode();
-                    if (status == HttpURLConnection.HTTP_MOVED_PERM
-                        || status == HttpURLConnection.HTTP_MOVED_TEMP
-                        || status == HttpURLConnection.HTTP_SEE_OTHER
-                        || status == 307
-                        || status == 308) {
-                        String loc = conn.getHeaderField("Location");
-                        conn.disconnect();
-                        conn = null;
-                        if (loc == null || loc.isEmpty()) {
-                            throw new IOException("Empty redirect location");
-                        }
-                        URL nextUrl = new URL(url, loc);
-                        if (!"https".equalsIgnoreCase(nextUrl.getProtocol())) {
-                            throw new IOException("Disallowed redirect protocol");
-                        }
-                        currentUrl = nextUrl.toString();
-                        continue;
-                    }
-                    if (status < 200 || status >= 300) {
-                        throw new IOException("HTTP " + status);
-                    }
-                    break;
-                }
-                if (conn == null) {
-                    throw new IOException("Too many redirects");
-                }
-
-                long total = conn.getContentLengthLong();
-                if (total <= 0) {
-                    notifyUpdateState("downloading", -1);
-                }
-
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream out = new FileOutputStream(apkFile, false)) {
-                    byte[] buf = new byte[16384];
-                    long readTotal = 0;
-                    int lastPct = 0;
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        out.write(buf, 0, n);
-                        readTotal += n;
-                        if (total > 0) {
-                            int pct = (int) Math.min(99, (readTotal * 100L) / total);
-                            if (pct - lastPct >= 5) {
-                                lastPct = pct;
-                                notifyUpdateState("downloading", pct);
-                            }
-                        }
-                    }
-                    out.flush();
-                }
-
-                if (apkFile.length() < 100_000L) {
-                    throw new IOException("Downloaded file too small");
-                }
-                byte[] magic = new byte[2];
-                try (FileInputStream fis = new FileInputStream(apkFile)) {
-                    if (fis.read(magic) != 2 || magic[0] != 0x50 || magic[1] != 0x4B) {
-                        throw new IOException("Invalid APK signature");
-                    }
-                }
-
-                Uri apkUri = FileProvider.getUriForFile(
-                    MainActivity.this,
-                    getPackageName() + ".fileprovider",
-                    apkFile
-                );
-                Intent installIntent = new Intent(Intent.ACTION_VIEW);
-                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                notifyUpdateState("ready", 100);
-                runOnUiThread(() -> startActivity(installIntent));
-            } catch (Exception ex) {
-                apkFile.delete();
-                notifyUpdateState("error", 0);
-            } finally {
-                if (conn != null) conn.disconnect();
-                updateDownloading = false;
-            }
-        }, "EinKlumUpdateThread").start();
     }
 
     private class WidgetJsBridge {
@@ -607,8 +477,8 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void startAppUpdate(String downloadUrl) {
-            runOnUiThread(() -> startApkDownloadAndInstall(downloadUrl));
+        public void setSystemBarTheme(boolean isDark) {
+            runOnUiThread(() -> applySystemBarTheme(isDark));
         }
         @JavascriptInterface
         public void setUnreadCount(int count) {

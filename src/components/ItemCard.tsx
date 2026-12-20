@@ -11,13 +11,14 @@ import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
 interface Props {
   item: CatalogItem;
   entry?: ListEntry;
+  statusBadge?: string | null;
   onToggle: (item: CatalogItem) => void;
   onQty: (item: CatalogItem, dir: 1 | -1) => void;
   onNote: (item: CatalogItem) => void;
   onEdit: (item: CatalogItem) => void;
 }
 
-export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, onNote, onEdit }: Props) {
+export const ItemCard = memo(function ItemCard({ item, entry, statusBadge, onToggle, onQty, onNote, onEdit }: Props) {
   const lp = useLongPress(() => onEdit(item));
   const active = Boolean(entry);
   const packshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
@@ -35,7 +36,7 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
   const authorInitial = entry?.addedBy?.trim().charAt(0) || '';
 
   return (
-    <div className={`clean-card ${active ? 'clean-card-active' : ''}`}>
+    <div className={`clean-card ${active ? 'clean-card-active' : ''} ${statusBadge ? 'clean-card-dormant' : ''}`}>
       <button
         type="button"
         className="clean-card-body"
@@ -106,6 +107,7 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
               {item.name}
               {isItemStarredOrFrequent(item) && <IconStar className="clean-card-star" title="מוצר קבוע" />}
               {item.isOneTime && <span className="onetime-badge">חד-פעמי</span>}
+              {statusBadge && <span className="item-dormant-pill">{statusBadge}</span>}
             </span>
           </div>
         </div>

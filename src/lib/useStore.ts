@@ -33,8 +33,31 @@ function cleanCatalogItem(item: CatalogItem): CatalogItem {
     sortIndex: item.sortIndex,
   };
   if (item.isOneTime !== undefined) clean.isOneTime = item.isOneTime;
+  if (typeof item.lastBoughtAt === 'number' && Number.isFinite(item.lastBoughtAt) && item.lastBoughtAt > 0) {
+    clean.lastBoughtAt = item.lastBoughtAt;
+  }
+  if (item.hidden === true) clean.hidden = true;
   if (item.customImage) clean.customImage = item.customImage;
   return clean;
+}
+
+const SEED_ITEM_MAP = new Map<string, CatalogItem>(SEED_ITEMS.map((item) => [item.id, item]));
+
+function isModifiedFromSeed(item: CatalogItem): boolean {
+  const seed = SEED_ITEM_MAP.get(item.id);
+  if (!seed) return true;
+  return (
+    item.name !== seed.name ||
+    item.categoryId !== seed.categoryId ||
+    item.subCategory !== seed.subCategory ||
+    item.defaultUnit !== seed.defaultUnit ||
+    item.defaultQty !== seed.defaultQty ||
+    item.isCore !== seed.isCore ||
+    Boolean(item.isOneTime) !== Boolean(seed.isOneTime) ||
+    Boolean(item.hidden) !== Boolean(seed.hidden) ||
+    (item.lastBoughtAt || 0) !== (seed.lastBoughtAt || 0) ||
+    (item.customImage || '') !== (seed.customImage || '')
+  );
 }
 
 function getInitialState(familyId: string | null): AppState {
@@ -107,7 +130,7 @@ export function useStore(familyId: string | null) {
       try {
         const customCatalog: Record<string, CatalogItem> = {};
         for (const [id, it] of Object.entries(next.catalog)) {
-          if (!id.startsWith('item_')) customCatalog[id] = it;
+          if (isModifiedFromSeed(it)) customCatalog[id] = it;
         }
         const payload = {
           categories: next.categories,
@@ -163,6 +186,9 @@ export function useStore(familyId: string | null) {
   const b = () => backendRef.current!;
 
   const addToList = useCallback((item: CatalogItem, qty = item.defaultQty, note = '') => {
+    if (item.hidden) {
+      void b().upsertCatalogItem(cleanCatalogItem({ ...item, hidden: undefined }));
+    }
     const entry: ListEntry = {
       itemId: item.id,
       qty,
@@ -222,7 +248,7 @@ export function useStore(familyId: string | null) {
         if (!existing) {
           return addToList(item, qty ?? item.defaultQty, note ?? '');
         }
-        const patch: Partial<ListEntry> = { isPurchased: false, purchasedAt: 0 };
+        const patch: Partial<ListEntry> = { isPurchased: false, purchasedAt: 0, deferredForNextTrip: false };
         if (typeof qty === 'number' && qty > 0) patch.qty = qty;
         if (typeof note === 'string' && note.trim()) patch.notes = note.trim();
         return b().patchEntry(item.id, patch);
@@ -271,6 +297,13 @@ export function useStore(familyId: string | null) {
         return null;
       },
       setNote: (itemId: string, notes: string) => b().patchEntry(itemId, { notes: notes.trim() }),
+      setDeferred: (itemId: string, deferred: boolean) =>
+        b().patchEntry(
+          itemId,
+          deferred
+            ? { deferredForNextTrip: true, isPurchased: false, purchasedAt: 0 }
+            : { deferredForNextTrip: false }
+        ),
       togglePurchased(itemId: string) {
         const e = stateRef.current.list[itemId];
         if (!e) return;

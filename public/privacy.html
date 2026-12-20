@@ -49,6 +49,7 @@
     <h2>1. איזה מידע אנחנו שומרים?</h2>
     <ul>
       <li><strong>רשימת קניות וקטלוג ביתי:</strong> המוצרים, הכמויות, ההערות והודעות הצ׳אט הפנימי בזמן קנייה נשמרים ב-Google Firebase Firestore כדי להסתנכרן בזמן אמת בין מכשירי המשפחה.</li>
+      <li><strong>הודעות קוליות ותמונות מדף זמניות בצ׳אט:</strong> הקלטות קוליות קצרות ותמונות מדף שמשותפות בצ׳אט המשפחתי בזמן הקנייה נשמרות זמנית בחדר המשפחה ב-Firestore בלבד, ונמחקות אוטומטית בסיום הקנייה או בניקוי הצ׳אט.</li>
       <li><strong>חשבון Google (אופציונלי):</strong> אם בחרת להתחבר עם Google, נשמרים כתובת המייל, שם התצוגה וקוד הבית המשפחתי שלך אך ורק כדי לגבות ולשחזר את הבית בהחלפת מכשיר.</li>
       <li><strong>התראות Push:</strong> מזהה התראות טכני (FCM Token) נשמר בצורה מבודדת למכשיר שלך בלבד כדי לשלוח התראות משפחתיות.</li>
       <li><strong>עוזר קולי וטקסט (AI):</strong> הקלטות קול או הודעות טקסט לעוזר החכם נשלחות לעיבוד חד-פעמי בלבד (Google Gemini) להפקת פעולות ברשימת הקניות, ואינן נשמרות אצלנו כהקלטות.</li>
@@ -71,6 +72,7 @@
       <p><strong>Ein Klum BaBayit</strong> collects only the minimal data required to sync your family shopping list:</p>
       <ul>
         <li><strong>Shopping list &amp; catalog data</strong> stored in Google Firebase Firestore for real-time sync between family members.</li>
+        <li><strong>Temporary chat voice notes &amp; shelf photos</strong> shared inside the family chat during a shopping trip are stored transiently in your family's Firestore room and automatically deleted on checkout or when clearing the chat.</li>
         <li><strong>Optional Google Sign-In</strong> stores your email, display name, and linked family home ID solely for backup and recovery across devices.</li>
         <li><strong>Push notification tokens</strong> (FCM) stored per device for shopping alerts.</li>
         <li><strong>Voice/Text AI</strong> inputs are transmitted transiently to Google Gemini to parse grocery items and are not archived by us.</li>

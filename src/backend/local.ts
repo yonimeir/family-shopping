@@ -127,11 +127,22 @@ export function createLocalBackend(familyId: string): Backend {
       commit((d) => {
         const list: Record<string, ListEntry> = {};
         const catalog = { ...d.catalog };
-        for (const e of Object.values(d.list)) {
+        const entries = Object.values(d.list);
+        const anyPurchased = entries.some((e) => e.isPurchased);
+        const now = Date.now();
+        for (const e of entries) {
+          const wasBought = e.isPurchased || (mode === 'resetAll' && !anyPurchased && !e.deferredForNextTrip);
           if (mode === 'keepRemaining' && !e.isPurchased) {
-            list[e.itemId] = e;
-          } else if (catalog[e.itemId]?.isOneTime) {
-            delete catalog[e.itemId];
+            list[e.itemId] = e.deferredForNextTrip ? { ...e, deferredForNextTrip: false } : e;
+          } else {
+            const catItem = catalog[e.itemId];
+            if (catItem?.isOneTime) {
+              delete catalog[e.itemId];
+            } else if (wasBought && catItem) {
+              const updated: CatalogItem = { ...catItem, lastBoughtAt: now };
+              delete updated.hidden;
+              catalog[e.itemId] = updated;
+            }
           }
         }
         return { ...d, catalog, list, chat: [], shopper: null };

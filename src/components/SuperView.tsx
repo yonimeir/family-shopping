@@ -26,6 +26,7 @@ import {
   IconMessage,
   IconNote,
   IconRefresh,
+  IconSkipForward,
   IconSparkles,
 } from './Icons';
 
@@ -34,6 +35,7 @@ interface Props {
   enteredAt: number;
   sync?: SyncState;
   onTogglePurchased: (itemId: string) => void;
+  onDeferItem?: (itemId: string, deferred: boolean) => void;
   onCheckout: () => void;
   onGoHome: () => void;
   onAskItem?: (item: CatalogItem) => void;
@@ -89,6 +91,7 @@ export function SuperView({
   enteredAt,
   sync,
   onTogglePurchased,
+  onDeferItem,
   onCheckout,
   onGoHome,
   onAskItem,
@@ -131,6 +134,7 @@ export function SuperView({
   const [refreshing, setRefreshing] = useState(false);
   const [heldPhases, setHeldPhases] = useState<Record<string, StrikePhase>>({});
   const [showDone, setShowDone] = useState(false);
+  const [showDeferred, setShowDeferred] = useState(false);
   const [passedAlerts, setPassedAlerts] = useState<PassedAlertItem[]>([]);
   const prevListRef = useRef<Record<string, ListEntry>>(state.list);
   const timersRef = useRef<Map<string, { leave: number; remove: number }>>(new Map());
@@ -204,8 +208,9 @@ export function SuperView({
   }, [heldPhases, state.list]);
 
   const entries = Object.values(state.list).filter((e) => state.catalog[e.itemId]);
-  const total = entries.length;
-  const done = entries.filter((e) => e.isPurchased).length;
+  const activeEntries = entries.filter((e) => !e.deferredForNextTrip);
+  const total = activeEntries.length;
+  const done = activeEntries.filter((e) => e.isPurchased).length;
 
   const markArriving = (id: string) => {
     justArrivedRef.current.add(id);
@@ -279,9 +284,30 @@ export function SuperView({
   const sortedCats = useMemo(() => sortedCategories(state.categories), [state.categories]);
   const catOrder = useMemo(() => new Map(sortedCats.map((c, i) => [c.id, i])), [sortedCats]);
 
+  const deferredEntries = useMemo(
+    () =>
+      entries
+        .filter((e) => Boolean(e.deferredForNextTrip) && !e.isPurchased)
+        .map((e) => ({ e, it: state.catalog[e.itemId] }))
+        .sort((a, b) => {
+          const oa = catOrder.get(a.it.categoryId) ?? 999;
+          const ob = catOrder.get(b.it.categoryId) ?? 999;
+          if (oa !== ob) return oa - ob;
+          return a.it.sortIndex - b.it.sortIndex;
+        }),
+    [entries, state.catalog, catOrder]
+  );
+
+  const handleDefer = (itemId: string, deferred: boolean) => {
+    if (!onDeferItem) return;
+    captureFlipSnapshot();
+    navigator.vibrate?.(10);
+    onDeferItem(itemId, deferred);
+  };
+
   const sections = sortedCats
     .map((cat) => {
-      const rows = entries
+      const rows = activeEntries
         .filter((e) => state.catalog[e.itemId].categoryId === cat.id)
         .map((e) => ({ e, it: state.catalog[e.itemId] }))
         .sort((a, b) => a.it.sortIndex - b.it.sortIndex);
@@ -431,7 +457,7 @@ export function SuperView({
     </div>
   ) : null;
 
-  if (total === 0) {
+  if (entries.length === 0) {
     return (
       <main className="super-view">
         {iAmShopper && checkinBar}
@@ -602,6 +628,13 @@ export function SuperView({
         </aside>
       )}
 
+      {activeEntries.length === 0 && deferredEntries.length > 0 && (
+        <div className="super-all-deferred-card" role="status">
+          <IconSkipForward className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <span>כל המוצרים ברשימה נדחו לקנייה הבאה</span>
+        </div>
+      )}
+
       {sections.map(({ cat, todo, total: catTotal, got }) => {
         if (todo.length === 0) return null;
         const sectionLeaving = todo.every((r) => heldPhases[r.e.itemId] === 'leaving');
@@ -638,6 +671,7 @@ export function SuperView({
                     isPassedDepartment={passedAlertMap.has(e.itemId)}
                     onTap={tap}
                     onAskItem={onAskItem}
+                    onDefer={onDeferItem ? (id) => handleDefer(id, true) : undefined}
                   />
                 </div>
               ))}
@@ -683,6 +717,49 @@ export function SuperView({
         </section>
       )}
 
+      {deferredEntries.length > 0 && (
+        <section className="super-deferred-module" data-flip-id="deferred-module" data-flip-kind="cat">
+          <button
+            type="button"
+            className="super-collected-toggle super-deferred-toggle"
+            onClick={() => setShowDeferred((v) => !v)}
+            aria-expanded={showDeferred}
+          >
+            <span className="super-collected-title">
+              <IconSkipForward className="inline-block w-4 h-4 me-1.5" aria-hidden="true" />
+              נדחו לקנייה הבאה (<RollingNumber value={deferredEntries.length} />)
+            </span>
+            <IconChevronDown
+              className={`super-collected-chevron-svg ${showDeferred ? 'is-open' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          {showDeferred && (
+            <div className="super-collected-panel">
+              <div className="super-deferred-list">
+                {deferredEntries.map(({ e, it }) => (
+                  <div key={e.itemId} className="super-deferred-row">
+                    <div className="super-deferred-info">
+                      <span className="super-deferred-name">{it.name}</span>
+                      <span className="super-deferred-qty tabular-nums">{formatQty(e.qty, it.defaultUnit)}</span>
+                    </div>
+                    {onDeferItem && (
+                      <button
+                        type="button"
+                        className="super-deferred-restore"
+                        onClick={() => handleDefer(e.itemId, false)}
+                      >
+                        החזר לעכשיו
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {createPortal(
         <div className="super-floating-bar">
           <button type="button" className="bento-btn-primary super-btn-checkout flex items-center justify-center gap-2" onClick={onCheckout}>
@@ -706,6 +783,7 @@ function SuperRow({
   isPassedDepartment,
   onTap,
   onAskItem,
+  onDefer,
 }: {
   e: ListEntry;
   it: CatalogItem;
@@ -716,6 +794,7 @@ function SuperRow({
   isPassedDepartment?: boolean;
   onTap: (id: string) => void;
   onAskItem?: (item: CatalogItem) => void;
+  onDefer?: (itemId: string) => void;
 }) {
   const packshot = it.customImage || getProductPackshot(it.name, it.categoryId);
   const emoji = getItemEmoji(it.name, it.categoryId);
@@ -796,16 +875,31 @@ function SuperRow({
           </span>
         )}
       </button>
-      {!e.isPurchased && !settled && onAskItem && (
-        <button
-          type="button"
-          className="super-item-ask-btn"
-          onClick={() => onAskItem(it)}
-          aria-label={`שאל בצ'אט על ${it.name}`}
-          title="שאל בצ'אט"
-        >
-          <IconMessage className="w-4 h-4" />
-        </button>
+      {!e.isPurchased && !settled && (onAskItem || onDefer) && (
+        <div className="super-item-actions">
+          {onAskItem && (
+            <button
+              type="button"
+              className="super-item-ask-btn"
+              onClick={() => onAskItem(it)}
+              aria-label={`שאל בצ'אט על ${it.name}`}
+              title="שאל בצ'אט"
+            >
+              <IconMessage className="w-4 h-4" />
+            </button>
+          )}
+          {onDefer && (
+            <button
+              type="button"
+              className="super-item-skip-btn"
+              onClick={() => onDefer(e.itemId)}
+              aria-label={`דלג להפעם על ${it.name} (יישאר לקנייה הבאה)`}
+              title="דלג להפעם — יישאר לקנייה הבאה"
+            >
+              <IconSkipForward className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       )}
       <svg className="super-pencil-overlay" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true">
         <path className="super-pencil-smudge" d={pencil.main} pathLength={100} vectorEffect="non-scaling-stroke" />

@@ -18,6 +18,9 @@ export interface AndroidUpdateCheckResult {
 export async function checkAndroidUpdate(): Promise<AndroidUpdateCheckResult | null> {
   const installed = getNativeAppVersion();
   if (!installed) return null;
+  if (typeof window === 'undefined' || typeof window.EinKlumWidget?.startAppUpdate !== 'function') {
+    return null;
+  }
 
   const res = await fetch(`./android-version.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) return null;

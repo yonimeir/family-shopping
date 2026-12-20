@@ -516,12 +516,34 @@ export async function createFirebaseBackend(familyId: string): Promise<Backend> 
     checkout: async (mode) => {
       await withMemberRetry('checkout', () => {
         const b = writeBatch(db);
-        for (const e of Object.values(latest.list)) {
+        const entries = Object.values(latest.list);
+        const anyPurchased = entries.some((e) => e.isPurchased);
+        const now = Date.now();
+        for (const e of entries) {
+          const wasBought = e.isPurchased || (mode === 'resetAll' && !anyPurchased && !e.deferredForNextTrip);
           if (mode === 'resetAll' || e.isPurchased) {
             b.delete(doc(listCol, e.itemId));
-            if (latest.catalog[e.itemId]?.isOneTime) {
+            const catItem = latest.catalog[e.itemId];
+            if (catItem?.isOneTime) {
               b.delete(doc(catalogCol, e.itemId));
+            } else if (wasBought && catItem) {
+              const updated: CatalogItem = {
+                id: catItem.id,
+                name: catItem.name,
+                categoryId: catItem.categoryId,
+                subCategory: catItem.subCategory,
+                defaultUnit: catItem.defaultUnit,
+                defaultQty: catItem.defaultQty,
+                isCore: catItem.isCore,
+                sortIndex: catItem.sortIndex,
+                lastBoughtAt: now,
+              };
+              if (catItem.isOneTime !== undefined) updated.isOneTime = catItem.isOneTime;
+              if (catItem.customImage) updated.customImage = catItem.customImage;
+              b.set(doc(catalogCol, e.itemId), updated);
             }
+          } else if (e.deferredForNextTrip) {
+            b.update(doc(listCol, e.itemId), { deferredForNextTrip: false });
           }
         }
         b.set(familyRef, { chat: [], shopper: null }, { merge: true });

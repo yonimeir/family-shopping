@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, CatalogItem } from '../types';
 import { groupBySub, matches, normalize, sortedCategories } from '../lib/util';
-import { isItemStarredOrFrequent } from '../lib/frequentItems';
+import { getBuyCounts, getCatalogActivityMeta, getLocalLastBoughtMap, isItemStarredOrFrequent } from '../lib/frequentItems';
+import { getDormantBadgeLabel, getItemVisibility, type ItemVisibilityReason } from '../lib/itemVisibility';
 import { ItemCard } from './ItemCard';
 import { RollingNumber } from './ui';
-import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag } from './Icons';
+import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag, IconChevronDown } from './Icons';
 
 type Filter = 'all' | 'core' | 'cart';
 
@@ -29,6 +30,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const [cartSnapshot, setCartSnapshot] = useState<Set<string>>(new Set());
   const [activeCat, setActiveCat] = useState<string>('');
   const [scrolledPastSearch, setScrolledPastSearch] = useState(false);
+  const [expandedDormant, setExpandedDormant] = useState<Record<string, boolean>>({});
   const tabsRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +49,33 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
 
   const exactExists = nq.length > 0 && items.some((it) => normalize(it.name) === nq);
 
+  const visibilityMap = useMemo(() => {
+    const counts = getBuyCounts();
+    const localLast = getLocalLastBoughtMap();
+    const meta = getCatalogActivityMeta();
+    const now = Date.now();
+    const month = new Date(now).getMonth() + 1;
+    const map = new Map<string, ItemVisibilityReason>();
+    for (const it of items) {
+      const lastBoughtAt = Math.max(it.lastBoughtAt || 0, localLast[it.id] || 0);
+      map.set(
+        it.id,
+        getItemVisibility(it, {
+          inCart: Boolean(state.list[it.id]),
+          buyCount: counts[it.id] || 0,
+          lastBoughtAt,
+          tripCount: meta.tripCount,
+          firstSeenAt: meta.firstSeenAt,
+          now,
+          month,
+        })
+      );
+    }
+    return map;
+  }, [items, state.list]);
+
+  const isBrowseMode = nq.length === 0 && filter === 'all';
+
   const sections = useMemo(
     () =>
       cats
@@ -58,10 +87,20 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                 ? { ...i, subCategory: 'חלב וביצים' }
                 : i
             );
-          return { cat: c, groups: groupBySub(catItems) };
+          if (!isBrowseMode) {
+            return { cat: c, groups: groupBySub(catItems), tuckedItems: [] as CatalogItem[] };
+          }
+          const activeItems: CatalogItem[] = [];
+          const tuckedItems: CatalogItem[] = [];
+          for (const it of catItems) {
+            const reason = visibilityMap.get(it.id) ?? 'active';
+            if (reason === 'active') activeItems.push(it);
+            else tuckedItems.push(it);
+          }
+          return { cat: c, groups: groupBySub(activeItems), tuckedItems };
         })
-        .filter((s) => s.groups.length > 0),
-    [cats, visible]
+        .filter((s) => s.groups.length > 0 || s.tuckedItems.length > 0),
+    [cats, visible, isBrowseMode, visibilityMap]
   );
 
   const setMode = (f: Filter) => {
@@ -285,9 +324,17 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
           </div>
         )}
 
-        {sections.map(({ cat, groups }) => {
+        {sections.map(({ cat, groups, tuckedItems }) => {
           const inCatCount = catCounts[cat.id] || 0;
           const sectionTotal = groups.reduce((acc, [, its]) => acc + its.length, 0);
+          const isDormantOpen = Boolean(expandedDormant[cat.id]);
+          const hasSeasonalTucked = tuckedItems.some((it) => visibilityMap.get(it.id) === 'out_of_season');
+          const allSeasonalTucked = tuckedItems.length > 0 && tuckedItems.every((it) => visibilityMap.get(it.id) === 'out_of_season');
+          const dormantLabel = allSeasonalTucked
+            ? 'מחוץ לעונה'
+            : hasSeasonalTucked
+              ? 'רדומים ומחוץ לעונה'
+              : 'מוצרים רדומים';
           return (
             <section key={cat.id} id={`cat-${cat.id}`} className="bento-section">
               <header className="bento-section-header">
@@ -307,20 +354,65 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                     </h3>
                   )}
                   <div className="bento-grid">
-                    {its.map((it) => (
-                      <ItemCard
-                        key={it.id}
-                        item={it}
-                        entry={state.list[it.id]}
-                        onToggle={onToggle}
-                        onQty={onQty}
-                        onNote={onNote}
-                        onEdit={onEdit}
-                      />
-                    ))}
+                    {its.map((it) => {
+                      const reason = visibilityMap.get(it.id) ?? 'active';
+                      const badge = !isBrowseMode && reason !== 'active' ? getDormantBadgeLabel(reason) : null;
+                      return (
+                        <ItemCard
+                          key={it.id}
+                          item={it}
+                          entry={state.list[it.id]}
+                          statusBadge={badge}
+                          onToggle={onToggle}
+                          onQty={onQty}
+                          onNote={onNote}
+                          onEdit={onEdit}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               ))}
+
+              {tuckedItems.length > 0 && (
+                <div className="bento-dormant-block">
+                  <button
+                    type="button"
+                    className={`bento-dormant-toggle${isDormantOpen ? ' is-open' : ''}`}
+                    aria-expanded={isDormantOpen}
+                    onClick={() =>
+                      setExpandedDormant((prev) => ({
+                        ...prev,
+                        [cat.id]: !prev[cat.id],
+                      }))
+                    }
+                  >
+                    <span className="tabular-nums">
+                      {dormantLabel} ({tuckedItems.length})
+                    </span>
+                    <IconChevronDown className="bento-dormant-chevron" aria-hidden="true" />
+                  </button>
+                  {isDormantOpen && (
+                    <div className="bento-grid bento-grid-dormant">
+                      {tuckedItems.map((it) => {
+                        const reason = visibilityMap.get(it.id) ?? 'dormant';
+                        return (
+                          <ItemCard
+                            key={it.id}
+                            item={it}
+                            entry={state.list[it.id]}
+                            statusBadge={getDormantBadgeLabel(reason)}
+                            onToggle={onToggle}
+                            onQty={onQty}
+                            onNote={onNote}
+                            onEdit={onEdit}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           );
         })}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { syncNativeSystemBars } from './nativeBridge';
 
 export type ThemePreference = 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -42,6 +43,7 @@ export function applyThemeToDom(pref: ThemePreference = getThemePreference()): R
     if (meta) {
       meta.setAttribute('content', resolved === 'dark' ? '#252525' : '#faf9f6');
     }
+    syncNativeSystemBars(resolved === 'dark');
   }
   return resolved;
 }
