@@ -437,7 +437,7 @@ export function SuperView({
           </>
         ) : (
           <>
-            <IconMapPin className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <IconMapPin className="w-4 h-4 shrink-0 super-checkin-pin" aria-hidden="true" />
             <div className="super-checkin-copy">
               <div className="super-checkin-title">מצב צפייה ברשימה</div>
               <div className="super-checkin-sub">עדכן את הבית כשתתחיל קנייה</div>

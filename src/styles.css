@@ -6010,6 +6010,247 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   text-align: start;
 }
 
+.super-checkin-pin {
+  color: var(--brand-emerald-dark);
+}
+
+/* ---------- Comprehensive Dark Mode Contrast (WCAG AA) ---------- */
+:root[data-theme="dark"] .super-progress-card {
+  background: oklch(0.305 0 0 / 0.92);
+  border-color: var(--border-hairline);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .super-progress-numbers,
+:root[data-theme="dark"] .super-progress-numbers b {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .super-item-row {
+  background: oklch(0.345 0 0 / 0.72);
+  border-color: var(--border-hairline);
+}
+:root[data-theme="dark"] .super-item-done {
+  background: oklch(0.295 0 0 / 0.58);
+}
+:root[data-theme="dark"] .super-checkin-bar.is-active,
+:root[data-theme="dark"] .super-checkin-bar.is-partner {
+  background: oklch(0.32 0.032 152);
+  border-color: oklch(0.56 0.11 152 / 0.45);
+}
+:root[data-theme="dark"] .super-empty-icon {
+  background: var(--surface-subtle);
+}
+:root[data-theme="dark"] .super-item-author {
+  background: oklch(0.34 0.04 260);
+  color: oklch(0.88 0.06 260);
+}
+:root[data-theme="dark"] .super-badge-new {
+  background: oklch(0.35 0.06 55);
+  color: oklch(0.90 0.09 65);
+  border-color: oklch(0.56 0.10 55 / 0.45);
+}
+:root[data-theme="dark"] .super-badge-passed {
+  background: oklch(0.36 0.07 55);
+  color: oklch(0.92 0.10 70);
+}
+:root[data-theme="dark"] .super-alert-banner {
+  background: oklch(0.33 0.05 65);
+  border-color: oklch(0.58 0.11 65 / 0.5);
+}
+:root[data-theme="dark"] .super-alert-icon-wrap,
+:root[data-theme="dark"] .super-alert-badge {
+  background: oklch(0.40 0.08 65);
+  color: oklch(0.93 0.08 75);
+}
+:root[data-theme="dark"] .super-alert-text,
+:root[data-theme="dark"] .super-alert-author {
+  color: oklch(0.93 0.03 75);
+}
+:root[data-theme="dark"] .shopper-live-banner {
+  background: oklch(0.32 0.04 152);
+  border-color: oklch(0.56 0.11 152 / 0.48);
+  color: var(--text-main);
+}
+
+/* Inputs & Form Focus */
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .note-input,
+:root[data-theme="dark"] .settings-block input,
+:root[data-theme="dark"] .join input {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .field input:focus,
+:root[data-theme="dark"] .note-input:focus,
+:root[data-theme="dark"] .settings-block input:focus {
+  background: var(--surface-elevated);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .btn-danger-ghost:active {
+  background: oklch(0.34 0.06 25);
+}
+
+/* Settings & Share Sheets */
+:root[data-theme="dark"] .home-card-block,
+:root[data-theme="dark"] .share-card-family {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+}
+:root[data-theme="dark"] .share-card-list {
+  background: var(--surface-card);
+  border-color: var(--border-hairline);
+}
+:root[data-theme="dark"] .home-card-badge {
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+}
+:root[data-theme="dark"] .home-card-name-input {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .home-card-name-input:hover,
+:root[data-theme="dark"] .home-card-name-input:focus {
+  border-bottom-color: var(--brand-emerald);
+  background: oklch(0.40 0 0 / 0.65);
+}
+:root[data-theme="dark"] .home-card-id {
+  background: var(--brand-emerald-light);
+  color: var(--brand-emerald-dark);
+}
+:root[data-theme="dark"] .btn-secondary {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .app-share-block,
+:root[data-theme="dark"] .share-card-clean {
+  background: oklch(0.33 0.035 65);
+  border-color: oklch(0.56 0.08 65 / 0.45);
+}
+:root[data-theme="dark"] .app-share-info h3,
+:root[data-theme="dark"] .share-card-clean .share-card-text h3,
+:root[data-theme="dark"] .share-card-text h3 {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .app-share-info p,
+:root[data-theme="dark"] .share-card-clean .share-card-text p,
+:root[data-theme="dark"] .share-card-text p {
+  color: var(--text-muted);
+}
+:root[data-theme="dark"] .ai-settings-block.is-highlighted {
+  background: oklch(0.32 0.035 152 / 0.55);
+}
+:root[data-theme="dark"] .warn {
+  background: oklch(0.34 0.05 70);
+  color: oklch(0.92 0.06 75);
+  border-color: oklch(0.54 0.10 70 / 0.45);
+}
+:root[data-theme="dark"] .app-update-banner-main {
+  background: oklch(0.32 0.035 152);
+  border-color: oklch(0.54 0.10 152 / 0.45);
+  color: var(--text-main);
+}
+
+/* Catalog Chips, Card Notes & One-Time */
+:root[data-theme="dark"] .bento-chip-core {
+  background: oklch(0.35 0.05 75);
+  border-color: oklch(0.62 0.11 75 / 0.5);
+  color: oklch(0.93 0.06 80);
+}
+:root[data-theme="dark"] .bento-chip-prices {
+  background: oklch(0.32 0.04 152);
+  border-color: oklch(0.56 0.11 152 / 0.48);
+  color: var(--cart-active-text);
+}
+:root[data-theme="dark"] .clean-card-note {
+  background: oklch(0.28 0 0 / 0.88);
+  color: var(--text-main);
+  border-color: var(--border-hairline);
+}
+:root[data-theme="dark"] .onetime-badge {
+  background: oklch(0.36 0.05 75);
+  color: oklch(0.92 0.07 80);
+  border-color: oklch(0.58 0.09 75 / 0.45);
+}
+:root[data-theme="dark"] .onetime-repeat-prompt {
+  background: oklch(0.32 0.04 152);
+  border-color: oklch(0.56 0.11 152 / 0.48);
+  color: var(--cart-active-text);
+}
+
+/* Voice Assistant & Chat */
+:root[data-theme="dark"] .voice-lock-capsule,
+:root[data-theme="dark"] .voice-hold-hud,
+:root[data-theme="dark"] .voice-thinking-pill,
+:root[data-theme="dark"] .chat-preview-pill {
+  background: oklch(0.33 0 0 / 0.94);
+  border-color: var(--border-hairline);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .voice-dock-cancel:active,
+:root[data-theme="dark"] .chat-presence-exit-btn:hover,
+:root[data-theme="dark"] .chat-clear-btn:hover {
+  background: oklch(0.35 0.06 25);
+}
+:root[data-theme="dark"] .voice-bubble.is-error {
+  background: oklch(0.33 0.06 25);
+  color: oklch(0.92 0.08 25);
+  border-color: oklch(0.52 0.12 25 / 0.5);
+}
+:root[data-theme="dark"] .voice-check-row.is-checked {
+  background: oklch(0.32 0.032 152);
+  border-color: oklch(0.54 0.10 152 / 0.45);
+}
+:root[data-theme="dark"] .voice-check-badge.tone-warn {
+  background: oklch(0.35 0.06 25);
+  color: oklch(0.90 0.09 25);
+}
+:root[data-theme="dark"] .voice-check-badge.tone-done {
+  background: oklch(0.33 0.05 152);
+  color: oklch(0.90 0.09 152);
+}
+:root[data-theme="dark"] .chat-ask-card {
+  background: oklch(0.34 0.04 80);
+  border-color: oklch(0.55 0.08 80 / 0.45);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .chat-ask-dismiss:hover {
+  background: oklch(0.42 0.04 80);
+}
+
+/* Onboarding */
+:root[data-theme="dark"] .onboarding-tabs {
+  background: var(--surface-subtle);
+}
+:root[data-theme="dark"] .onboarding-tabs button.active {
+  background: var(--surface-elevated);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .onboarding-field span {
+  color: var(--text-muted);
+}
+:root[data-theme="dark"] .onboarding-field input {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .onboarding-field input:focus {
+  background: var(--surface-elevated);
+  border-color: var(--brand-emerald);
+}
+:root[data-theme="dark"] .onboarding-subtle-btn:hover {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .onboarding-error {
+  background: oklch(0.32 0.06 25);
+  color: oklch(0.92 0.08 25);
+  border-color: oklch(0.52 0.12 25 / 0.5);
+}
+:root[data-theme="dark"] .onboarding-invite-banner {
+  background: oklch(0.32 0.04 152);
+  border-color: oklch(0.54 0.10 152 / 0.48);
+}
+:root[data-theme="dark"] .invite-desc {
+  color: var(--cart-active-text);
+}
+
 /* ---------- Named Store Profiles Bar (SuperView) ---------- */
 .store-profile-bar {
   display: flex;
@@ -6399,7 +6640,7 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
   border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
-  color: var(--text-primary);
+  color: var(--text-main);
   font-size: 12px;
   font-weight: 700;
   transition: transform 130ms var(--ease-out-quint), opacity 140ms ease;
