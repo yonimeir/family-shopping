@@ -38,12 +38,14 @@ export function Sheet({
   title,
   onClose,
   onBack,
+  headerEnd,
   className,
   children,
 }: {
   title: string;
   onClose: () => void;
   onBack?: () => void;
+  headerEnd?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -260,9 +262,12 @@ export function Sheet({
             )}
             <h2>{title}</h2>
           </div>
-          <button type="button" className="icon-btn" onClick={triggerClose} aria-label="סגור">
-            <IconClose className="w-5 h-5" />
-          </button>
+          <div className="sheet-head-end">
+            {headerEnd}
+            <button type="button" className="icon-btn" onClick={triggerClose} aria-label="סגור">
+              <IconClose className="w-5 h-5" />
+            </button>
+          </div>
         </div>
         <div ref={bodyRef} className="sheet-body">
           {children}

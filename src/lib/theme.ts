@@ -1,28 +1,36 @@
 import { useEffect, useState } from 'react';
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type ThemePreference = 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'fs:theme';
 const THEME_EVENT = 'fs:theme-changed';
 
-function getSystemTheme(): ResolvedTheme {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+export function hasExplicitThemeChoice(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw === 'light' || raw === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+export function isSystemDarkMode(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 export function getThemePreference(): ThemePreference {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+    if (localStorage.getItem(STORAGE_KEY) === 'dark') return 'dark';
   } catch {
     /* ignore storage errors */
   }
-  return 'system';
+  return 'light';
 }
 
 export function resolveTheme(pref: ThemePreference = getThemePreference()): ResolvedTheme {
-  return pref === 'system' ? getSystemTheme() : pref;
+  return pref;
 }
 
 export function applyThemeToDom(pref: ThemePreference = getThemePreference()): ResolvedTheme {
@@ -32,7 +40,7 @@ export function applyThemeToDom(pref: ThemePreference = getThemePreference()): R
     document.documentElement.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', resolved === 'dark' ? '#333029' : '#faf9f6');
+      meta.setAttribute('content', resolved === 'dark' ? '#252525' : '#faf9f6');
     }
   }
   return resolved;
@@ -57,25 +65,29 @@ export function useResolvedTheme(): ResolvedTheme {
   useEffect(() => {
     const sync = () => setResolved(applyThemeToDom());
     sync();
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const onMq = () => {
-      if (getThemePreference() === 'system') sync();
-    };
     window.addEventListener(THEME_EVENT, sync);
-    mq?.addEventListener?.('change', onMq);
     return () => {
       window.removeEventListener(THEME_EVENT, sync);
-      mq?.removeEventListener?.('change', onMq);
     };
   }, []);
 
   return resolved;
 }
 
-export function toThemedPackshotUrl(url: string | null | undefined, theme: ResolvedTheme): string | null {
-  if (!url) return null;
-  if (theme === 'dark' && url.includes('/products/pencil/')) {
-    return url.replace('/products/pencil/', '/products/pencil-dark/');
-  }
-  return url;
+export function useSystemDarkHint(): boolean {
+  const [hint, setHint] = useState<boolean>(() => !hasExplicitThemeChoice() && isSystemDarkMode());
+
+  useEffect(() => {
+    const update = () => setHint(!hasExplicitThemeChoice() && isSystemDarkMode());
+    update();
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    window.addEventListener(THEME_EVENT, update);
+    mq?.addEventListener?.('change', update);
+    return () => {
+      window.removeEventListener(THEME_EVENT, update);
+      mq?.removeEventListener?.('change', update);
+    };
+  }, []);
+
+  return hint;
 }

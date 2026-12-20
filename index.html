@@ -38,13 +38,13 @@
     <script>
       (function() {
         try {
-          var pref = localStorage.getItem('fs:theme') || 'system';
-          var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var pref = localStorage.getItem('fs:theme');
+          var isDark = pref === 'dark';
           var theme = isDark ? 'dark' : 'light';
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#333029' : '#faf9f6');
+          if (meta) meta.setAttribute('content', isDark ? '#252525' : '#faf9f6');
         } catch (e) {}
       })();
     </script>

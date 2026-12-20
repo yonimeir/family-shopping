@@ -10,6 +10,7 @@ import {
   familyLinkWithAi,
   getHomeName,
   getMyName,
+  haptic,
   hasBoughtOneTimeBefore,
   playAlertChime,
   setHomeName,
@@ -41,9 +42,11 @@ import {
   IconEyeOff,
   IconHome,
   IconKey,
+  IconMoon,
   IconNote,
   IconShare,
   IconSparkles,
+  IconSun,
 } from './Icons';
 import { CHAT_MUTE_EVENT, isChatMuted, setChatMuted } from '../lib/chatHelpers';
 import type { AndroidUpdateCheckResult } from '../lib/appUpdate';
@@ -81,7 +84,7 @@ import {
   subscribeGoogleAccount,
   type GoogleAccountInfo,
 } from '../lib/googleAuth';
-import { resolveTheme, setThemePreference } from '../lib/theme';
+import { resolveTheme, setThemePreference, useSystemDarkHint } from '../lib/theme';
 import { updateActiveStoreOrder } from '../lib/storeProfiles';
 import { Sheet } from './ui';
 import fridgeBadge from '../assets/fridge-retro-badge.png';
@@ -498,6 +501,7 @@ export function SettingsSheet({
   const [googleBusy, setGoogleBusy] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => resolveTheme() === 'dark');
+  const systemDarkHint = useSystemDarkHint();
 
   useEffect(() => subscribeGoogleAccount(setGoogleAccount), []);
 
@@ -810,10 +814,44 @@ export function SettingsSheet({
         ? () => setView('root')
         : undefined;
 
+  const themeToggleControl =
+    view === 'root' ? (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isDark}
+        aria-label={isDark ? 'מעבר למצב בהיר' : 'מעבר למצב כהה'}
+        title={
+          systemDarkHint
+            ? 'המכשיר שלך במצב כהה — לחצו למעבר'
+            : isDark
+              ? 'מצב כהה'
+              : 'מצב בהיר'
+        }
+        className={`theme-capsule-toggle${isDark ? ' is-dark' : ''}${systemDarkHint ? ' has-system-hint' : ''}`}
+        onClick={() => {
+          haptic(8);
+          const nextDark = !isDark;
+          setIsDark(nextDark);
+          setThemePreference(nextDark ? 'dark' : 'light');
+        }}
+      >
+        <span className="theme-capsule-thumb" aria-hidden="true" />
+        <span className="theme-capsule-icon is-sun" aria-hidden="true">
+          <IconSun className="w-3.5 h-3.5" />
+        </span>
+        <span className="theme-capsule-icon is-moon" aria-hidden="true">
+          <IconMoon className="w-3.5 h-3.5" />
+          {systemDarkHint && <span className="theme-capsule-hint-dot" />}
+        </span>
+      </button>
+    ) : undefined;
+
   return (
     <Sheet
       title={sheetTitle}
       onBack={handleBack}
+      headerEnd={themeToggleControl}
       onClose={onClose}
       className="sheet-settings"
     >
@@ -994,34 +1032,9 @@ export function SettingsSheet({
 
           <section className="settings-group" aria-labelledby="sg-smart">
             <div className="settings-group-head">
-              <h3 id="sg-smart" className="settings-group-label">מראה והתראות</h3>
+              <h3 id="sg-smart" className="settings-group-label">התראות</h3>
             </div>
             <div className="settings-group-card">
-              <div className="settings-control-row">
-                <div className="settings-row-start">
-                  <span className="settings-row-icon is-neutral" aria-hidden="true">
-                    <IconSparkles className="w-4 h-4" />
-                  </span>
-                  <div className="settings-row-copy">
-                    <div className="settings-row-title">מצב כהה</div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isDark}
-                  className={`settings-switch ${isDark ? 'is-on' : ''}`}
-                  onClick={() => {
-                    const nextDark = !isDark;
-                    setIsDark(nextDark);
-                    setThemePreference(nextDark ? 'dark' : 'light');
-                  }}
-                  aria-label="הפעלת מצב כהה"
-                >
-                  <span className="settings-switch-label">{isDark ? 'כהה' : 'בהיר'}</span>
-                </button>
-              </div>
-
               <div className="settings-control-row">
                 <div className="settings-row-start">
                   <span className={`settings-row-icon ${chatMuted ? 'is-neutral' : ''}`} aria-hidden="true">

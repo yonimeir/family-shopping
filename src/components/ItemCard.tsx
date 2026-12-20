@@ -4,7 +4,7 @@ import { formatQty } from '../lib/util';
 import { RollingNumber, useLongPress } from './ui';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
 import { isItemStarredOrFrequent } from '../lib/frequentItems';
-import { toThemedPackshotUrl, useResolvedTheme } from '../lib/theme';
+import { getStickyNoteFold } from '../lib/stickyFold';
 import { useIsGeneratingImage } from '../lib/pencilGenerator';
 import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
 
@@ -20,20 +20,16 @@ interface Props {
 export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, onNote, onEdit }: Props) {
   const lp = useLongPress(() => onEdit(item));
   const active = Boolean(entry);
-  const theme = useResolvedTheme();
-  const basePackshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
-  const themedUrl = item.customImage ? item.customImage : toThemedPackshotUrl(basePackshotUrl, theme);
-  const [fallbackToLight, setFallbackToLight] = useState(false);
-  const packshotUrl = fallbackToLight ? basePackshotUrl : themedUrl;
+  const packshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
+  const fold = getStickyNoteFold(item.id);
   const emoji = getItemEmoji(item.name, item.categoryId);
   const isGenerating = useIsGeneratingImage(item.id);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   useEffect(() => {
-    setFallbackToLight(false);
     setImgLoaded(false);
     setImgError(false);
-  }, [themedUrl]);
+  }, [packshotUrl]);
   const showImg = Boolean(packshotUrl) && !imgError;
 
   const authorInitial = entry?.addedBy?.trim().charAt(0) || '';
@@ -61,21 +57,26 @@ export const ItemCard = memo(function ItemCard({ item, entry, onToggle, onQty, o
           )}
           {isGenerating && !showImg && <span className="packshot-gen-pill">מצייר…</span>}
           {showImg && (
-            <img
-              src={packshotUrl!}
-              alt={item.name}
-              loading="lazy"
-              decoding="async"
-              className={`packshot-img ${imgLoaded ? 'packshot-img-loaded' : 'packshot-img-loading'}`}
-              onLoad={() => setImgLoaded(true)}
-              onError={() => {
-                if (!fallbackToLight && packshotUrl !== basePackshotUrl && basePackshotUrl) {
-                  setFallbackToLight(true);
-                } else {
-                  setImgError(true);
-                }
-              }}
-            />
+            <div
+              className={`packshot-note-wrap${fold ? ' has-fold' : ''}`}
+              style={fold?.wrapStyle}
+            >
+              <span className="packshot-note-tape" aria-hidden="true" />
+              <div className="packshot-note-sheet">
+                <div className="packshot-note-paper">
+                  <img
+                    src={packshotUrl!}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    className={`packshot-img ${imgLoaded ? 'packshot-img-loaded' : 'packshot-img-loading'}`}
+                    onLoad={() => setImgLoaded(true)}
+                    onError={() => setImgError(true)}
+                  />
+                  {fold && <span className="packshot-note-fold" style={fold.posStyle} aria-hidden="true" />}
+                </div>
+              </div>
+            </div>
           )}
           <span className={`clean-card-check ${active ? 'clean-card-check-on' : ''}`} aria-hidden="true">
             <IconCheck className="check-svg" />

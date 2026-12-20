@@ -650,6 +650,15 @@ html.is-mode-transitioning .topbar {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.04));
   transition: opacity 180ms ease;
 }
+.packshot-note-wrap,
+.packshot-note-sheet,
+.packshot-note-paper {
+  display: contents;
+}
+.packshot-note-tape,
+.packshot-note-fold {
+  display: none;
+}
 .packshot-img {
   max-height: 100%;
   max-width: 100%;
@@ -1820,6 +1829,77 @@ html.is-mode-transitioning .topbar {
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+.sheet-head-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.theme-capsule-toggle {
+  position: relative;
+  width: 62px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 2px oklch(0.15 0.01 240 / 0.08);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 130ms var(--ease-out-quint);
+}
+.theme-capsule-toggle:active {
+  transform: scale(0.96);
+}
+.theme-capsule-thumb {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  box-shadow: 0 1px 3px oklch(0.12 0.01 240 / 0.22);
+  transform: translateX(0);
+  transition: transform 200ms var(--ease-out-quint), background-color 180ms ease;
+}
+.theme-capsule-toggle.is-dark .theme-capsule-thumb {
+  transform: translateX(-30px);
+}
+html[dir="ltr"] .theme-capsule-toggle.is-dark .theme-capsule-thumb {
+  transform: translateX(30px);
+}
+.theme-capsule-icon {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-hint);
+  transition: color 180ms ease;
+}
+.theme-capsule-toggle:not(.is-dark) .theme-capsule-icon.is-sun {
+  color: oklch(0.62 0.16 70);
+}
+.theme-capsule-toggle.is-dark .theme-capsule-icon.is-moon {
+  color: oklch(0.84 0.11 82);
+}
+.theme-capsule-toggle.has-system-hint:not(.is-dark) {
+  border-color: oklch(0.62 0.13 152 / 0.55);
+}
+.theme-capsule-hint-dot {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand-emerald);
+  box-shadow: 0 0 0 2px var(--surface-subtle);
 }
 .sheet-back-btn {
   width: 34px;
@@ -5607,36 +5687,36 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 }
 
 :root[data-theme="dark"] {
-  /* Warm Dark Kraft / Sketchbook Paper (~#333029) */
-  --bg-app: oklch(0.315 0.014 82);
-  --surface-card: oklch(0.358 0.015 82);
-  --surface-subtle: oklch(0.394 0.015 82);
-  --surface-elevated: oklch(0.422 0.016 82);
+  /* Variation B: Clean Neutral Graphite + Cotton Sticky Notes */
+  --bg-app: oklch(0.268 0 0);
+  --surface-card: oklch(0.312 0 0);
+  --surface-subtle: oklch(0.352 0 0);
+  --surface-elevated: oklch(0.382 0 0);
 
-  --text-main: oklch(0.950 0.010 82);
-  --text-muted: oklch(0.780 0.014 82);
-  --text-hint: oklch(0.660 0.014 82);
+  --text-main: oklch(0.945 0.004 85);
+  --text-muted: oklch(0.765 0.006 85);
+  --text-hint: oklch(0.640 0.006 85);
 
-  --border-hairline: oklch(0.94 0.014 82 / 0.14);
-  --border-subtle: oklch(0.94 0.014 82 / 0.09);
+  --border-hairline: oklch(0.94 0 0 / 0.14);
+  --border-subtle: oklch(0.94 0 0 / 0.09);
 
   --brand-emerald: oklch(0.58 0.140 152);
   --brand-emerald-dark: oklch(0.76 0.130 152);
-  --brand-emerald-light: oklch(0.34 0.048 152);
+  --brand-emerald-light: oklch(0.32 0.045 152);
   --text-on-brand: oklch(0.16 0.020 152);
 
-  --cart-active-bg: oklch(0.355 0.045 152);
-  --cart-active-border: oklch(0.64 0.135 152);
+  --cart-active-bg: oklch(0.318 0.022 152);
+  --cart-active-border: oklch(0.64 0.130 152 / 0.56);
   --cart-active-text: oklch(0.93 0.045 152);
 
-  --author-bg: oklch(0.34 0.040 152);
+  --author-bg: oklch(0.32 0.036 152);
   --author-border: oklch(0.52 0.085 152);
   --author-text: oklch(0.91 0.045 152);
 
-  --card-highlight: inset 0 1px 0 0 oklch(0.96 0.014 82 / 0.09);
-  --card-shadow: 0 3px 10px 0 oklch(0.14 0.01 82 / 0.36), var(--card-highlight);
-  --card-active-shadow: 0 5px 14px -2px oklch(0.55 0.14 152 / 0.25), var(--card-highlight);
-  --chat-tick-gray: oklch(0.76 0.014 82);
+  --card-highlight: inset 0 1px 0 0 oklch(0.98 0 0 / 0.08);
+  --card-shadow: 0 2px 6px 0 oklch(0.10 0 0 / 0.34), var(--card-highlight);
+  --card-active-shadow: 0 5px 14px -2px oklch(0.55 0.14 152 / 0.22), var(--card-highlight);
+  --chat-tick-gray: oklch(0.76 0.006 85);
   --chat-tick-blue: oklch(0.74 0.145 236);
 }
 
@@ -5661,8 +5741,8 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 :root[data-theme="dark"] .parallax-bg {
   background-color: var(--bg-app);
   background-image:
-    linear-gradient(to right, oklch(0.93 0.018 82 / 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.93 0.018 82 / 0.09) 1px, transparent 1px),
+    linear-gradient(to right, oklch(0.94 0 0 / 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.94 0 0 / 0.18) 1px, transparent 1px),
     url('./assets/paper-grain.png');
   background-size: 24px 24px, 24px 24px, auto;
   background-repeat: repeat, repeat, repeat;
@@ -5671,65 +5751,204 @@ body[data-mode="super"] .toast { inset-block-end: calc(84px + env(safe-area-inse
 
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .topbar-safe-shield {
-  background: oklch(0.305 0.014 82 / 0.88);
+  background: oklch(0.282 0 0 / 0.86);
   border-color: var(--border-hairline);
 }
 
 :root[data-theme="dark"] .cat-bar,
 :root[data-theme="dark"] .search-sticky-wrap {
-  background: oklch(0.305 0.014 82 / 0.90);
+  background: oklch(0.282 0 0 / 0.88);
 }
 
 :root[data-theme="dark"] .clean-card {
-  background: oklch(0.358 0.015 82 / 0.84);
-  border-color: var(--border-hairline);
+  background: oklch(0.312 0 0 / 0.66);
+  border-color: oklch(0.94 0 0 / 0.14);
 }
 
 :root[data-theme="dark"] .clean-card-active {
-  background: oklch(0.355 0.045 152 / 0.90);
-  border-color: var(--cart-active-border);
+  background: oklch(0.318 0.008 152 / 0.72);
+  border-color: oklch(0.64 0.13 152 / 0.56);
 }
 
 :root[data-theme="dark"] .clean-card-check {
-  background: oklch(0.29 0.013 82 / 0.85);
-  border-color: oklch(0.92 0.015 82 / 0.28);
+  background: oklch(0.37 0 0);
+  border-color: oklch(0.94 0 0 / 0.22);
 }
 
 :root[data-theme="dark"] .clean-card-check-on {
   background: var(--brand-emerald);
-  border-color: var(--brand-emerald);
+  border-color: oklch(0.76 0.12 152);
+}
+
+:root[data-theme="dark"] .clean-card-add-pill {
+  background: oklch(0.37 0 0);
+  border: 1px solid oklch(0.94 0 0 / 0.22);
+  color: var(--text-main);
 }
 
 :root[data-theme="dark"] .packshot-media {
-  padding: 2px 4px;
+  padding: 10px 6px 4px;
+  overflow: visible;
 }
 
-:root[data-theme="dark"] .packshot-img,
+/* Variation B: Cotton Sticky Note + Washi Tape + Deterministic Folded Corners */
+:root[data-theme="dark"] .packshot-note-wrap {
+  display: block;
+  position: relative;
+  width: 80px;
+  height: 74px;
+  transition: transform 220ms var(--ease-out-quint);
+}
+:root[data-theme="dark"] .clean-card:nth-child(odd) .packshot-note-wrap {
+  transform: rotate(-1.6deg);
+}
+:root[data-theme="dark"] .clean-card:nth-child(even) .packshot-note-wrap {
+  transform: rotate(1.4deg);
+}
+:root[data-theme="dark"] .clean-card-active .packshot-note-wrap {
+  transform: rotate(-0.4deg) translateY(-2px);
+}
+
+:root[data-theme="dark"] .packshot-note-sheet {
+  display: block;
+  position: absolute;
+  inset: 0;
+  filter:
+    drop-shadow(0 1px 1px oklch(0.10 0.005 250 / 0.34))
+    drop-shadow(0 4px 7px oklch(0.08 0.005 250 / 0.40));
+  transition: filter 220ms var(--ease-out-quint);
+}
+:root[data-theme="dark"] .clean-card-active .packshot-note-sheet {
+  filter:
+    drop-shadow(0 2px 3px oklch(0.10 0.005 250 / 0.38))
+    drop-shadow(0 7px 12px oklch(0.08 0.005 250 / 0.46));
+}
+:root[data-theme="dark"] .packshot-note-wrap.has-fold .packshot-note-sheet {
+  filter: drop-shadow(0 1px 1px oklch(0.10 0.005 250 / 0.34));
+}
+:root[data-theme="dark"] .clean-card-active .packshot-note-wrap.has-fold .packshot-note-sheet {
+  filter: drop-shadow(0 1px 2px oklch(0.10 0.005 250 / 0.40));
+}
+
+:root[data-theme="dark"] .packshot-note-paper {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  isolation: isolate;
+  overflow: hidden;
+  filter: brightness(1.03) contrast(1.04);
+  background: linear-gradient(
+    175deg,
+    oklch(0.845 0.016 85) 0%,
+    oklch(0.825 0.016 85) 68%,
+    oklch(0.795 0.021 85) 100%
+  );
+  box-shadow: inset 0 1px 0 oklch(0.98 0.01 85 / 0.28);
+}
+:root[data-theme="dark"] .clean-card-active .packshot-note-paper {
+  box-shadow: inset 0 1px 0 oklch(0.98 0.01 85 / 0.34);
+}
+:root[data-theme="dark"] .packshot-note-wrap.has-fold .packshot-note-paper {
+  clip-path: var(--fold-cut);
+}
+
+:root[data-theme="dark"] .packshot-note-fold {
+  display: block;
+  position: absolute;
+  width: var(--fold-size, 11px);
+  height: var(--fold-size, 11px);
+  z-index: 3;
+  pointer-events: none;
+  clip-path: var(--fold-flap);
+  background: linear-gradient(
+    var(--fold-angle, 135deg),
+    oklch(0.775 0.014 85) 0%,
+    oklch(0.725 0.016 85) 48%,
+    oklch(calc(0.825 - var(--fold-depth, 0.16)) 0.018 85) 52%,
+    oklch(0.715 0.016 85) 100%
+  );
+}
+
+:root[data-theme="dark"] .packshot-note-tape {
+  display: block;
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 32px;
+  height: 10px;
+  transform: translateX(-50%) rotate(-3deg);
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 0;
+  background: oklch(0.92 0.01 90 / 0.26);
+  border-inline: 1px dashed oklch(0.96 0.01 90 / 0.25);
+  box-shadow: 0 1px 2px oklch(0.12 0.005 165 / 0.22);
+  transition: background-color 200ms ease, transform 200ms ease, border-color 200ms ease;
+}
+:root[data-theme="dark"] .clean-card:nth-child(even) .packshot-note-tape {
+  transform: translateX(-50%) rotate(2.6deg);
+}
+:root[data-theme="dark"] .clean-card-active .packshot-note-tape {
+  background: oklch(0.64 0.13 152 / 0.74);
+  border-inline-color: oklch(0.84 0.09 152 / 0.45);
+  transform: translateX(-50%) rotate(-1.5deg);
+}
+
+:root[data-theme="dark"] .packshot-img {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: none;
+}
+
+:root[data-theme="dark"] .clean-card .packshot-img-loaded,
+:root[data-theme="dark"] .clean-card-active .packshot-img-loaded {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-theme="dark"] .clean-card:hover .packshot-img-loaded {
+    transform: none;
+  }
+}
+
+:root[data-theme="dark"] .super-item-thumb,
+:root[data-theme="dark"] .edit-art-thumb {
+  isolation: isolate;
+  border-radius: 2px;
+  background: linear-gradient(
+    175deg,
+    oklch(0.845 0.016 85) 0%,
+    oklch(0.825 0.016 85) 68%,
+    oklch(0.795 0.021 85) 100%
+  );
+  box-shadow: 0 2px 5px oklch(0.10 0 0 / 0.40);
+  border: none;
+}
+
 :root[data-theme="dark"] .super-item-img,
 :root[data-theme="dark"] .edit-art-thumb img {
-  mix-blend-mode: normal;
-  /* Warm cream paper tone matching light mode paper + grounded drop shadow */
-  filter: sepia(0.18) saturate(1.06) brightness(0.94) drop-shadow(0 5px 8px oklch(0.14 0.012 82 / 0.52));
-}
-
-:root[data-theme="dark"] .clean-card:nth-child(odd) .packshot-img-loaded {
-  transform: scale(1) rotate(-1.2deg);
-}
-
-:root[data-theme="dark"] .clean-card:nth-child(even) .packshot-img-loaded {
-  transform: scale(1) rotate(1.1deg);
+  mix-blend-mode: multiply;
+  filter: brightness(1.03) contrast(1.04);
 }
 
 :root[data-theme="dark"] .super-item-img-loaded {
-  transform: scale(1);
+  transform: none;
 }
 
 :root[data-theme="dark"] .packshot-shimmer {
   background: linear-gradient(
     100deg,
-    oklch(0.36 0.014 82 / 0.7) 25%,
-    oklch(0.42 0.015 82 / 0.9) 50%,
-    oklch(0.36 0.014 82 / 0.7) 75%
+    oklch(0.36 0 0 / 0.7) 25%,
+    oklch(0.42 0 0 / 0.9) 50%,
+    oklch(0.36 0 0 / 0.7) 75%
   );
   background-size: 220% 100%;
 }
