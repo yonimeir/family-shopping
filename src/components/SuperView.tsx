@@ -867,40 +867,44 @@ function SuperRow({
             </span>
           )}
         </div>
-        <span className="super-item-qty tabular-nums">{formatQty(e.qty, it.defaultUnit)}</span>
-        {e.addedBy && (
-          <span className="author-chip" title={`נוסף ע"י ${e.addedBy}`}>
-            <span className="author-avatar">{authorInitial}</span>
-            <span className="author-name">{e.addedBy}</span>
-          </span>
-        )}
       </button>
-      {!e.isPurchased && !settled && (onAskItem || onDefer) && (
-        <div className="super-item-actions">
-          {onAskItem && (
-            <button
-              type="button"
-              className="super-item-ask-btn"
-              onClick={() => onAskItem(it)}
-              aria-label={`שאל בצ'אט על ${it.name}`}
-              title="שאל בצ'אט"
-            >
-              <IconMessage className="w-4 h-4" />
-            </button>
-          )}
-          {onDefer && (
-            <button
-              type="button"
-              className="super-item-skip-btn"
-              onClick={() => onDefer(e.itemId)}
-              aria-label={`דלג להפעם על ${it.name} (יישאר לקנייה הבאה)`}
-              title="דלג להפעם — יישאר לקנייה הבאה"
-            >
-              <IconSkipForward className="w-4 h-4" />
-            </button>
+      <div className="super-item-foot">
+        <div className="super-item-meta">
+          <span className="super-item-qty tabular-nums">{formatQty(e.qty, it.defaultUnit)}</span>
+          {e.addedBy && (
+            <span className="author-chip" title={`נוסף ע"י ${e.addedBy}`}>
+              <span className="author-avatar">{authorInitial}</span>
+              <span className="author-name">{e.addedBy}</span>
+            </span>
           )}
         </div>
-      )}
+        {!e.isPurchased && !settled && (onAskItem || onDefer) && (
+          <div className="super-item-actions">
+            {onAskItem && (
+              <button
+                type="button"
+                className="super-item-ask-btn"
+                onClick={() => onAskItem(it)}
+                aria-label={`שאל בצ'אט על ${it.name}`}
+                title="שאל בצ'אט"
+              >
+                <IconMessage className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            )}
+            {onDefer && (
+              <button
+                type="button"
+                className="super-item-skip-btn"
+                onClick={() => onDefer(e.itemId)}
+                aria-label={`דלג להפעם על ${it.name} (יישאר לקנייה הבאה)`}
+                title="דלג להפעם — יישאר לקנייה הבאה"
+              >
+                <span>דלג להפעם</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       <svg className="super-pencil-overlay" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true">
         <path className="super-pencil-smudge" d={pencil.main} pathLength={100} vectorEffect="non-scaling-stroke" />
         <path className="super-pencil-main" d={pencil.main} pathLength={100} vectorEffect="non-scaling-stroke" />
