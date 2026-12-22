@@ -16,6 +16,19 @@
 
 ---
 
+## 2026-12-22 — העלאת `minSdkVersion` ל־24 ובניית `v1.9.1` (`versionCode 10`)
+### שינויים
+- העלאת `minSdkVersion` מ־`23` ל־`24` (Android 7.0+) ב־`android/variables.gradle` כדי לאפשר את ההגנה האוטומטית של Google Play (Play Automatic Protection).
+- העלאת גרסת Android ל־`versionCode 10` / `versionName "1.9.1"` ב־`android/app/build.gradle` למניעת התנגשות מול טיוטת `versionCode 9` שכבר הועלתה ל־Play Console.
+- בניית `play-store-assets/ein-klum-android-v1.9.1.aab` חתום.
+
+### באגים שטופלו
+- **תופעה:** Google Play חסם העלאת `v1.9.0` בגלל `minSdkVersion 23` כאשר Automatic Protection פעיל.
+  - **שורש הבעיה:** ערך ברירת המחדל של Capacitor ב־`android/variables.gradle` היה `23`, בעוד שהגנת שלמות אוטומטית של Play דורשת `24+`.
+  - **פתרון ומניעה:** הועלה `minSdkVersion = 24` ב־`android/variables.gradle` ונבדק אוטומטית מול ה־Manifest הממוזג.
+
+---
+
 ## 2026-12-20 — תיקון `429` באיורים דרך Worker + ליטוש Dark Mode (`85fb141`)
 ### שינויים
 - הוספת endpoint חדש `POST /ai-image` ב־`push-worker/src/index.ts` עם מגבלת fair-use (`12` איורים/שעה למשתמש) ו־failover אוטומטי בין מודלי תמונה (`gemini-2.5-flash-image`, `gemini-3.1-flash-image-preview`, `gemini-nano-banana-3`, `gemini-3-pro-image-preview`).
