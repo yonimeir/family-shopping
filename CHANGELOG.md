@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-12-23 — העלאת `compileSdkVersion` ו־`targetSdkVersion` ל־36 (`v1.9.2` / `versionCode 11`)
+### שינויים
+- העלאת `compileSdkVersion` ו־`targetSdkVersion` מ־`35` ל־`36` (Android 16) ב־`android/variables.gradle` לעמידה בדרישות Google Play.
+- העלאת גרסת Android ל־`versionCode 11` / `versionName "1.9.2"` ב־`android/app/build.gradle`.
+- בניית `play-store-assets/ein-klum-android-v1.9.2.aab` חתום.
+
+---
+
 ## 2026-12-23 — פתרון אפס־עומס לקנייה שלא נסגרה + כפתור איפוס ב"בבית"
 ### שינויים
 - **הפרדה חכמה בין קנייה פעילה לקנייה ישנה (`App.tsx`, `ItemCard.tsx`, `CatalogView.tsx`, `useStore.ts`):**

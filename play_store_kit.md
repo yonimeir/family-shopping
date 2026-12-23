@@ -2,7 +2,7 @@
 
 כל הקבצים המוכנים להעלאה רוכזו בתיקייה אחת אצלך במחשב:
 [play-store-assets](file:///C:/Users/yonim/.gemini/antigravity/scratch/family-shopping/play-store-assets)
-- `ein-klum-android-v1.9.1.aab` — קובץ האפליקציה החתום להעלאה לחנות (`versionCode 10`, `1.9.1`, `minSdkVersion 24`, ללא הרשאת `REQUEST_INSTALL_PACKAGES`).
+- `ein-klum-android-v1.9.2.aab` — קובץ האפליקציה החתום להעלאה לחנות (`versionCode 11`, `1.9.2`, `minSdkVersion 24`, `targetSdkVersion 36`, ללא הרשאת `REQUEST_INSTALL_PACKAGES`).
 - `app-icon-512x512.png` — אייקון החנות (`512×512`).
 - `feature-graphic-1024x500.png` — באנר ראשי לחנות (`1024×500`).
 
@@ -85,7 +85,7 @@
 
 ## שלב 6: העלאת ה־AAB + טיפ קריטי ל־Google Sign-In!
 1. ב־Play Console לך ל־**Testing → Closed testing → Create track / Manage track → Create new release**.
-2. העלה את `ein-klum-android-v1.9.1.aab`.
+2. העלה את `ein-klum-android-v1.9.2.aab`.
 3. **צעד קריטי אחד אחרי ההעלאה הראשונה:**
    - גוגל תיצור עבור החנות **Play App Signing key** משלה.
    - כנס ב־Play Console ל־**Setup → App integrity → App signing** והעתק את ה־**SHA-1** (ו־SHA-256) של **App signing key certificate**.

@@ -1,7 +1,7 @@
 # ארכיטקטורת מערכת — "אין כלום בבית" (`family-shopping`)
 
 > **מסמך חי ומקור האמת היחיד** למפתחים אנושיים ולסוכני AI שעובדים על האפליקציה.  
-> עודכן לאחרונה: **22 בדצמבר 2026** (גרסה `v1.9.1` / `versionCode 10`, `minSdkVersion 24`).
+> עודכן לאחרונה: **23 בדצמבר 2026** (גרסה `v1.9.2` / `versionCode 11`, `minSdkVersion 24`, `targetSdkVersion 36`).
 
 ---
 
@@ -15,7 +15,7 @@
 | **כתובת ווב חיה (GitHub Pages)** | `https://yonimeir.github.io/family-shopping/` |
 | **מאגר קוד** | `https://github.com/yonimeir/family-shopping` (`main`) |
 | **מזהה חבילת Android** | `com.yonimeir.familyshopping` |
-| **גרסת Android נוכחית** | `versionName "1.9.1"` / `versionCode 10` (`minSdkVersion 24`, `targetSdkVersion 35`) |
+| **גרסת Android נוכחית** | `versionName "1.9.2"` / `versionCode 11` (`minSdkVersion 24`, `targetSdkVersion 36`) |
 | **פרויקט Firebase** | `mishna-yomit-7cecd` (Auth אנונימי + Google + Firestore) |
 | **Cloudflare Worker** | `ein-klum-push-worker` (`push-worker/`) |
 | **נתיב נכסים מקומי לחנות** | `play-store-assets/` *(לא מנוהל ב־Git)* |
