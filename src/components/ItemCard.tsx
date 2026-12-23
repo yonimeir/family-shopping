@@ -11,6 +11,7 @@ import { IconCheck, IconStar, IconNote, IconPlus, IconMinus } from './Icons';
 interface Props {
   item: CatalogItem;
   entry?: ListEntry;
+  liveShoppingNow?: boolean;
   statusBadge?: string | null;
   onToggle: (item: CatalogItem) => void;
   onQty: (item: CatalogItem, dir: 1 | -1) => void;
@@ -18,9 +19,10 @@ interface Props {
   onEdit: (item: CatalogItem) => void;
 }
 
-export const ItemCard = memo(function ItemCard({ item, entry, statusBadge, onToggle, onQty, onNote, onEdit }: Props) {
+export const ItemCard = memo(function ItemCard({ item, entry, liveShoppingNow, statusBadge, onToggle, onQty, onNote, onEdit }: Props) {
   const lp = useLongPress(() => onEdit(item));
-  const active = Boolean(entry);
+  const boughtLive = Boolean(entry?.isPurchased && liveShoppingNow);
+  const active = Boolean(entry && !entry.isPurchased);
   const packshotUrl = item.customImage || getProductPackshot(item.name, item.categoryId);
   const fold = getStickyNoteFold(item.id);
   const emoji = getItemEmoji(item.name, item.categoryId);
@@ -36,7 +38,7 @@ export const ItemCard = memo(function ItemCard({ item, entry, statusBadge, onTog
   const authorInitial = entry?.addedBy?.trim().charAt(0) || '';
 
   return (
-    <div className={`clean-card ${active ? 'clean-card-active' : ''} ${statusBadge ? 'clean-card-dormant' : ''}`}>
+    <div className={`clean-card ${active ? 'clean-card-active' : ''} ${boughtLive ? 'clean-card-bought' : ''} ${statusBadge ? 'clean-card-dormant' : ''}`}>
       <button
         type="button"
         className="clean-card-body"
@@ -82,6 +84,12 @@ export const ItemCard = memo(function ItemCard({ item, entry, statusBadge, onTog
           <span className={`clean-card-check ${active ? 'clean-card-check-on' : ''}`} aria-hidden="true">
             <IconCheck className="check-svg" />
           </span>
+
+          {boughtLive && (
+            <div className="clean-card-overlay-badges">
+              <span className="clean-card-bought-pill">בעגלה בסופר</span>
+            </div>
+          )}
 
           {active && (entry!.addedBy || entry!.notes) && (
             <div className="clean-card-overlay-badges">

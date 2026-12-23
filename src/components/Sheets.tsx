@@ -432,20 +432,37 @@ export function NoteSheet({
 export function CheckoutSheet({
   remaining,
   deferredCount = 0,
+  purchasedCount = 0,
   onKeep,
   onResetAll,
   onClose,
 }: {
   remaining: number;
   deferredCount?: number;
+  purchasedCount?: number;
   onKeep: () => void;
   onResetAll: () => void;
   onClose: () => void;
 }) {
   const allRemainingDeferred = remaining > 0 && deferredCount === remaining;
+  const resetOnlyMode = remaining > 0 && purchasedCount === 0;
   return (
-    <Sheet title="סיימנו קנייה" onClose={onClose}>
-      {remaining > 0 ? (
+    <Sheet title={resetOnlyMode ? 'איפוס רשימה' : 'סיימנו קנייה'} onClose={onClose}>
+      {resetOnlyMode ? (
+        <>
+          <p className="dialog-text tabular-nums">
+            לרוקן את כל הרשימה (<b>{remaining}</b> מוצרים)?
+          </p>
+          <div className="sheet-actions">
+            <button type="button" className="btn-danger" onClick={onResetAll}>
+              רוקן רשימה
+            </button>
+            <button type="button" className="btn-ghost" onClick={onClose}>
+              ביטול
+            </button>
+          </div>
+        </>
+      ) : remaining > 0 ? (
         <>
           <p className="dialog-text tabular-nums">
             {allRemainingDeferred ? (
@@ -485,6 +502,36 @@ export function CheckoutSheet({
           </div>
         </>
       )}
+    </Sheet>
+  );
+}
+
+export function ReaddPurchasedSheet({
+  item,
+  shopperName,
+  onConfirm,
+  onClose,
+}: {
+  item: CatalogItem;
+  shopperName?: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title="המוצר כבר בעגלה" onClose={onClose}>
+      <p className="dialog-text">
+        {shopperName
+          ? `"${item.name}" כבר נאסף ע״י ${shopperName} בסופר. להוסיף אותו שוב לרשימה?`
+          : `"${item.name}" כבר סומן כנאסף בקנייה הנוכחית. להוסיף אותו שוב לרשימה?`}
+      </p>
+      <div className="sheet-actions">
+        <button type="button" className="btn-primary" onClick={onConfirm}>
+          כן, הוסף שוב לרשימה
+        </button>
+        <button type="button" className="btn-ghost" onClick={onClose}>
+          ביטול
+        </button>
+      </div>
     </Sheet>
   );
 }

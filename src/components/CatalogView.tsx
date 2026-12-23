@@ -6,13 +6,15 @@ import { getBuyCounts, getCatalogActivityMeta, getLocalLastBoughtMap, isItemStar
 import { getDormantBadgeLabel, getItemVisibility, type ItemVisibilityReason } from '../lib/itemVisibility';
 import { ItemCard } from './ItemCard';
 import { RollingNumber } from './ui';
-import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag, IconChevronDown } from './Icons';
+import { IconSearch, IconStar, IconCart, IconPlus, IconClose, IconCheck, IconTag, IconChevronDown, IconTrash } from './Icons';
 
 type Filter = 'all' | 'core' | 'cart';
 
 interface Props {
   state: AppState;
   toolbarSlot: HTMLElement | null;
+  liveShoppingNow?: boolean;
+  onResetList?: () => void;
   onToggle: (item: CatalogItem) => void;
   onQty: (item: CatalogItem, dir: 1 | -1) => void;
   onNote: (item: CatalogItem) => void;
@@ -23,7 +25,7 @@ interface Props {
   onOpenPriceCompare?: () => void;
 }
 
-export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdit, onAddNew, onProgrammaticScroll, voiceFilterCmd, onOpenPriceCompare }: Props) {
+export function CatalogView({ state, toolbarSlot, liveShoppingNow, onResetList, onToggle, onQty, onNote, onEdit, onAddNew, onProgrammaticScroll, voiceFilterCmd, onOpenPriceCompare }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [coreSnapshot, setCoreSnapshot] = useState<Set<string>>(new Set());
@@ -37,7 +39,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const cats = useMemo(() => sortedCategories(state.categories), [state.categories]);
   const nq = normalize(query);
   const items = useMemo(() => Object.values(state.catalog), [state.catalog]);
-  const cartCount = Object.keys(state.list).length;
+  const cartCount = Object.values(state.list).filter((e) => !e.isPurchased && state.catalog[e.itemId]).length;
 
   const visible = useMemo(() => {
     return items.filter((it) => {
@@ -61,7 +63,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
       map.set(
         it.id,
         getItemVisibility(it, {
-          inCart: Boolean(state.list[it.id]),
+          inCart: Boolean(state.list[it.id] && !state.list[it.id].isPurchased),
           buyCount: counts[it.id] || 0,
           lastBoughtAt,
           tripCount: meta.tripCount,
@@ -106,9 +108,19 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const setMode = (f: Filter) => {
     if (f === filter) f = 'all';
     if (f === 'core') {
-      setCoreSnapshot(new Set(items.filter((i) => isItemStarredOrFrequent(i) && !state.list[i.id]).map((i) => i.id)));
+      setCoreSnapshot(
+        new Set(
+          items
+            .filter((i) => isItemStarredOrFrequent(i) && (!state.list[i.id] || state.list[i.id].isPurchased))
+            .map((i) => i.id)
+        )
+      );
     }
-    if (f === 'cart') setCartSnapshot(new Set(Object.keys(state.list)));
+    if (f === 'cart') {
+      setCartSnapshot(
+        new Set(Object.values(state.list).filter((e) => !e.isPurchased).map((e) => e.itemId))
+      );
+    }
     setFilter(f);
     onProgrammaticScroll?.(false);
     window.scrollTo({ top: 0 });
@@ -121,10 +133,18 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
     }
     if (voiceFilterCmd.filter) {
       if (voiceFilterCmd.filter === 'core') {
-        setCoreSnapshot(new Set(items.filter((i) => isItemStarredOrFrequent(i) && !state.list[i.id]).map((i) => i.id)));
+        setCoreSnapshot(
+          new Set(
+            items
+              .filter((i) => isItemStarredOrFrequent(i) && (!state.list[i.id] || state.list[i.id].isPurchased))
+              .map((i) => i.id)
+          )
+        );
       }
       if (voiceFilterCmd.filter === 'cart') {
-        setCartSnapshot(new Set(Object.keys(state.list)));
+        setCartSnapshot(
+          new Set(Object.values(state.list).filter((e) => !e.isPurchased).map((e) => e.itemId))
+        );
       }
       setFilter(voiceFilterCmd.filter);
     }
@@ -180,6 +200,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
   const catCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const e of Object.values(state.list)) {
+      if (e.isPurchased) continue;
       const cid = state.catalog[e.itemId]?.categoryId;
       if (cid) counts[cid] = (counts[cid] || 0) + 1;
     }
@@ -285,6 +306,17 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                 <span>איפה הכי זול?</span>
               </button>
             )}
+            {onResetList && (
+              <button
+                type="button"
+                className="bento-chip bento-chip-reset"
+                onClick={onResetList}
+                aria-label="איפוס או ניקוי רשימה"
+              >
+                <IconTrash className="w-3.5 h-3.5" />
+                <span>איפוס</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -362,6 +394,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                           key={it.id}
                           item={it}
                           entry={state.list[it.id]}
+                          liveShoppingNow={liveShoppingNow}
                           statusBadge={badge}
                           onToggle={onToggle}
                           onQty={onQty}
@@ -401,6 +434,7 @@ export function CatalogView({ state, toolbarSlot, onToggle, onQty, onNote, onEdi
                             key={it.id}
                             item={it}
                             entry={state.list[it.id]}
+                            liveShoppingNow={liveShoppingNow}
                             statusBadge={getDormantBadgeLabel(reason)}
                             onToggle={onToggle}
                             onQty={onQty}

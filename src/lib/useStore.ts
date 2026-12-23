@@ -207,6 +207,8 @@ export function useStore(familyId: string | null) {
       qty,
       notes: note.trim(),
       isPurchased: false,
+      purchasedAt: 0,
+      deferredForNextTrip: false,
       addedBy: getMyName(),
       addedByDevice: getDeviceId(),
       addedAt: Date.now(),
@@ -274,12 +276,13 @@ export function useStore(familyId: string | null) {
       setPurchased: (itemId: string, isPurchased: boolean) =>
         getBackend()?.patchEntry(itemId, { isPurchased, purchasedAt: isPurchased ? Date.now() : 0 }) ??
         Promise.resolve(),
-      /** Returns the removed entry (for undo) or null when it was added. */
+      readdPurchasedItem: (item: CatalogItem) => addToList(item, item.defaultQty, ''),
+      /** Returns the removed entry (for undo) or null when it was added/re-added. */
       toggleInCart(item: CatalogItem): ListEntry | null {
         const backend = getBackend();
         if (!backend) return null;
         const existing = stateRef.current.list[item.id];
-        if (existing) {
+        if (existing && !existing.isPurchased) {
           void backend.removeEntry(item.id);
           return existing;
         }
@@ -317,11 +320,19 @@ export function useStore(familyId: string | null) {
           void backend.removeEntry(item.id);
           return e;
         }
-        void backend.patchEntry(item.id, { qty: next });
+        const patch: Partial<ListEntry> = e.isPurchased
+          ? { qty: next, isPurchased: false, purchasedAt: 0, deferredForNextTrip: false }
+          : { qty: next };
+        void backend.patchEntry(item.id, patch);
         return null;
       },
-      setNote: (itemId: string, notes: string) =>
-        getBackend()?.patchEntry(itemId, { notes: notes.trim() }) ?? Promise.resolve(),
+      setNote: (itemId: string, notes: string) => {
+        const existing = stateRef.current.list[itemId];
+        const patch: Partial<ListEntry> = existing?.isPurchased
+          ? { notes: notes.trim(), isPurchased: false, purchasedAt: 0, deferredForNextTrip: false }
+          : { notes: notes.trim() };
+        return getBackend()?.patchEntry(itemId, patch) ?? Promise.resolve();
+      },
       setDeferred: (itemId: string, deferred: boolean) =>
         getBackend()?.patchEntry(
           itemId,

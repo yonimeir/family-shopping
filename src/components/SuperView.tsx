@@ -762,9 +762,13 @@ export function SuperView({
 
       {createPortal(
         <div className="super-floating-bar">
-          <button type="button" className="bento-btn-primary super-btn-checkout flex items-center justify-center gap-2" onClick={onCheckout}>
+          <button
+            type="button"
+            className={`bento-btn-primary super-btn-checkout flex items-center justify-center gap-2${isComplete ? ' is-complete' : ''}`}
+            onClick={onCheckout}
+          >
             <IconBagCheck className="w-5 h-5" />
-            <span>סיימנו קנייה</span>
+            <span>{isComplete ? 'אספנו הכל · סיימנו קנייה' : 'סיימנו קנייה'}</span>
           </button>
         </div>,
         document.body

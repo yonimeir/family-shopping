@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CatalogView } from './components/CatalogView';
-import { AddItemSheet, CheckoutSheet, EditItemSheet, NoteSheet, SettingsSheet, ShareSheet } from './components/Sheets';
+import { AddItemSheet, CheckoutSheet, EditItemSheet, NoteSheet, ReaddPurchasedSheet, SettingsSheet, ShareSheet } from './components/Sheets';
 import { SuperChat } from './components/SuperChat';
 import { SuperView } from './components/SuperView';
 import { VoiceAssistant } from './components/VoiceAssistant';
@@ -54,10 +54,14 @@ import { PriceCompareSheet } from './components/PriceCompareSheet';
 
 type Mode = 'home' | 'super';
 const ENABLE_PRICE_COMPARE = false;
+const LIVE_PURCHASE_WINDOW_MS = 60 * 60 * 1000;
+const STALE_TRIP_MS = 2 * 60 * 60 * 1000;
+const STALE_DISMISS_KEY = 'fs:dismissed_stale_trip';
 type SheetState =
   | { kind: 'add'; name: string }
   | { kind: 'edit'; item: CatalogItem }
   | { kind: 'note'; item: CatalogItem }
+  | { kind: 'readd'; item: CatalogItem }
   | { kind: 'checkout' }
   | { kind: 'settings'; focusSection?: 'ai' }
   | { kind: 'share' }
@@ -154,6 +158,14 @@ export default function App() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateCheckedAt, setUpdateCheckedAt] = useState<number | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [dismissedStaleTs, setDismissedStaleTs] = useState<number>(() => {
+    try {
+      const v = Number(sessionStorage.getItem(STALE_DISMISS_KEY) || 0);
+      return Number.isFinite(v) ? v : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -702,13 +714,62 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const allListEntries = Object.values(state.list).filter((e) => state.catalog[e.itemId]);
+  const unpurchasedEntries = allListEntries.filter((e) => !e.isPurchased);
+  const purchasedEntries = allListEntries.filter((e) => e.isPurchased);
+  const remaining = unpurchasedEntries.length;
+  const deferredCount = unpurchasedEntries.filter((e) => Boolean(e.deferredForNextTrip)).length;
+  const purchasedCount = purchasedEntries.length;
+  const latestPurchasedAt = purchasedEntries.reduce(
+    (max, e) => Math.max(max, e.purchasedAt || e.addedAt || 0),
+    0
+  );
+  const anyShopperActive = isShopperActive(state.shopper, me) || isMyShopperActive(state.shopper, me);
+  const nowMs = Date.now();
+  const liveShoppingNow =
+    anyShopperActive ||
+    (purchasedCount > 0 && latestPurchasedAt > 0 && nowMs - latestPurchasedAt < LIVE_PURCHASE_WINDOW_MS);
+  const isStaleTrip =
+    purchasedCount > 0 &&
+    !anyShopperActive &&
+    latestPurchasedAt > 0 &&
+    nowMs - latestPurchasedAt >= STALE_TRIP_MS;
+  const showStaleBanner = isStaleTrip && dismissedStaleTs !== latestPurchasedAt;
+
+  const dismissStaleBanner = useCallback(() => {
+    setDismissedStaleTs(latestPurchasedAt);
+    try {
+      sessionStorage.setItem(STALE_DISMISS_KEY, String(latestPurchasedAt));
+    } catch {
+      /* ignore */
+    }
+  }, [latestPurchasedAt]);
+
+  const cleanPreviousTrip = useCallback(() => {
+    const boughtIds = purchasedEntries.map((e) => e.itemId);
+    recordCompletedTrip(boughtIds);
+    void actions.checkout('keepRemaining');
+    setDismissedStaleTs(0);
+    try {
+      sessionStorage.removeItem(STALE_DISMISS_KEY);
+    } catch {
+      /* ignore */
+    }
+    showToast(`נוקו ${boughtIds.length} מוצרים מהקנייה הקודמת`);
+  }, [actions, purchasedEntries, showToast]);
+
   const onToggle = useCallback(
     (item: CatalogItem) => {
       haptic();
+      const entry = state.list[item.id];
+      if (entry?.isPurchased && liveShoppingNow) {
+        setSheet({ kind: 'readd', item });
+        return;
+      }
       const removed = actions.toggleInCart(item);
       if (removed) undoRemove(removed, item.name);
     },
-    [actions, undoRemove]
+    [actions, liveShoppingNow, state.list, undoRemove]
   );
   const onQty = useCallback(
     (item: CatalogItem, dir: 1 | -1) => {
@@ -758,10 +819,7 @@ export default function App() {
     );
   }
 
-  const unpurchasedEntries = Object.values(state.list).filter((e) => !e.isPurchased && state.catalog[e.itemId]);
-  const remaining = unpurchasedEntries.length;
-  const deferredCount = unpurchasedEntries.filter((e) => Boolean(e.deferredForNextTrip)).length;
-  const inList = Object.values(state.list).filter((e) => state.catalog[e.itemId]).length;
+  const inList = remaining;
 
   return (
     <div className={`app mode-${mode}`}>
@@ -857,6 +915,28 @@ export default function App() {
             </div>
           </div>
         )}
+        {showStaleBanner && state.ready && (
+          <div className="stale-trip-banner-wrap" role="region" aria-label="קנייה קודמת פתוחה">
+            <div className="stale-trip-banner">
+              <span className="stale-trip-copy tabular-nums">
+                נשארו {purchasedCount} מוצרים שנאספו מהקנייה הקודמת
+              </span>
+              <div className="stale-trip-actions">
+                <button type="button" className="stale-trip-action" onClick={cleanPreviousTrip}>
+                  נקה נאספים
+                </button>
+                <button
+                  type="button"
+                  className="stale-trip-dismiss"
+                  onClick={dismissStaleBanner}
+                  aria-label="סגירת הודעה"
+                >
+                  <IconClose className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {!state.ready ? (
           <div className="app-splash-loading">
             <img src={fridgeBadge} alt="אין כלום בבית" className="splash-fridge-icon" />
@@ -886,6 +966,8 @@ export default function App() {
             <CatalogView
               state={state}
               toolbarSlot={slot}
+              liveShoppingNow={liveShoppingNow}
+              onResetList={allListEntries.length > 0 ? () => setSheet({ kind: 'checkout' }) : undefined}
               onToggle={onToggle}
               onQty={onQty}
               onNote={onNote}
@@ -974,10 +1056,24 @@ export default function App() {
           }}
         />
       )}
+      {sheet?.kind === 'readd' && (
+        <ReaddPurchasedSheet
+          item={sheet.item}
+          shopperName={state.shopper && isShopperActive(state.shopper, me) ? state.shopper.name : null}
+          onClose={() => setSheet(null)}
+          onConfirm={() => {
+            const target = sheet.item;
+            void actions.readdPurchasedItem(target);
+            setSheet(null);
+            showToast(`"${target.name}" הוחזר לרשימה`);
+          }}
+        />
+      )}
       {sheet?.kind === 'checkout' && (
         <CheckoutSheet
           remaining={remaining}
           deferredCount={deferredCount}
+          purchasedCount={purchasedCount}
           onClose={() => setSheet(null)}
           onKeep={() => {
             const boughtIds = Object.values(state.list)
