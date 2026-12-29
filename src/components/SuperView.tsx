@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom';
 import type { AppState, CatalogItem, ListEntry, SyncState } from '../types';
 import { formatQty, getDeviceId, playAlertChime, sortedCategories } from '../lib/util';
+import { getSubCategoryRank } from '../lib/smartSubCategory';
 import { isMyShopperActive, isShopperActive } from '../lib/chatHelpers';
 import { getProductPackshot, getItemEmoji } from '../lib/productImages';
 import {
@@ -293,6 +294,9 @@ export function SuperView({
           const oa = catOrder.get(a.it.categoryId) ?? 999;
           const ob = catOrder.get(b.it.categoryId) ?? 999;
           if (oa !== ob) return oa - ob;
+          const ra = getSubCategoryRank(a.it.categoryId, a.it.subCategory);
+          const rb = getSubCategoryRank(b.it.categoryId, b.it.subCategory);
+          if (ra !== rb) return ra - rb;
           return a.it.sortIndex - b.it.sortIndex;
         }),
     [entries, state.catalog, catOrder]
@@ -310,7 +314,13 @@ export function SuperView({
       const rows = activeEntries
         .filter((e) => state.catalog[e.itemId].categoryId === cat.id)
         .map((e) => ({ e, it: state.catalog[e.itemId] }))
-        .sort((a, b) => a.it.sortIndex - b.it.sortIndex);
+        .sort((a, b) => {
+          const ra = getSubCategoryRank(cat.id, a.it.subCategory);
+          const rb = getSubCategoryRank(cat.id, b.it.subCategory);
+          if (ra !== rb) return ra - rb;
+          if (a.it.sortIndex !== b.it.sortIndex) return a.it.sortIndex - b.it.sortIndex;
+          return a.it.name.localeCompare(b.it.name, 'he');
+        });
       const todo = rows.filter((r) => !r.e.isPurchased || Boolean(heldPhases[r.e.itemId]));
       const got = rows.filter((r) => r.e.isPurchased && !heldPhases[r.e.itemId]);
       return { cat, todo, got, total: rows.length };

@@ -23,6 +23,7 @@ import {
   resolveGeminiImageKey,
 } from './pencilGenerator';
 import { getProductPackshot } from './productImages';
+import { computeInsertSortIndex, inferSubCategory } from './smartSubCategory';
 import { getDeviceId, getMyName, recordOneTimePurchase, stepDown, stepUp } from './util';
 
 function cleanCatalogItem(item: CatalogItem): CatalogItem {
@@ -353,22 +354,27 @@ export function useStore(familyId: string | null) {
         categoryId: string,
         defaultUnit: string,
         defaultQty: number,
-        subCategory = 'נוספו על ידינו',
+        subCategory?: string,
         notes = '',
         isOneTime = true
       ) {
         const backend = getBackend();
-        const maxIdx = Math.max(0, ...Object.values(stateRef.current.catalog).map((i) => i.sortIndex));
+        const trimmedSub = subCategory?.trim();
+        const resolvedSub =
+          trimmedSub && trimmedSub !== 'נוספו על ידינו'
+            ? trimmedSub
+            : inferSubCategory(name, categoryId);
+        const sortIndex = computeInsertSortIndex(stateRef.current.catalog, categoryId, resolvedSub);
         const item: CatalogItem = {
           id: `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           name: name.trim(),
           categoryId,
-          subCategory: subCategory.trim() || 'נוספו על ידינו',
+          subCategory: resolvedSub,
           defaultUnit,
           defaultQty,
           isCore: false,
           ...(isOneTime ? { isOneTime: true } : {}),
-          sortIndex: maxIdx + 1,
+          sortIndex,
         };
         if (backend) {
           void backend.upsertCatalogItem(item);
@@ -384,6 +390,13 @@ export function useStore(familyId: string | null) {
         if (!backend) return Promise.resolve();
         const clean = cleanCatalogItem(item);
         const prev = stateRef.current.catalog[clean.id];
+        if (prev && (prev.categoryId !== clean.categoryId || prev.subCategory !== clean.subCategory)) {
+          clean.sortIndex = computeInsertSortIndex(
+            stateRef.current.catalog,
+            clean.categoryId,
+            clean.subCategory
+          );
+        }
         const res = backend.upsertCatalogItem(clean);
         if (!clean.isOneTime && prev?.isOneTime && !clean.customImage) {
           void triggerItemImageGeneration(clean, false);
@@ -414,6 +427,26 @@ export function useStore(familyId: string | null) {
       },
       deleteItem: (id: string) => getBackend()?.deleteCatalogItem(id) ?? Promise.resolve(),
       saveCategories: (cats: Category[]) => getBackend()?.saveCategories(cats) ?? Promise.resolve(),
+      async deleteCategoryAndMove(catId: string, targetCatId: string) {
+        const backend = getBackend();
+        if (!backend || catId === targetCatId) return;
+        const catalogSnapshot = { ...stateRef.current.catalog };
+        const toMove = Object.values(catalogSnapshot).filter((it) => it.categoryId === catId);
+        for (const it of toMove) {
+          const moved: CatalogItem = cleanCatalogItem({
+            ...it,
+            categoryId: targetCatId,
+            sortIndex: computeInsertSortIndex(catalogSnapshot, targetCatId, it.subCategory),
+          });
+          catalogSnapshot[moved.id] = moved;
+          await backend.upsertCatalogItem(moved);
+        }
+        const remaining = stateRef.current.categories
+          .filter((c) => c.id !== catId)
+          .sort((a, b) => a.order - b.order)
+          .map((c, idx) => ({ ...c, order: idx + 1 }));
+        await backend.saveCategories(remaining);
+      },
       checkout(mode: CheckoutMode) {
         const backend = getBackend();
         if (!backend) return Promise.resolve();

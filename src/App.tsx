@@ -1180,6 +1180,7 @@ export default function App() {
           backendKind={kind}
           focusSection={sheet.focusSection}
           onSaveCategories={actions.saveCategories}
+          onDeleteCategory={actions.deleteCategoryAndMove}
           onShareAiFamily={actions.shareAiKeyWithFamily}
           onUnshareAiFamily={actions.unshareAiKeyFromFamily}
           androidUpdate={androidUpdate}

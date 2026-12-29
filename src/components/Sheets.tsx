@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { UNITS } from '../data/seed';
+import { SEED_CATEGORIES, UNITS } from '../data/seed';
 import type { AppState, CatalogItem, Category } from '../types';
 import { getSeasonalLabel } from '../lib/seasonalItems';
+import { SUB_CATEGORY_ORDER } from '../lib/smartSubCategory';
 import {
   appShareWhatsAppText,
   buildShareText,
@@ -45,9 +46,11 @@ import {
   IconKey,
   IconMoon,
   IconNote,
+  IconPlus,
   IconShare,
   IconSparkles,
   IconSun,
+  IconTrash,
 } from './Icons';
 import { CHAT_MUTE_EVENT, isChatMuted, setChatMuted } from '../lib/chatHelpers';
 import type { AndroidUpdateCheckResult } from '../lib/appUpdate';
@@ -220,7 +223,12 @@ export function EditItemSheet({
 
   const set = <K extends keyof CatalogItem>(k: K, v: CatalogItem[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const subs = [
-    ...new Set(Object.values(state.catalog).filter((i) => i.categoryId === draft.categoryId).map((i) => i.subCategory)),
+    ...new Set([
+      ...(SUB_CATEGORY_ORDER[draft.categoryId] ?? []),
+      ...Object.values(state.catalog)
+        .filter((i) => i.categoryId === draft.categoryId && i.subCategory)
+        .map((i) => i.subCategory),
+    ]),
   ];
   const units = UNITS.includes(draft.defaultUnit) ? UNITS : [...UNITS, draft.defaultUnit];
   const previewSrc = draft.customImage || getProductPackshot(draft.name, draft.categoryId);
@@ -251,7 +259,22 @@ export function EditItemSheet({
         </div>
       </div>
       <label className="field">
-        <span>תת-קטגוריה</span>
+        <span>תת-קטגוריה (לסידור בתוך המחלקה)</span>
+        {subs.length > 0 && (
+          <div className="sub-pick-chips" role="group" aria-label="בחירת תת-קטגוריה">
+            {subs.map((s) => (
+              <button
+                type="button"
+                key={s}
+                aria-pressed={draft.subCategory === s}
+                className={`sub-pick-chip ${draft.subCategory === s ? 'is-on' : ''}`}
+                onClick={() => set('subCategory', s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <input list="subs" value={draft.subCategory} onChange={(e) => set('subCategory', e.target.value)} />
         <datalist id="subs">
           {subs.map((s) => (
@@ -539,12 +562,16 @@ export function ReaddPurchasedSheet({
 // ---------------- Settings ----------------
 type SettingsView = 'root' | 'aisles' | 'advanced' | 'ai' | 'switch-home' | 'logs';
 
+const SEED_CATEGORY_IDS = new Set(SEED_CATEGORIES.map((c) => c.id));
+const CUSTOM_CAT_ICONS = ['🍒', '🌿', '🏪', '🛒', '🥖', '🧊', '☕', '🥗', '🧴', '🐾'];
+
 export function SettingsSheet({
   state,
   familyId,
   backendKind,
   focusSection,
   onSaveCategories,
+  onDeleteCategory,
   onShareAiFamily,
   onUnshareAiFamily,
   androidUpdate,
@@ -562,6 +589,7 @@ export function SettingsSheet({
   backendKind: 'firebase' | 'local' | null;
   focusSection?: 'ai';
   onSaveCategories: (c: Category[]) => void;
+  onDeleteCategory?: (catId: string, targetCatId: string) => void | Promise<void>;
   onShareAiFamily?: (provider: AiProvider, key: string) => Promise<void>;
   onUnshareAiFamily?: () => Promise<void>;
   androidUpdate?: AndroidUpdateCheckResult | null;
@@ -590,6 +618,11 @@ export function SettingsSheet({
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => resolveTheme() === 'dark');
   const systemDarkHint = useSystemDarkHint();
+  const [showAddCat, setShowAddCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatIcon, setNewCatIcon] = useState(CUSTOM_CAT_ICONS[0]);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
+  const [moveTargetCatId, setMoveTargetCatId] = useState('');
 
   useEffect(() => subscribeGoogleAccount(setGoogleAccount), []);
 
@@ -880,6 +913,60 @@ export function SettingsSheet({
     const ordered = next.map((c, i) => ({ ...c, order: i + 1 }));
     onSaveCategories(ordered);
     updateActiveStoreOrder(ordered.map((c) => c.id));
+  };
+
+  const handleAddCategory = () => {
+    const trimmed = newCatName.trim();
+    if (!trimmed) return;
+    if (cats.some((c) => c.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+      onToast('כבר קיימת מחלקה בשם הזה');
+      return;
+    }
+    const newCat: Category = {
+      id: `cat_${Date.now().toString(36)}`,
+      name: trimmed,
+      icon: newCatIcon,
+      order: cats.length + 1,
+    };
+    const nextCats = [...cats, newCat];
+    onSaveCategories(nextCats);
+    updateActiveStoreOrder(nextCats.map((c) => c.id));
+    setNewCatName('');
+    setNewCatIcon(CUSTOM_CAT_ICONS[0]);
+    setShowAddCat(false);
+    haptic(10);
+    onToast(`המחלקה "${trimmed}" נוספה`);
+  };
+
+  const handleRequestDeleteCategory = (cat: Category) => {
+    const count = Object.values(state.catalog).filter((i) => i.categoryId === cat.id).length;
+    if (count === 0) {
+      const remaining = cats.filter((c) => c.id !== cat.id).map((c, i) => ({ ...c, order: i + 1 }));
+      onSaveCategories(remaining);
+      updateActiveStoreOrder(remaining.map((c) => c.id));
+      if (confirmDeleteCatId === cat.id) setConfirmDeleteCatId(null);
+      haptic(10);
+      onToast(`המחלקה "${cat.name}" נמחקה`);
+      return;
+    }
+    const fallback = cats.find((c) => c.id !== cat.id)?.id || '';
+    setConfirmDeleteCatId(cat.id);
+    setMoveTargetCatId(fallback);
+  };
+
+  const handleConfirmDeleteCategory = async (cat: Category) => {
+    if (!moveTargetCatId || moveTargetCatId === cat.id) return;
+    if (onDeleteCategory) {
+      await onDeleteCategory(cat.id, moveTargetCatId);
+    } else {
+      const remaining = cats.filter((c) => c.id !== cat.id).map((c, i) => ({ ...c, order: i + 1 }));
+      onSaveCategories(remaining);
+    }
+    const remainingIds = cats.filter((c) => c.id !== cat.id).map((c) => c.id);
+    updateActiveStoreOrder(remainingIds);
+    setConfirmDeleteCatId(null);
+    haptic(10);
+    onToast(`המחלקה "${cat.name}" נמחקה והמוצרים הועברו`);
   };
 
   const sheetTitle =
@@ -1648,33 +1735,155 @@ export function SettingsSheet({
               סדרו את המחלקות לפי מסלול ההליכה בסופר. ניתן גם לשמור פרופיל נפרד לכל סופר במסך &quot;בסופר&quot;.
             </p>
             <ol className="order-list">
-              {cats.map((c, i) => (
-                <li key={c.id} className="order-item">
-                  <span className="order-num tabular-nums">{i + 1}</span>
-                  <span className="order-name">
-                    {c.icon} {c.name}
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    disabled={i === 0}
-                    onClick={() => move(i, -1)}
-                    aria-label={`הזז ${c.name} למעלה`}
-                  >
-                    <IconChevronUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    disabled={i === cats.length - 1}
-                    onClick={() => move(i, 1)}
-                    aria-label={`הזז ${c.name} למטה`}
-                  >
-                    <IconChevronDown className="w-4 h-4" />
-                  </button>
-                </li>
-              ))}
+              {cats.map((c, i) => {
+                const isCustom = !SEED_CATEGORY_IDS.has(c.id);
+                const isConfirming = confirmDeleteCatId === c.id;
+                const itemCount = isCustom
+                  ? Object.values(state.catalog).filter((it) => it.categoryId === c.id).length
+                  : 0;
+                return (
+                  <li key={c.id} className={`order-item-wrap ${isConfirming ? 'is-confirming' : ''}`}>
+                    <div className="order-item">
+                      <span className="order-num tabular-nums">{i + 1}</span>
+                      <span className="order-name">
+                        {c.icon} {c.name}
+                      </span>
+                      {isCustom && (
+                        <button
+                          type="button"
+                          className="icon-btn order-item-del"
+                          onClick={() => (isConfirming ? setConfirmDeleteCatId(null) : handleRequestDeleteCategory(c))}
+                          aria-label={`מחק מחלקה ${c.name}`}
+                          title={`מחק מחלקה ${c.name}`}
+                        >
+                          <IconTrash className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        disabled={i === 0}
+                        onClick={() => move(i, -1)}
+                        aria-label={`הזז ${c.name} למעלה`}
+                      >
+                        <IconChevronUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        disabled={i === cats.length - 1}
+                        onClick={() => move(i, 1)}
+                        aria-label={`הזז ${c.name} למטה`}
+                      >
+                        <IconChevronDown className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {isConfirming && (
+                      <div className="order-del-confirm">
+                        <p className="order-del-msg tabular-nums">
+                          במחלקה &quot;{c.name}&quot; יש {itemCount} מוצרים. לאן להעביר אותם לפני המחיקה?
+                        </p>
+                        <div className="order-del-row">
+                          <select
+                            className="order-del-select"
+                            value={moveTargetCatId}
+                            onChange={(e) => setMoveTargetCatId(e.target.value)}
+                            aria-label="מחלקת יעד להעברת מוצרים"
+                          >
+                            {cats
+                              .filter((other) => other.id !== c.id)
+                              .map((other) => (
+                                <option key={other.id} value={other.id}>
+                                  {other.icon} {other.name}
+                                </option>
+                              ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="order-del-confirm-btn"
+                            onClick={() => void handleConfirmDeleteCategory(c)}
+                          >
+                            העבר ומחק
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost order-del-cancel-btn"
+                            onClick={() => setConfirmDeleteCatId(null)}
+                          >
+                            ביטול
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
+
+            {!showAddCat ? (
+              <button
+                type="button"
+                className="add-cat-toggle"
+                onClick={() => setShowAddCat(true)}
+              >
+                <IconPlus className="w-4 h-4" />
+                <span>הוסף מחלקה</span>
+              </button>
+            ) : (
+              <div className="add-cat-form">
+                <div className="add-cat-head">
+                  <strong>מחלקה חדשה</strong>
+                  <span className="muted">למשל: ניצת הדובדבן, טבע או קפה</span>
+                </div>
+                <input
+                  type="text"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="שם המחלקה (למשל: ניצת הדובדבן)"
+                  maxLength={32}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCategory();
+                    }
+                  }}
+                />
+                <div className="add-cat-icons" role="group" aria-label="בחירת אייקון למחלקה">
+                  {CUSTOM_CAT_ICONS.map((emoji) => (
+                    <button
+                      type="button"
+                      key={emoji}
+                      aria-pressed={newCatIcon === emoji}
+                      className={`add-cat-icon-btn ${newCatIcon === emoji ? 'is-on' : ''}`}
+                      onClick={() => setNewCatIcon(emoji)}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+                <div className="add-cat-actions">
+                  <button
+                    type="button"
+                    className="btn-primary add-cat-save"
+                    disabled={!newCatName.trim()}
+                    onClick={handleAddCategory}
+                  >
+                    הוסף מחלקה
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      setShowAddCat(false);
+                      setNewCatName('');
+                    }}
+                  >
+                    ביטול
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

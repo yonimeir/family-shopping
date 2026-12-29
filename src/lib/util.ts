@@ -1,5 +1,6 @@
 import type { AppState, CatalogItem, Category, ListEntry } from '../types';
 import { playNativeAlertSound } from './nativeBridge';
+import { getSubCategoryRank } from './smartSubCategory';
 import { encodeAiHashPayload, importAiKeyFromHash, PROVIDER_META, type AiProvider } from './voiceAi';
 
 // ---------- Hebrew-aware search ----------
@@ -236,7 +237,12 @@ export function buildShareText(state: AppState): string {
     const rows = Object.values(state.list)
       .filter((e) => !e.isPurchased && state.catalog[e.itemId]?.categoryId === cat.id)
       .map((e) => [state.catalog[e.itemId], e] as [CatalogItem, ListEntry])
-      .sort((a, b) => a[0].sortIndex - b[0].sortIndex);
+      .sort((a, b) => {
+        const ra = getSubCategoryRank(cat.id, a[0].subCategory);
+        const rb = getSubCategoryRank(cat.id, b[0].subCategory);
+        if (ra !== rb) return ra - rb;
+        return a[0].sortIndex - b[0].sortIndex;
+      });
     if (!rows.length) continue;
     lines.push(`${cat.icon} *${cat.name}*`);
     for (const [it, e] of rows) {

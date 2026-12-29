@@ -1,7 +1,7 @@
 # ארכיטקטורת מערכת — "אין כלום בבית" (`family-shopping`)
 
 > **מסמך חי ומקור האמת היחיד** למפתחים אנושיים ולסוכני AI שעובדים על האפליקציה.  
-> עודכן לאחרונה: **23 בדצמבר 2026** (גרסה `v1.9.2` / `versionCode 11`, `minSdkVersion 24`, `targetSdkVersion 36`).
+> עודכן לאחרונה: **29 בדצמבר 2026** (גרסת Android `v1.9.2` / `versionCode 11`, ווב כולל סידור חכם לפי תת-קטגוריות ומחלקות מותאמות אישית).
 
 ---
 
@@ -92,12 +92,12 @@ flowchart TB
 ### `src/components/`
 | קובץ | תפקיד |
 | :--- | :--- |
-| `CatalogView.tsx` | קטלוג הבית, חיפוש חכם, סינון `הקבועים שלנו` / `ברשימה`, טאבים דביקים עם scroll-spy, וקיפול אוטומטי של מוצרים רדומים/מחוץ לעונה (תמיד זמינים בחיפוש). |
+| `CatalogView.tsx` | קטלוג הבית, חיפוש חכם, סינון `הקבועים שלנו` / `ברשימה`, טאבים דביקים עם scroll-spy, סידור לוגי לפי תת-קטגוריות ללא כותרות משנה, וקיפול אוטומטי של מוצרים רדומים/מחוץ לעונה (תמיד זמינים בחיפוש). |
 | `ItemCard.tsx` | כרטיס מוצר (במצב בהיר passthrough נקי; במצב כהה פתק כותנה עם וושי-טייפ וקיפול פינה דטרמיניסטי), הוספה/כמות/הערה, תגית חד-פעמי ותגית תרדמת/עונה. |
 | `SuperView.tsx` | מצב סופר: צ'ק-אין קניין, סרגל התקדמות דביק, פרופילי סופר לפי סניף, התראות "מחלקה שכבר עברת", אנימציות מחיקה בעיפרון + FLIP, כפתור **דלג להפעם** (`IconSkipForward`), מגירת `נדחו לקנייה הבאה`, מגירת `כבר בעגלה`, ו־Screen Wake Lock. |
 | `SuperChat.tsx` | צ'אט משפחתי: ✓/✓✓ אפור וכחול (delivered/read), תגובות אמוג'י אטומיות (`👍 ❤️ ✅ 😂 🙏`), צילום מדף דחוס, הקלטת קוליות ב־16kbps עם נגן waveform (`1×`/`1.5×`/`2×`), שאלות מובנות על מוצר. |
 | `VoiceAssistant.tsx` | עוזר קולי וטקסטואלי: הקלטה/הקלדה חופשית, שליפת מתכון מ־URL/שיתוף, תצוגה מקדימה לאישור ו־Undo. |
-| `Sheets.tsx` | `AddItemSheet`, `EditItemSheet` (כולל מתג הסתרה ידנית והערת עונה), `NoteSheet`, `CheckoutSheet` (עם תמיכה במוצרים שנדחו), `SettingsSheet` (קפסולת שמש/ירח בכותרת, סדר מחלקות, פרופיל ו־Google, התראות, הגדרות מתקדמות), `ShareSheet`. |
+| `Sheets.tsx` | `AddItemSheet`, `EditItemSheet` (כולל תגיות תת-קטגוריה לבחירה מהירה, מתג הסתרה ידנית והערת עונה), `NoteSheet`, `CheckoutSheet` (עם תמיכה במוצרים שנדחו), `SettingsSheet` (קפסולת שמש/ירח בכותרת, סדר מחלקות + הוספה/מחיקה בטוחה של מחלקות מותאמות אישית, פרופיל ו־Google, התראות, הגדרות מתקדמות), `ShareSheet`. |
 | `OnboardingModal.tsx` | יצירת בית חדש / הצטרפות בקישור או קוד / שחזור דרך Google Sign-In. |
 | `PriceCompareSheet.tsx` | השוואת מחירים בין סופרים *(מוסתר כעת: `ENABLE_PRICE_COMPARE = false`)*. |
 | `ErrorBoundary.tsx` | רשת ביטחון בעברית במקרה של שגיאת ריצה עם `טען מחדש` ו־`רענון מלא (ניקוי מטמון)` שמוחק רק `fs:cached_state_*`. |
@@ -108,6 +108,7 @@ flowchart TB
 | :--- | :--- |
 | `useStore.ts` | ה־hook הראשי שמחזיק `state`, שומר מטמון `fs:cached_state_${familyId}` (דיפרנציאלי מול `SEED_ITEMS`), וחושף `actions` מוגני-null (`getBackend()`). |
 | `seasonalItems.ts` | לוח עונות ישראלי למחלקת `veg_fruit` בלבד (`getSeasonalRule`, `isOutOfSeason`, `getSeasonalLabel`). |
+| `smartSubCategory.ts` | מיפוי `SUB_CATEGORY_ORDER`, זיהוי תת-קטגוריה לפי מילות מפתח בעברית (`inferSubCategory`), חישוב `sortIndex` להוספה ליד שכנים (`computeInsertSortIndex`) ומיון לוגי (`sortItemsInCategory`, `getSubCategoryRank`) ללא כותרות משנה גלויות. |
 | `itemVisibility.ts` | לוגיקת תרדמת/חשיפה (`getItemVisibility`, `getDormantBadgeLabel`): `MIN_TRIPS_FOR_DORMANCY=6`, `NEVER_BOUGHT_GRACE_DAYS=60`, `BOUGHT_DORMANT_DAYS=120`. |
 | `frequentItems.ts` | ספירת קניות (`fs:item_buy_counts_v1`), `lastBoughtAt` מקומי (`fs:item_last_bought_v1`), מטא-נתוני קניות (`fs:catalog_activity_v1`), `recordCompletedTrip`, ו־`getTopForgottenItems(state, 12)` (round-robin בין מחלקות). |
 | `pencilGenerator.ts` | יצירת איורי עיפרון: קריאה ל־`:generateContent` (`gemini-2.5-flash-image` ← `gemini-3.1-flash-image-preview` ← `gemini-nano-banana-3` ← `gemini-3-pro-image-preview`) + fallback ל־`/v1beta/interactions` + failover אוטומטי ל־Worker `/ai-image`, retry על 429 זמני, זיהוי `QUOTA_ZERO` (`limit: 0`), ונרמול canvas ל־320×320 WebP לבן. |

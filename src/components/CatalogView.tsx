@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState, CatalogItem } from '../types';
-import { groupBySub, matches, normalize, sortedCategories } from '../lib/util';
+import { matches, normalize, sortedCategories } from '../lib/util';
+import { sortItemsInCategory } from '../lib/smartSubCategory';
 import { getBuyCounts, getCatalogActivityMeta, getLocalLastBoughtMap, isItemStarredOrFrequent } from '../lib/frequentItems';
 import { getDormantBadgeLabel, getItemVisibility, type ItemVisibilityReason } from '../lib/itemVisibility';
 import { ItemCard } from './ItemCard';
@@ -82,15 +83,18 @@ export function CatalogView({ state, toolbarSlot, liveShoppingNow, onResetList, 
     () =>
       cats
         .map((c) => {
-          const catItems = visible
-            .filter((i) => i.categoryId === c.id)
-            .map((i) =>
-              c.id === 'dairy_eggs' && i.subCategory === 'מעדנים ומצוננים'
-                ? { ...i, subCategory: 'חלב וביצים' }
-                : i
-            );
+          const catItems = sortItemsInCategory(
+            visible
+              .filter((i) => i.categoryId === c.id)
+              .map((i) =>
+                c.id === 'dairy_eggs' && i.subCategory === 'מעדנים ומצוננים'
+                  ? { ...i, subCategory: 'חלב וביצים' }
+                  : i
+              ),
+            c.id
+          );
           if (!isBrowseMode) {
-            return { cat: c, groups: groupBySub(catItems), tuckedItems: [] as CatalogItem[] };
+            return { cat: c, activeItems: catItems, tuckedItems: [] as CatalogItem[] };
           }
           const activeItems: CatalogItem[] = [];
           const tuckedItems: CatalogItem[] = [];
@@ -99,9 +103,9 @@ export function CatalogView({ state, toolbarSlot, liveShoppingNow, onResetList, 
             if (reason === 'active') activeItems.push(it);
             else tuckedItems.push(it);
           }
-          return { cat: c, groups: groupBySub(activeItems), tuckedItems };
+          return { cat: c, activeItems, tuckedItems };
         })
-        .filter((s) => s.groups.length > 0 || s.tuckedItems.length > 0),
+        .filter((s) => s.activeItems.length > 0 || s.tuckedItems.length > 0),
     [cats, visible, isBrowseMode, visibilityMap]
   );
 
@@ -356,9 +360,9 @@ export function CatalogView({ state, toolbarSlot, liveShoppingNow, onResetList, 
           </div>
         )}
 
-        {sections.map(({ cat, groups, tuckedItems }) => {
+        {sections.map(({ cat, activeItems, tuckedItems }) => {
           const inCatCount = catCounts[cat.id] || 0;
-          const sectionTotal = groups.reduce((acc, [, its]) => acc + its.length, 0);
+          const sectionTotal = activeItems.length;
           const isDormantOpen = Boolean(expandedDormant[cat.id]);
           const hasSeasonalTucked = tuckedItems.some((it) => visibilityMap.get(it.id) === 'out_of_season');
           const allSeasonalTucked = tuckedItems.length > 0 && tuckedItems.every((it) => visibilityMap.get(it.id) === 'out_of_season');
@@ -377,35 +381,27 @@ export function CatalogView({ state, toolbarSlot, liveShoppingNow, onResetList, 
                 </span>
               </header>
 
-              {groups.map(([sub, its]) => (
-                <div key={sub} className="bento-module">
-                  {groups.length > 1 && (
-                    <h3 className="bento-module-title">
-                      <span className="bento-module-bullet" aria-hidden />
-                      {sub}
-                    </h3>
-                  )}
-                  <div className="bento-grid">
-                    {its.map((it) => {
-                      const reason = visibilityMap.get(it.id) ?? 'active';
-                      const badge = !isBrowseMode && reason !== 'active' ? getDormantBadgeLabel(reason) : null;
-                      return (
-                        <ItemCard
-                          key={it.id}
-                          item={it}
-                          entry={state.list[it.id]}
-                          liveShoppingNow={liveShoppingNow}
-                          statusBadge={badge}
-                          onToggle={onToggle}
-                          onQty={onQty}
-                          onNote={onNote}
-                          onEdit={onEdit}
-                        />
-                      );
-                    })}
-                  </div>
+              {activeItems.length > 0 && (
+                <div className="bento-grid">
+                  {activeItems.map((it) => {
+                    const reason = visibilityMap.get(it.id) ?? 'active';
+                    const badge = !isBrowseMode && reason !== 'active' ? getDormantBadgeLabel(reason) : null;
+                    return (
+                      <ItemCard
+                        key={it.id}
+                        item={it}
+                        entry={state.list[it.id]}
+                        liveShoppingNow={liveShoppingNow}
+                        statusBadge={badge}
+                        onToggle={onToggle}
+                        onQty={onQty}
+                        onNote={onNote}
+                        onEdit={onEdit}
+                      />
+                    );
+                  })}
                 </div>
-              ))}
+              )}
 
               {tuckedItems.length > 0 && (
                 <div className="bento-dormant-block">
